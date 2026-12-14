@@ -4,7 +4,7 @@
 #stage{height:100svh;position:sticky;top:0;background:radial-gradient(ellipse at 66% 47%,var(--stage-1) 0%,var(--stage-2) 54%,var(--stage-3));overflow:hidden}
 #stage:before{content:'';position:absolute;inset:0;background:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:64px 64px;pointer-events:none}
 #space{position:absolute;inset:7% 0 9% 31%;transition:left .7s,top .7s}
-#scene{mask-image:linear-gradient(90deg,transparent,#000 9%,#000 95%,transparent),linear-gradient(transparent,#000 10%,#000 90%,transparent);mask-composite:intersect;height:100%;width:100%;display:block;cursor:grab;touch-action:pan-y;outline-offset:-4px}
+#scene{height:100%;width:100%;display:block;cursor:grab;touch-action:pan-y;outline-offset:-4px}
 #scene:active{cursor:grabbing}
 #tools{position:absolute;right:3vw;top:49%;transform:translateY(-50%);display:grid;gap:8px}
 #tools button,#play{width:42px;height:42px;border:1px solid var(--line-strong);background:var(--surface-a);border-radius:50%}
@@ -55,7 +55,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;background:var(--text);h
 #stage:after{content:"";position:absolute;inset:0;background:#05080f;opacity:calc(var(--night,0)*.56);z-index:0;pointer-events:none}
 #space,.timeline{z-index:1}
 #exhibit main{z-index:2}
-#scene{position:absolute;width:82%;height:100%;will-change:transform;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(transparent,#000 7%,#000 93%,transparent)}
+#scene{position:absolute;width:82%;height:100%;will-change:transform;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 64%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 64%,transparent 100%)}
 #hint{bottom:.6%;left:64%}
 #skip{position:absolute;right:5%;bottom:15%;font:13px var(--mono);color:var(--cyan);z-index:3;border-bottom:1px solid;padding:5px 0}
 #skip[hidden]{display:none}

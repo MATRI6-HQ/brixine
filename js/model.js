@@ -10,7 +10,7 @@ renderer.shadowMap.autoUpdate=false
 const sun=new T.DirectionalLight(0xffdeb0,2.45),sky=new T.HemisphereLight(0xe4f0ff,0xd7a282,1.65)
 sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-15,right:15,top:16,bottom:-13,near:.1,far:70})
-sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.022;sun.shadow.bias=-.0002
+sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.022;sun.shadow.bias=-.0002
 scene.add(sun,sky)
 const root=new T.Group();scene.add(root)
 const basic=new T.MeshLambertMaterial(),brick=new T.MeshLambertMaterial(),light=new T.MeshBasicMaterial({color:0xffce84}),water=new T.MeshPhongMaterial({color:0x308b96,shininess:95}),leaf=new T.MeshLambertMaterial({})

@@ -7,7 +7,7 @@
   /* ---------- Smooth scroll ---------- */
   let lenis = null;
   if (!reduced && window.Lenis) {
-    lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: true });
+    lenis = new Lenis({ lerp: 0.12, wheelMultiplier: 1, smoothWheel: true });
     window.__lenis = lenis;
     if (hasGsap) {
       lenis.on('scroll', ScrollTrigger.update);
@@ -64,18 +64,19 @@
   if (ch && matchMedia('(pointer:fine)').matches && !reduced) {
     const cx = ch.querySelector('.cx'), cy = ch.querySelector('.cy'), read = ch.querySelector('.read');
     let x = 0, y = 0, tx = 0, ty = 0, on = false;
-    addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; if (!on) { on = true; ch.classList.add('on'); x = tx; y = ty; } }, { passive: true });
+    let light = false, moving = false;
+    const kick = () => { if (!moving) { moving = true; requestAnimationFrame(loop); } };
+    addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; light = !!e.target.closest?.('.access'); if (!on) { on = true; ch.classList.add('on'); x = tx; y = ty; } kick(); }, { passive: true });
+    addEventListener('scroll', kick, { passive: true });
     document.addEventListener('pointerleave', () => { on = false; ch.classList.remove('on'); });
     const loop = () => {
       x += (tx - x) * .22; y += (ty - y) * .22;
       cx.style.transform = `translate3d(${x}px,0,0)`; cy.style.transform = `translate3d(0,${y}px,0)`;
       read.style.transform = `translate3d(${x + 12}px,${y + 10}px,0)`;
       read.textContent = `X ${String(Math.round(x)).padStart(4, '0')}  Y ${String(Math.round(y + scrollY)).padStart(5, '0')}`;
-      const el = document.elementFromPoint(tx, ty);
-      ch.classList.toggle('light', !!el?.closest('.access'));
-      requestAnimationFrame(loop);
+      ch.classList.toggle('light', light);
+      if (Math.abs(tx - x) + Math.abs(ty - y) > .3) requestAnimationFrame(loop); else moving = false;
     };
-    requestAnimationFrame(loop);
   }
 
   /* ---------- Split manifesto into words ---------- */
@@ -137,8 +138,7 @@
     gsap.from('.sheet', { y: 120, rotate: -2.5, opacity: 0, duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: '.access', start: 'top 55%' } });
     gsap.from('.access-copy > *', { y: 40, opacity: 0, stagger: .08, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: '.access', start: 'top 55%' } });
 
-    // Footer wordmark parallax.
-    gsap.fromTo('.foot-big', { yPercent: 40 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.foot', start: 'top bottom', end: 'bottom bottom', scrub: true } });
+    gsap.from('.foot-top > *, .foot-cols nav', { y: 30, opacity: 0, stagger: .08, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.foot', start: 'top 80%' } });
 
     addEventListener('load', () => ScrollTrigger.refresh());
   } else {

@@ -222,19 +222,19 @@ range.onpointerdown=()=>held=true
 range.onlostpointercapture=range.onpointercancel=range.onpointerup=()=>held=false
 function expand(value){
  expanded=value;scrollCheck();body.classList.toggle('expanded',value)
- $('#full').setAttribute('aria-label',value?'Close expanded view':'Expand model')
- $('#full').title=value?'Close expanded view':'Expand model'
- $('#full').innerHTML=value?'<svg><path d="M5 5l14 14M19 5 5 19"/></svg>':'<svg><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>'
+ const fb=$('#full');if(fb){fb.setAttribute('aria-label',value?'Close expanded view':'Expand model')
+ fb.title=value?'Close expanded view':'Expand model'
+ fb.innerHTML=value?'<svg><path d="M5 5l14 14M19 5 5 19"/></svg>':'<svg><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>'}
  $('#scroll').style.visibility=value?'hidden':''
  if(value){finish();canvas.focus({preventScroll:true})}
  dirty=true
 }
-$('#full').onclick=()=>expand(!expanded)
-$('#explore').onclick=()=>expand(true)
+const onClick=(s,f)=>{const e=$(s);if(e)e.onclick=f}
+onClick('#full',()=>expand(!expanded));onClick('#explore',()=>expand(true))
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(expanded)expand(false);else if(shot)finish()}})
 function magnify(k){zoom=Math.max(.6,Math.min(2.2,zoom*k));dirty=true}
-$('#plus').onclick=()=>magnify(1.14);$('#minus').onclick=()=>magnify(1/1.14)
-$('#reset').onclick=()=>{reset();finish()}
+onClick('#plus',()=>magnify(1.14));onClick('#minus',()=>magnify(1/1.14))
+onClick('#reset',()=>{reset();finish()})
 canvas.onpointerdown=e=>{
  if(playing)pause()
  
@@ -270,13 +270,13 @@ function scrollCheck(){
  dirty=true
 }
 addEventListener('scroll',scrollCheck,{passive:true})
-let baseScale=1
+let baseScale=1,quality=1,slow=0,frames=0
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
  sectionHeight=chapters[0].getBoundingClientRect().height
  camera.aspect=w/h;camera.updateProjectionMatrix()
- baseScale=Math.min(devicePixelRatio,1.6,Math.sqrt(1430000/(w*h)))
- renderer.setDrawingBufferSize(w,h,baseScale)
+ baseScale=Math.min(devicePixelRatio,1.35,Math.sqrt(1150000/(w*h)))
+ renderer.setDrawingBufferSize(w,h,baseScale*quality)
  scrollCheck()
 }
 new ResizeObserver(resize).observe(canvas);resize()
@@ -317,6 +317,9 @@ function draw(now){
  if(!dirty&&!playing&&!alive){last=0;return}
  const delta=last?Math.min(.06,Math.max(0,(now-last)*.001)):1/60
  last=now;dirty=false;clock+=delta
+ // If frames keep running slow, render at a slightly lower resolution so scrolling stays smooth.
+ frames++;slow=slow*.95+(delta>.024?1:0)*.05
+ if(frames>40&&slow>.55&&quality>.62){quality*=.85;slow=0;frames=0;renderer.setDrawingBufferSize(canvas.clientWidth,canvas.clientHeight,baseScale*quality)}
  px=follow(px,mx,2.2,delta);py=follow(py,my,2.2,delta)
  if(playing){
   t=clamp(t+delta/duration)
