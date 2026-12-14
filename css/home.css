@@ -76,7 +76,7 @@
 .step h3{font:500 clamp(24px,1.9vw,32px)/1.1 var(--serif);letter-spacing:-.025em;margin:auto 0 0}
 .step p{margin:0;color:var(--text-2);font-size:16px;line-height:1.5}
 .step .chip{align-self:flex-start;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;padding:6px 10px;border:1px solid var(--rule);color:var(--muted)}
-.step.live{border-color:#8a5634}.step.live svg{stroke:var(--tan)}.step.live .chip{background:var(--clay);color:var(--c-paper);border-color:#8a5634}
+.step.live{border-color:#c0532e}.step.live svg{stroke:var(--tan)}.step.live .chip{background:var(--clay);color:var(--c-paper);border-color:#c0532e}
 
 /* ---------- Who ---------- */
 .who{padding:20vh var(--edge) 16vh}

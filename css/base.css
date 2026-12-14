@@ -9,7 +9,7 @@
 :root{
  --navy:#101827;--navy-2:#0c131f;--navy-3:#172234;--ink:#0a0f19;
  --cyan:#91d8e5;--cyan-2:#6fd3e8;--paper:#f2eee6;--paper-2:#e8e2d6;
- --clay:#62351c;--clay-2:#7c4728;--tan:#62351c;
+ --clay:#a03617;--clay-2:#b8441f;--tan:#a03617;
  --text:#f2eee6;--text-2:#c3cdd6;--text-3:#8193a3;--c-navy:#101827;--c-paper:#f2eee6;--c-ink:#0a0f19;
  --grid:#8cdded0b;--line-strong:#91d8e540;--tint:#91d8e512;--xhair:#91d8e52e;--wordmark:#91d8e51c;
  --header-bg:#0d1420f2;--surface:#0d1420;--surface-a:#101827a8;--surface-h:#2a3a52;
@@ -27,7 +27,7 @@
 [data-theme=light]{
  --navy:#f4f1ea;--navy-2:#efe9df;--navy-3:#e9e3d8;--ink:#e8e1d4;
  --text:#101827;--text-2:#33404f;--text-3:#5b6676;--muted:#5b6676;
- --cyan:#1d6b80;--cyan-2:#1d6b80;--tan:#62351c;--glow:#8a5a12;
+ --cyan:#1d6b80;--cyan-2:#1d6b80;--tan:#a03617;--glow:#8a5a12;
  --rule:#1018271f;--rule-2:#10182712;--grid:#1018270c;--line-strong:#10182738;--tint:#1d6b8012;--xhair:#1d6b8024;--wordmark:#1018270e;
  --header-bg:#f4f1eaf5;--surface:#fbf9f4;--surface-a:#ffffffcc;--surface-h:#e9e3d8;
  --stage-1:#ffffff;--stage-2:#f4f1ea;--stage-3:#e4ddd0;--track:#10182730;--btn-line:#10182747;--step-bg:#ffffffb3;
