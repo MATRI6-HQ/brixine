@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brixine Lab | Your projects</title>
+<meta name="theme-color" content="#101827">
+<link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/lab.css">
+</head>
+<body class="lab">
+<div class="grain"></div>
+<div class="crosshair"><i class="cx"></i><i class="cy"></i><span class="read"></span></div>
+<canvas id="bgGrid" aria-hidden="true"></canvas>
+
+<header class="lab-top">
+ <div class="lab-brand">
+  <a href="index.html" class="brand" aria-label="Brixine home"><svg viewBox="0 0 42 44"><path d="M2 11 21 1l19 10-19 10zM2 15l17 9v18L2 33zM23 24l17-9v7l-17 9zM23 35l17-9v7l-17 9z"/></svg>Brixine</a>
+  <span class="crumb mono">/ Lab</span>
+ </div>
+ <div class="lab-status">
+  <span class="mode mono" id="mode"><i></i><b>Connecting…</b></span>
+  <span class="who mono" id="whoami">Guest</span>
+  <a class="btn btn-line sm" href="index.html">Back to site</a>
+ </div>
+</header>
+
+<div class="lab-shell">
+ <aside class="rail" aria-label="Build stages">
+  <div class="rail-head mono">Build stages</div>
+  <ol id="stages"></ol>
+  <div class="rail-foot mono">Stages unlock as we build them. You'll hear from us first.</div>
+ </aside>
+
+ <main class="board">
+  <div class="banner mono" id="banner" hidden></div>
+  <div class="board-head">
+   <div>
+    <div class="eyebrow">Workspace</div>
+    <h1>Your <em>projects</em><span class="count mono" id="count">00</span></h1>
+   </div>
+   <button class="btn btn-clay big-btn" id="newBtn"><svg><path d="M12 5v14M5 12h14"/></svg>New project</button>
+  </div>
+
+  <div id="grid" class="grid" aria-live="polite"></div>
+
+  <div id="empty" class="empty" hidden>
+   <svg class="empty-plan" viewBox="0 0 400 260" aria-hidden="true">
+    <path d="M20 20h360v220H20z"/><path d="M20 120h120v120M140 20v60M140 120h80v-40h160M260 120v120M220 80v40M300 180h80"/>
+    <path class="arc" d="M140 80a40 40 0 0 1 40 40"/><path class="arc" d="M260 200a40 40 0 0 1 40-40"/>
+   </svg>
+   <h2>Start with <em>one plan.</em></h2>
+   <p>Create a project and upload a floor plan: DWG, DXF, PDF, JPG or PNG. It takes about a minute.</p>
+   <button class="btn btn-clay" id="emptyBtn"><svg><path d="M12 5v14M5 12h14"/></svg>Create your first project</button>
+  </div>
+ </main>
+</div>
+
+<!-- New project wizard -->
+<div class="wizard" id="wizard" role="dialog" aria-modal="true" aria-labelledby="wizTitle" hidden>
+ <div class="wiz-sheet">
+  <button class="wiz-close" id="wizClose" aria-label="Close"><svg><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+
+  <!-- Live title block, fills in as you type -->
+  <div class="titleblock" aria-hidden="true">
+   <div class="tb-art"><svg viewBox="0 0 400 260"><path d="M20 20h360v220H20z"/><path d="M20 120h120v120M140 20v60M140 120h80v-40h160M260 120v120M220 80v40M300 180h80"/><path class="arc" d="M140 80a40 40 0 0 1 40 40"/><path class="arc" d="M260 200a40 40 0 0 1 40-40"/></svg><div class="tb-scan"></div><img id="tbThumb" alt="" hidden></div>
+   <div class="tb-grid mono">
+    <div class="tb-cell wide"><span>Project</span><b id="tbName">Untitled</b></div>
+    <div class="tb-cell"><span>Type</span><b id="tbType">—</b></div>
+    <div class="tb-cell"><span>Location</span><b id="tbLoc">—</b></div>
+    <div class="tb-cell"><span>Client</span><b id="tbClient">—</b></div>
+    <div class="tb-cell"><span>Files</span><b id="tbFiles">0</b></div>
+    <div class="tb-cell"><span>Date</span><b id="tbDate"></b></div>
+    <div class="tb-cell"><span>Sheet</span><b id="tbSheet">A-01</b></div>
+   </div>
+  </div>
+
+  <div class="wiz-body">
+   <div class="wiz-steps mono" id="wizSteps"><span class="on">01 Project</span><span>02 You</span><span>03 Plan</span></div>
+   <h2 id="wizTitle" class="wiz-title">Name your <em>project.</em></h2>
+
+   <form id="wizForm" novalidate>
+    <fieldset class="pane on" data-pane="0">
+     <label class="field"><span>Project name *</span><input name="name" maxlength="120" placeholder="e.g. Sunrise Residency, Tower B" required></label>
+     <div class="field"><span>Property type</span>
+      <div class="chips" data-chips="property_type"><button type="button">Apartment</button><button type="button">Villa / house</button><button type="button">Row house</button><button type="button">Commercial</button><button type="button">Other</button></div></div>
+     <label class="field"><span>Location</span><input name="location" maxlength="300" placeholder="City, or paste a Google Maps link"></label>
+    </fieldset>
+
+    <fieldset class="pane" data-pane="1">
+     <div class="row2">
+      <label class="field"><span>Your name *</span><input name="contact_name" autocomplete="name" maxlength="120"></label>
+      <label class="field"><span>Email *</span><input name="contact_email" type="email" autocomplete="email" maxlength="200"></label>
+     </div>
+     <label class="field"><span>Phone</span><input name="contact_phone" type="tel" autocomplete="tel" maxlength="40"></label>
+     <div class="field"><span>I am a</span>
+      <div class="chips" data-chips="role"><button type="button">Builder / developer</button><button type="button">Architect</button><button type="button">Interior designer</button><button type="button">Sales / broker</button><button type="button">Home buyer</button><button type="button">Other</button></div></div>
+     <p class="note">We'll only use this to send you your results and updates about Brixine.</p>
+    </fieldset>
+
+    <fieldset class="pane" data-pane="2">
+     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload floor plan files">
+      <i class="tick tl"></i><i class="tick tr"></i><i class="tick bl"></i><i class="tick br"></i>
+      <div class="drop-scan"></div>
+      <svg viewBox="0 0 48 48"><path d="M24 32V10m-9 9 9-9 9 9M8 30v10h32V30"/></svg>
+      <b>Drop your floor plan here</b>
+      <span class="mono">or click to browse · DWG · DXF · PDF · JPG · PNG · up to <span id="maxMb">50</span> MB each</span>
+      <input type="file" id="fileInput" multiple accept=".dwg,.dxf,.pdf,.jpg,.jpeg,.png,image/jpeg,image/png,application/pdf" hidden>
+     </div>
+     <ul class="files" id="fileList"></ul>
+    </fieldset>
+
+    <p class="wiz-msg mono" id="wizMsg" role="status" aria-live="polite"></p>
+    <div class="wiz-nav">
+     <button type="button" class="btn btn-line" id="backBtn">Back</button>
+     <button type="submit" class="btn btn-clay" id="nextBtn">Next <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
+    </div>
+   </form>
+
+   <div class="done" id="done" hidden>
+    <div class="stamp mono">Plan received</div>
+    <h2 class="wiz-title">Your plan is <em>in.</em></h2>
+    <p>We've saved <b id="doneName"></b>. Brixine's plan reader is the next stage we're building. Until then, our team will look at your plan and get back to you.</p>
+    <ol class="next mono"><li class="ok">Upload</li><li>AI reads your plan</li><li>You confirm rooms and sizes</li><li>3D model</li></ol>
+    <div class="wiz-nav"><button class="btn btn-line" id="anotherBtn">Start another</button><button class="btn btn-clay" id="openBtn">Open project <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button></div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<!-- Project drawer -->
+<aside class="drawer" id="drawer" aria-label="Project details">
+ <div class="drawer-in">
+  <button class="wiz-close" id="drawerClose" aria-label="Close"><svg><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="eyebrow" id="dType">Project</div>
+  <h2 id="dName"></h2>
+  <div class="d-meta mono" id="dMeta"></div>
+  <div class="d-sec mono">Progress</div>
+  <ol class="d-steps mono" id="dSteps"></ol>
+  <div class="d-sec mono">Plan files</div>
+  <ul class="files" id="dFiles"></ul>
+  <div class="d-actions">
+   <label class="btn btn-line" for="addInput"><svg><path d="M12 5v14M5 12h14"/></svg>Add files</label>
+   <input type="file" id="addInput" multiple accept=".dwg,.dxf,.pdf,.jpg,.jpeg,.png" hidden>
+   <button class="btn btn-ghost danger" id="delBtn">Delete project</button>
+  </div>
+  <p class="wiz-msg mono" id="dMsg" role="status" aria-live="polite"></p>
+ </div>
+</aside>
+<div class="scrim" id="scrim" hidden></div>
+
+<script src="vendor/supabase.min.js"></script>
+<script src="vendor/gsap.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/supa.js"></script>
+<script src="js/lab.js"></script>
+</body>
+</html>

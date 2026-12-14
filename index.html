@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brixine | From floor plan to finished home</title>
+<meta name="description" content="Upload a 2D floor plan. Brixine reads it, builds it in 3D, styles it and turns it into something buyers can walk through.">
+<meta name="theme-color" content="#101827">
+<link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/exhibit.css">
+<link rel="stylesheet" href="css/home.css">
+</head>
+<body class="loading">
+
+<!-- Preloader: the plan draws itself, then the curtain lifts -->
+<div id="loader" aria-hidden="true">
+ <svg class="plan-draw" viewBox="0 0 400 260">
+  <path d="M20 20h360v220H20z"/><path d="M20 120h120v120M140 20v60M140 120h80v-40h160M260 120v120M220 80v40M300 180h80"/>
+  <path class="arc" d="M140 80a40 40 0 0 1 40 40"/><path class="arc" d="M260 200a40 40 0 0 1 40-40"/>
+ </svg>
+ <div class="load-row"><span class="mono">Reading plan</span><span class="mono" id="loadPct">000</span></div>
+ <div class="load-bar"><i></i></div>
+</div>
+
+<div class="grain"></div>
+<div class="crosshair"><i class="cx"></i><i class="cy"></i><span class="read"></span></div>
+
+<header class="site-head">
+ <a href="#top" class="brand" aria-label="Brixine home"><svg viewBox="0 0 42 44"><path d="M2 11 21 1l19 10-19 10zM2 15l17 9v18L2 33zM23 24l17-9v7l-17 9zM23 35l17-9v7l-17 9z"/></svg>Brixine</a>
+ <nav aria-label="Main">
+  <a href="#how">How it works</a><a href="#who">Who it's for</a><a href="#vision">Vision</a><a href="#access">Early access</a>
+ </nav>
+ <div class="head-cta">
+  <a class="btn btn-line hide-sm" href="lab.html">Open the Lab</a>
+  <a class="btn btn-clay" href="#access">Get early access</a>
+ </div>
+</header>
+
+<div id="exhibit">
+ <div id="stage">
+  <div id="space"><canvas id="scene" aria-label="Interactive 3D model of a house being built from its floor plan. Drag to rotate. Arrow keys rotate, plus and minus zoom." tabindex="0"></canvas>
+   <div id="hint"><svg viewBox="0 0 30 20"><path d="M9 5C-2 8-1 15 15 15s17-7 6-10M11 11l4 4-4 4"/><circle cx="15" cy="6" r="3"/></svg>Drag to rotate</div>
+   <div id="tools">
+    <button id="plus" title="Zoom in" aria-label="Zoom in"><svg><path d="M5 12h14M12 5v14"/></svg></button>
+    <button id="minus" title="Zoom out" aria-label="Zoom out"><svg><path d="M5 12h14"/></svg></button>
+    <button id="reset" title="Reset view" aria-label="Reset view"><svg><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+    <button id="full" title="Expand model" aria-label="Expand model"><svg><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+   </div>
+  </div>
+  <div class="chapter-rail" aria-hidden="true"><span>00</span><span>01</span><span>02</span><span>03</span><span>04</span><i></i></div>
+  <button id="skip" hidden>Skip intro</button>
+  <div class="timeline"><button id="play" aria-label="Replay construction"></button><span id="state">Building</span><input type="range" id="build" min="0" max="1000" value="0" aria-label="Construction progress"><span id="percent">0%</span><a href="#plan" id="scroll">Scroll to explore <i></i></a></div>
+ </div>
+ <main>
+  <section id="top">
+   <div class="eyebrow">AI design studio for real estate</div>
+   <h1 class="hero-title"><span class="w">From</span> <span class="w">floor</span> <span class="w">plan</span><br><em><span class="w">to</span> <span class="w">home.</span></em></h1>
+   <p>Upload a 2D plan. Brixine reads it, builds it in 3D, styles it and turns it into something your buyers can walk through.</p>
+   <div class="hero-cta">
+    <a class="btn btn-clay" href="lab.html?new">Start a project <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
+    <button class="btn btn-ghost" id="explore">Explore the model</button>
+   </div>
+  </section>
+  <section id="plan">
+   <div class="eyebrow">01 · Reads your plan</div>
+   <h2>Read the<br><em>lines.</em></h2>
+   <p>DWG, PDF or a photo of a printed plan. Brixine finds the walls, doors, windows and rooms, and asks you only when it isn't sure.</p>
+   <label for="rise">Wall height <output id="height"></output></label><input id="rise" type="range" value="0">
+  </section>
+  <section id="layers">
+   <div class="eyebrow">02 · Builds it in 3D</div>
+   <h2>Raise the<br><em>walls.</em></h2>
+   <p>Every wall lands exactly where your plan puts it. Pull the floors apart and look inside before anything is built.</p>
+   <label for="split">Floor separation <output id="gap"></output></label><input id="split" type="range" value="75">
+  </section>
+  <section id="finish">
+   <div class="eyebrow">03 · Styles it</div>
+   <h2>Pick a<br><em>mood.</em></h2>
+   <p>Choose a style and its materials, then change anything by typing: "warmer lights", "wooden floor".</p>
+   <div id="palette"><button aria-label="Jaipur red" aria-pressed="true"></button><button aria-label="Sandstone"></button><button aria-label="Chalk"></button><button aria-label="Charcoal"></button></div><div id="materialName">Jaipur red</div>
+  </section>
+  <section id="sun">
+   <div class="eyebrow">04 · Sells it</div>
+   <h2>After<br><em>hours.</em></h2>
+   <p>Renders, a walkthrough and one link your buyers can open on their phone. You see what they looked at and liked.</p>
+   <label for="time">Hour of day <output id="hour"></output></label><input id="time" type="range" min="8" max="21" step=".1" value="19.5">
+  </section>
+ </main>
+</div>
+
+<div id="rest">
+
+ <!-- Manifesto: words light up as you scroll -->
+ <section class="manifesto" aria-label="Why Brixine">
+  <div class="mf-side">
+   <div class="eyebrow">Why Brixine</div>
+   <p class="mf-note mono">Fig. 01<br>The gap between a drawing and a decision.</p>
+  </div>
+  <div class="mf-main">
+   <p class="reveal-words">Most buyers can't read a floor plan. They fall for homes they can <em>picture.</em> Brixine turns the drawing you already have into that picture, and keeps every wall where the architect put it.</p>
+   <div class="mf-foot mono"><span>2D plan</span><i></i><span>3D home</span><i></i><span>Buyer's yes</span></div>
+  </div>
+ </section>
+
+ <!-- Plan to home: scroll-scrubbed scan -->
+ <section class="scan" aria-label="Plan to home">
+  <div class="scan-pin">
+   <div class="scan-head">
+    <div><div class="eyebrow">Same plan. Two worlds.</div>
+    <h2 class="big">The drawing <em>becomes</em> the home.</h2></div>
+    <p class="mono">Scroll to scan. Walls, doors and sizes stay exactly where the plan put them.</p>
+   </div>
+   <div class="scan-frame">
+    <img class="scan-plan" src="assets/home.jpg" alt="">
+    <div class="scan-real"><img src="assets/home.jpg" alt="A floor plan turning into a furnished, lit 3D home"></div>
+    <div class="scan-line"><span class="mono">SCAN</span></div>
+    <span class="tag tag-l mono">2D plan</span><span class="tag tag-r mono">Rendered home</span>
+    <div class="dims mono"><span>20.40 m</span><span>13.60 m</span></div>
+   </div>
+  </div>
+ </section>
+
+ <!-- How it works: horizontal track pinned to scroll -->
+ <section id="how" class="how" aria-label="How it works">
+  <div class="how-pin">
+   <div class="how-head">
+    <div class="eyebrow">How it works</div>
+    <h2 class="big">Ten steps. <em>One upload.</em></h2>
+    <div class="how-meter"><i></i></div>
+   </div>
+   <div class="how-track">
+    <article class="step live"><span class="n mono">01</span><svg viewBox="0 0 48 48"><path d="M24 32V10m-9 9 9-9 9 9M8 30v10h32V30"/></svg><h3>Upload</h3><p>DWG, PDF, JPG or PNG. Whatever your architect sent.</p><span class="chip mono">Live in the Lab</span></article>
+    <article class="step"><span class="n mono">02</span><svg viewBox="0 0 48 48"><circle cx="21" cy="21" r="12"/><path d="m30 30 10 10M15 21h12M21 15v12"/></svg><h3>AI reads it</h3><p>Rooms, sizes and openings. It asks only when it isn't sure.</p><span class="chip mono">Building now</span></article>
+    <article class="step"><span class="n mono">03</span><svg viewBox="0 0 48 48"><path d="M6 8h36v32H6zM6 22h16v18M22 8v8M30 22h12"/><path d="m28 32 4 4 8-8"/></svg><h3>You confirm</h3><p>An interactive 2D plan. Click to fix anything in seconds.</p><span class="chip mono">Building now</span></article>
+    <article class="step"><span class="n mono">04</span><svg viewBox="0 0 48 48"><path d="M24 4 42 14v20L24 44 6 34V14zM6 14l18 10 18-10M24 24v20"/></svg><h3>3D model</h3><p>Walls rise from your plan. Walk through it in the browser.</p><span class="chip mono">In the MVP</span></article>
+    <article class="step"><span class="n mono">05</span><svg viewBox="0 0 48 48"><path d="M10 6h28v36H10zM16 14h16M16 22h16M16 30h10"/></svg><h3>Short survey</h3><p>Who lives here, where, budget and taste. About two minutes.</p><span class="chip mono">In the MVP</span></article>
+    <article class="step"><span class="n mono">06</span><svg viewBox="0 0 48 48"><path d="M6 14h14l4 4h18v22H6z"/><path d="M14 30l6-6 6 6 4-4 6 6"/></svg><h3>Inspiration</h3><p>Style folders: Indian luxury, modern minimal and more.</p><span class="chip mono">In the MVP</span></article>
+    <article class="step"><span class="n mono">07</span><svg viewBox="0 0 48 48"><path d="M6 8h36v32H6z"/><circle cx="16" cy="18" r="3"/><circle cx="32" cy="30" r="3"/><circle cx="30" cy="16" r="3"/></svg><h3>Your rooms</h3><p>Click a dot on the plan to see that room, rendered in your style.</p><span class="chip mono">In the MVP</span></article>
+    <article class="step"><span class="n mono">08</span><svg viewBox="0 0 48 48"><path d="M8 36h12L40 16l-12-8L8 28z"/><path d="M8 42h32"/></svg><h3>Edit by typing</h3><p>"Warmer lights." "Wooden floor." The walls never move.</p><span class="chip mono">In the MVP</span></article>
+    <article class="step"><span class="n mono">09</span><svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="3"/><path d="m21 18 9 6-9 6z"/></svg><h3>Walkthrough</h3><p>A camera flies through your home, room by room.</p><span class="chip mono">In the MVP</span></article>
+    <article class="step"><span class="n mono">10</span><svg viewBox="0 0 48 48"><path d="M18 30 30 18M14 22l-4 4a8 8 0 0 0 12 12l4-4M34 26l4-4a8 8 0 0 0-12-12l-4 4"/></svg><h3>Share and sell</h3><p>One link for buyers. You see what they viewed and liked.</p><span class="chip mono">In the MVP</span></article>
+   </div>
+  </div>
+ </section>
+
+ <!-- Who it's for -->
+ <section id="who" class="who" aria-label="Who it's for">
+  <div class="who-head">
+   <div class="eyebrow">Who it's for</div>
+   <h2 class="big">Built for the people who <em>sell homes</em> before they exist.</h2>
+  </div>
+  <div class="who-grid">
+   <article><span class="mono">A</span><h3>Builders &amp; developers</h3><p>Show every unit type as a lit, furnished home on launch day, straight from the plans.</p></article>
+   <article><span class="mono">B</span><h3>Architects &amp; designers</h3><p>Turn drawings into client-ready visuals without a separate rendering round for every change.</p></article>
+   <article><span class="mono">C</span><h3>Sales teams &amp; brokers</h3><p>Send one link instead of a PDF. Know which buyer looked at which room, and for how long.</p></article>
+  </div>
+ </section>
+
+ <!-- Vision -->
+ <section id="vision" class="vision" aria-label="Vision">
+  <div class="vision-head">
+   <div class="eyebrow">The vision</div>
+   <h2 class="big">One platform, from <em>plan</em> to <em>possession.</em></h2>
+   <p>Today, design, visuals and sales live in different tools and different offices. Brixine connects them, starting with the step every project shares: the floor plan.</p>
+  </div>
+  <ol class="road">
+   <li><span class="when mono">Now</span><div><h3>Plan to presentation</h3><p>Upload, AI plan reading, 3D model, styled renders, prompt edits and a buyer link.</p></div><span class="state mono">Building</span></li>
+   <li><span class="when mono">Next</span><div><h3>Walk it, furnish it</h3><p>Walkthrough videos, a full 3D editor with furniture, and our own plan-reading model trained on Indian drawings.</p></div><span class="state mono">Planned</span></li>
+   <li><span class="when mono">Later</span><div><h3>Design to delivery</h3><p>CAD and BIM, construction planning, a marketplace and professional certification.</p></div><span class="state mono">Vision</span></li>
+  </ol>
+ </section>
+
+ <!-- Early access form -->
+ <section id="access" class="access" aria-label="Get early access">
+  <div class="access-inner">
+   <div class="access-copy">
+    <div class="eyebrow">Early access</div>
+    <h2 class="big">Bring us <em>a plan.</em></h2>
+    <p>We're opening Brixine to a small group of builders, architects and sales teams first. Tell us about your work and we'll get in touch.</p>
+    <ul class="perks mono">
+     <li>Free pilot on a real project</li><li>A say in what we build next</li><li>Founding-customer pricing</li>
+    </ul>
+    <a class="btn btn-line dark" href="lab.html">Or try the Lab now <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
+   </div>
+   <form id="leadForm" class="sheet" novalidate>
+    <div class="sheet-title mono"><span>Early access request</span><span>Sheet A-01</span></div>
+    <div class="row2">
+     <label class="field"><span>Your name *</span><input name="name" autocomplete="name" required maxlength="120"></label>
+     <label class="field"><span>Email *</span><input name="email" type="email" autocomplete="email" required maxlength="200"></label>
+    </div>
+    <div class="row2">
+     <label class="field"><span>Phone</span><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+     <label class="field"><span>I am a</span>
+      <select name="role"><option value="">Choose one</option><option>Builder / developer</option><option>Architect</option><option>Interior designer</option><option>Real estate sales / broker</option><option>Home buyer</option><option>Investor</option><option>Other</option></select></label>
+    </div>
+    <div class="row2">
+     <label class="field"><span>Company</span><input name="company" autocomplete="organization" maxlength="160"></label>
+     <label class="field"><span>City</span><input name="city" autocomplete="address-level2" maxlength="120"></label>
+    </div>
+    <label class="field"><span>What would you use Brixine for?</span><textarea name="message" maxlength="2000" placeholder="e.g. 40 apartments launching in March, we need visuals for every unit type"></textarea></label>
+    <label class="check"><input type="checkbox" name="wants_demo"><span>I'd like a live demo</span></label>
+    <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+    <div class="form-foot">
+     <p class="form-msg" role="status" aria-live="polite"></p>
+     <button class="btn btn-clay" type="submit">Request access <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
+    </div>
+    <div class="stamp mono" aria-hidden="true">Received</div>
+   </form>
+  </div>
+ </section>
+
+ <footer class="foot">
+  <div class="foot-big">Brixine</div>
+  <div class="foot-row">
+   <span class="mono">Brick by brick · Made in India</span>
+   <nav aria-label="Footer"><a href="#how">How it works</a><a href="#vision">Vision</a><a href="lab.html">Lab</a><a id="mailLink" href="#access">Contact</a></nav>
+   <span class="mono">© <span id="yr"></span> Brixine</span>
+  </div>
+ </footer>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="vendor/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/supa.js"></script>
+<script src="js/model.js"></script>
+<script src="js/hero.js"></script>
+<script src="js/home.js"></script>
+</body>
+</html>

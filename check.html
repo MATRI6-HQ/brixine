@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brixine | Setup check</title>
+<link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css">
+<style>
+ body{padding:8vh 6vw;min-height:100vh;background:radial-gradient(ellipse at 70% 0%,#1c2a3f,var(--navy) 50%,var(--ink))}
+ h1{font:500 clamp(38px,5vw,72px)/1.05 var(--serif);letter-spacing:-.035em;margin:18px 0 10px}
+ .lead{color:#b8c6d1;max-width:36em;line-height:1.6;margin:0 0 34px}
+ ol{list-style:none;padding:0;margin:0 0 30px;display:grid;gap:10px;max-width:820px}
+ li{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:16px 18px;border:1px solid var(--rule);background:#0d1420}
+ li b{font-weight:600}li p{margin:4px 0 0;font:13px/1.6 var(--mono);color:#8ea2b3}
+ .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 13px var(--mono);border:1px solid var(--rule);color:var(--muted)}
+ li.ok .dot{background:#5fd49a;border-color:#5fd49a;color:var(--ink)}li.bad .dot{background:#ff8a7a;border-color:#ff8a7a;color:var(--ink)}
+ li.bad p{color:#ffb3a8}li.run .dot{border-color:var(--cyan);color:var(--cyan);animation:spin 1s linear infinite}
+ @keyframes spin{to{transform:rotate(360deg)}}
+ .row{display:flex;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+ <div class="eyebrow">Brixine · setup check</div>
+ <h1>Is Supabase <em>ready?</em></h1>
+ <p class="lead">This page tests each piece the website needs. It doesn't save anything except one guest sign-in. Fix the first red item, then press Run again.</p>
+ <ol id="list"></ol>
+ <div class="row"><button class="btn btn-clay" id="run">Run again</button><a class="btn btn-line" href="index.html">Home</a><a class="btn btn-line" href="lab.html">Lab</a></div>
+
+<script src="vendor/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/supa.js"></script>
+<script>
+(() => {
+  const B = window.Brixine, list = document.getElementById('list');
+  const tests = [
+    ['Keys in js/config.js', async () => { if (!B.client) throw new Error('Supabase URL or publishable key is missing in js/config.js.'); if (/sb_secret_/.test(B.cfg.supabaseKey)) throw new Error('This is the SECRET key. Use the publishable key (sb_publishable_...).'); return B.cfg.supabaseUrl; }],
+    ['Reach Supabase', async () => { const r = await fetch(B.cfg.supabaseUrl + '/auth/v1/health', { headers: { apikey: B.cfg.supabaseKey } }); if (r.status === 401 || r.status === 403) throw new Error('Supabase rejected the key (' + r.status + '). Check the publishable key.'); if (!r.ok && r.status !== 404) throw new Error('Supabase answered ' + r.status + '. Is the project paused?'); return 'Online'; }],
+    ['Leads table (early-access form)', async () => { const { error } = await B.client.from('leads').select('id').limit(1); if (error) throw error; return 'Table exists. The form can save.'; }],
+    ['Guest sign-in for the Lab', async () => { let { data: { session } } = await B.client.auth.getSession(); if (!session) { const { data, error } = await B.client.auth.signInAnonymously(); if (error) throw error; session = data.session; } window.__uid = session.user.id; return 'Guest session ' + session.user.id.slice(0, 8) + '…'; }],
+    ['Projects and files tables', async () => { for (const t of ['projects', 'plan_files']) { const { error } = await B.client.from(t).select('id').limit(1); if (error) throw error; } return 'Both tables exist.'; }],
+    ['Plans storage bucket', async () => { if (!window.__uid) throw new Error('Needs the guest sign-in above first.'); const { error } = await B.client.storage.from(B.cfg.planBucket || 'plans').list(window.__uid, { limit: 1 }); if (error) throw error; return 'Bucket "plans" is reachable.'; }]
+  ];
+  async function run() {
+    list.innerHTML = tests.map(([n], i) => `<li id="t${i}"><span class="dot">${i + 1}</span><div><b>${n}</b><p>Waiting…</p></div></li>`).join('');
+    for (let i = 0; i < tests.length; i++) {
+      const li = document.getElementById('t' + i), p = li.querySelector('p'); li.className = 'run';
+      try { p.textContent = await tests[i][1](); li.className = 'ok'; li.querySelector('.dot').textContent = '✓'; }
+      catch (e) { console.error(tests[i][0], e); li.className = 'bad'; li.querySelector('.dot').textContent = '!'; p.textContent = B.explain(e) + (e?.code ? ' (code ' + e.code + ')' : ''); }
+    }
+  }
+  document.getElementById('run').onclick = run; run();
+})();
+</script>
+</body>
+</html>
