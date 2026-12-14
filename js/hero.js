@@ -90,16 +90,19 @@ function drawing(){
 }
 const planBase=new T.Mesh(new T.PlaneGeometry(15,11),new T.ShaderMaterial({
  transparent:true,depthWrite:false,
- uniforms:{diagram:{value:drawing()},sweep:{value:0},strength:{value:1}},
+ uniforms:{diagram:{value:drawing()},sweep:{value:0},strength:{value:1},light:{value:0}},
  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying vec2 v;uniform sampler2D diagram;uniform float sweep,strength;
+ fragmentShader:`varying vec2 v;uniform sampler2D diagram;uniform float sweep,strength,light;
  void main(){
  float delta=sweep-v.x*.70-(1.-v.y)*.30;
  vec4 tex=texture2D(diagram,v);
  float ink=smoothstep(-.022,.036,delta);
  float beam=exp(-abs(delta)*34.);
  vec3 shade=mix(vec3(.04,.112,.179),tex.rgb,min(1.,tex.a*1.42)*(.36+.64*ink));
- gl_FragColor=vec4(shade+vec3(.29,.75,.8)*beam*(.44+tex.a),strength);
+ vec3 dark=shade+vec3(.29,.75,.8)*beam*(.44+tex.a);
+ vec3 paperShade=mix(vec3(.957,.945,.918),vec3(.08,.3,.38),min(1.,tex.a*1.42)*(.36+.64*ink));
+ vec3 lit=mix(paperShade,vec3(.1,.55,.66),clamp(beam*(.6+tex.a),0.,1.));
+ gl_FragColor=vec4(mix(dark,lit,light),strength);
  }`
 }))
 planBase.rotation.x=-Math.PI/2;planBase.position.y=.205;root.add(planBase)
@@ -119,11 +122,24 @@ for(let [x,y,z,w,d] of [[-5.5,0,-3.8,11,6.6],[-5.93,3.23,-4.07,12,7.68],[-5.29,3
  }
 }
 const trace=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(tracePoints,3)),new T.ShaderMaterial({
- transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{edge:{value:0},opacity:{value:0}},
+ transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{edge:{value:0},opacity:{value:0},light:{value:0}},
  vertexShader:'varying float h;void main(){h=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'varying float h; uniform float edge,opacity;void main(){float a=smoothstep(-.02,.16,edge-h);gl_FragColor=vec4(.36,.82,.96,a*opacity*(.54+.46*exp(-abs(edge-h)*3.)));}'
+ fragmentShader:'varying float h; uniform float edge,opacity,light;void main(){float a=smoothstep(-.02,.16,edge-h);gl_FragColor=vec4(mix(vec3(.36,.82,.96),vec3(.08,.36,.46),light),a*opacity*(.54+.46*exp(-abs(edge-h)*3.)));}'
 }))
 root.add(trace)
+// Light theme: ink-coloured lines on paper instead of glowing cyan on navy.
+let lightMode=false
+function themeScene(t){
+ const L=t==='light';lightMode=L
+ lineMat.color.set(L?0x1d4a5a:0x6fd3e8);dims.material.color.set(L?0x1d4a5a:0x6fd3e8);dims.material.opacity=L?.75:.67
+ guide.children.forEach(o=>{if(o.isMesh&&o.material.map)o.material.color.set(L?0x2a5664:0xffffff)})
+ planBase.material.uniforms.light.value=L?1:0
+ trace.material.uniforms.light.value=L?1:0;trace.material.blending=L?T.NormalBlending:T.AdditiveBlending;trace.material.needsUpdate=true
+ if(window.dust)dust.visible=!L
+ try{dirty=true}catch(e){}
+}
+addEventListener('brixine:theme',e=>themeScene(e.detail))
+themeScene(document.documentElement.dataset.theme==='light'?'light':'dark')
 const colors=['#c16441','#ce9e68','#dfd3bb','#464b52']
 let clay=colors[0]
 const body=document.body,range=$('#build'),play=$('#play'),stage=$('#stage'),chapters=[...$$('#exhibit section')],reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -357,7 +373,7 @@ function draw(now){
   glow.visible=glow.material.opacity>.001
  })
  stage.style.setProperty('--night',night)
- lineMat.opacity=.084+.038*a+.07*intro
+ lineMat.opacity=(.084+.038*a+.07*intro)*(lightMode?2.3:1)
  // A high plan view descends in one arc, keeping the top course in frame.
  driftV=follow(driftV,alive&&!playing?1:0,1.5,delta)
  const drift=Math.sin(clock*.23)*.06*driftV*(1-view)

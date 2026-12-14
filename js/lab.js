@@ -425,6 +425,8 @@
     size(); addEventListener('resize', size);
     addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
     const gap = 30;
+    let light = document.documentElement.dataset.theme === 'light', dot = light ? '29,107,128' : '145,216,229';
+    addEventListener('brixine:theme', e => { light = e.detail === 'light'; dot = light ? '29,107,128' : '145,216,229'; });
     function frame(t) {
       sx += (mx - sx) * .12; sy += (my - sy) * .12;
       g.clearRect(0, 0, w, h);
@@ -432,7 +434,7 @@
         const d = Math.hypot(x - sx, y - sy), near = Math.max(0, 1 - d / 220);
         const wave = reduced ? 0 : .5 + .5 * Math.sin(x * .012 + y * .008 - t * .0012);
         const a = .07 + wave * .05 + near * .6;
-        g.fillStyle = near > .02 ? `rgba(145,216,229,${a})` : `rgba(145,216,229,${a})`;
+        g.fillStyle = `rgba(${dot},${light ? a * .9 : a})`;
         const r = 1 + near * 1.6;
         g.fillRect(x - r / 2, y - r / 2, r, r);
       }
