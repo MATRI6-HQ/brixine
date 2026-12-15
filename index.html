@@ -110,13 +110,11 @@
     <h2 class="big">The drawing <em>becomes</em> the home.</h2></div>
     <p class="mono">Scroll to scan. Walls, doors and sizes stay exactly where the plan put them.</p>
    </div>
-   <div class="scan-frame">
-    <img class="scan-plan" src="assets/home.jpg" alt="">
-    <div class="scan-real"><img src="assets/home.jpg" alt="A floor plan turning into a furnished, lit 3D home"></div>
-    <div class="scan-line"><span class="mono">SCAN</span></div>
-    <span class="tag tag-l mono">2D plan</span><span class="tag tag-r mono">Rendered home</span>
-    <div class="dims mono"><span>20.40 m</span><span>13.60 m</span></div>
+   <div class="scan-body">
+    <div class="scan-list"><div class="scan-cap mono"><span>Sample plan</span><span>m²</span></div><ul class="scan-rooms mono"></ul></div>
+    <div class="scan-view"><canvas role="img" aria-label="A courtyard house drawn as a 2D floor plan. As you scroll, its walls and furniture rise out of the drawing into a 3D model."></canvas></div>
    </div>
+   <div class="scan-foot mono" aria-hidden="true"><span>Drawing</span><i></i><span>Model</span></div>
   </div>
  </section>
 
@@ -238,6 +236,7 @@
 <script src="js/theme.js"></script>
 <script src="js/model.js"></script>
 <script src="js/hero.js"></script>
+<script src="js/planscan.js"></script>
 <script src="js/home.js"></script>
 </body>
 </html>

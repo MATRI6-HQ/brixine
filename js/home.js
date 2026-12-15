@@ -108,11 +108,9 @@
     $$('.mf-foot i').forEach((line, i) => gsap.fromTo(line, { '--k': 0 }, { '--k': 1, ease: 'none', scrollTrigger: { trigger: '.mf-foot', start: 'top 92%', end: 'top 60%', scrub: .6 } }));
     gsap.from('.mf-side > *', { y: 30, opacity: 0, stagger: .1, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.manifesto', start: 'top 70%' } });
 
-    // Plan-to-home scan.
-    const frame = $('.scan-frame');
+    // Plan-to-home scan (the drawing and model live in js/planscan.js).
     ScrollTrigger.create({ trigger: '.scan', start: 'top top', end: 'bottom bottom', scrub: true,
-      onUpdate: s => frame.style.setProperty('--s', gsap.parseEase('power1.inOut')(s.progress).toFixed(4)) });
-    gsap.fromTo('.scan-frame', { clipPath: 'inset(18% 22% 18% 22%)' }, { clipPath: 'inset(0% 0% 0% 0%)', ease: 'none', scrollTrigger: { trigger: '.scan', start: 'top 90%', end: 'top top', scrub: .8 } });
+      onUpdate: s => window.PlanScan?.set(s.progress) });
     gsap.from('.scan-head > *', { y: 50, opacity: 0, stagger: .12, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: '.scan', start: 'top 70%' } });
 
     // How it works: vertical scroll drives a horizontal track.

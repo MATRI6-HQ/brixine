@@ -55,6 +55,7 @@ js/config.js      Supabase URL + publishable key
 js/supa.js        Supabase client and lead saving
 js/model.js       the 3D house (three.js)
 js/hero.js        hero animation, camera, scroll chapters
+js/planscan.js    floor plan that rises into a 3D model (edit its measurements at the top)
 js/home.js        smooth scroll, scroll scenes, early-access form
 js/lab.js         projects, wizard, uploads
 vendor/           three.js r160, GSAP + ScrollTrigger, Lenis, supabase-js
