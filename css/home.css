@@ -138,17 +138,16 @@
 .sheet button[disabled]{opacity:.6;pointer-events:none}
 
 /* ---------- Footer ---------- */
-.foot{background:var(--ink);padding:11vh var(--edge) 30px;border-top:1px solid var(--rule)}
-.foot-top{display:flex;justify-content:space-between;align-items:flex-end;gap:32px 48px;flex-wrap:wrap;padding-bottom:7vh}
-.foot-brand .brand{font-size:clamp(40px,4.6vw,68px);gap:14px;letter-spacing:-.04em}
-.foot-brand .brand .logo-mark{height:clamp(54px,6vw,88px)}
-.foot-brand p{margin:18px 0 0;color:var(--text-2);font-size:17px;line-height:1.6;max-width:24em}
-.foot-cta{display:flex;gap:12px;flex-wrap:wrap}
-.foot-cols{display:grid;grid-template-columns:repeat(2,minmax(0,200px));gap:24px 64px;padding:40px 0 48px;border-top:1px solid var(--rule)}
-.foot-cols nav{display:grid;gap:12px;align-content:start}
-.foot-cols span{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);margin-bottom:4px}
-.foot-cols a{color:var(--text-2);font-size:15px;justify-self:start;transition:color .3s}.foot-cols a:hover{color:var(--text)}
-.foot-row{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:22px;font-size:12px;letter-spacing:1px;color:var(--text-3)}
+.foot{background:var(--ink);padding:9vh var(--edge) 28px;border-top:1px solid var(--rule)}
+/* The wordmark fills the page width and stands on the line below it */
+.foot-big{display:block;overflow:hidden;color:var(--text)}
+.foot-word{display:flex;justify-content:space-between;font:800 26.7vw/.74 var(--serif);letter-spacing:0;padding-top:.05em;margin:0 -.018em 0 -.036em}
+.foot-word span{display:block;transition:color .5s var(--ease)}
+.foot-big:hover .foot-word span{color:var(--clay)}
+.foot-row{display:flex;justify-content:space-between;align-items:center;gap:14px 28px;flex-wrap:wrap;border-top:1px solid var(--text);padding-top:22px;font-size:14px;color:var(--text-3)}
+.foot-row .mono{font-size:12px}
+.foot-row nav{display:flex;flex-wrap:wrap;gap:8px 26px}
+.foot-row a{color:var(--text-2);transition:color .3s}.foot-row a:hover{color:var(--tan)}
 
 /* ---------- Responsive ---------- */
 @media(max-width:980px){

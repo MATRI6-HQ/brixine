@@ -136,7 +136,8 @@
     gsap.from('.sheet', { y: 120, rotate: -2.5, opacity: 0, duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: '.access', start: 'top 55%' } });
     gsap.from('.access-copy > *', { y: 40, opacity: 0, stagger: .08, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: '.access', start: 'top 55%' } });
 
-    gsap.from('.foot-top > *, .foot-cols nav', { y: 30, opacity: 0, stagger: .08, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.foot', start: 'top 80%' } });
+    // Footer wordmark: letters rise from the line one after another.
+    gsap.from('.foot-word span', { yPercent: 105, stagger: .09, ease: 'power2.out', scrollTrigger: { trigger: '.foot', start: 'top 92%', end: 'bottom bottom', scrub: .5 } });
 
     addEventListener('load', () => ScrollTrigger.refresh());
   } else {
