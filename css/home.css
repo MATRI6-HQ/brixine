@@ -139,9 +139,10 @@
 
 /* ---------- Footer ---------- */
 .foot{background:var(--ink);padding:9vh var(--edge) 28px;border-top:1px solid var(--rule)}
-/* The wordmark fills the page width and stands on the line below it */
+/* Same wordmark as the header logo, large, standing on the line below it */
 .foot-big{display:block;overflow:hidden;color:var(--text)}
-.foot-word{display:flex;justify-content:space-between;font:800 26.7vw/.74 var(--serif);letter-spacing:0;padding-top:.05em;margin:0 -.018em 0 -.036em}
+.foot-word{display:flex;font:600 14vw/.78 var(--serif);letter-spacing:-.03em;padding-top:.04em;margin-left:-.045em}
+@media(max-width:760px){.foot-word{font-size:25vw}}
 .foot-word span{display:block;transition:color .5s var(--ease)}
 .foot-big:hover .foot-word span{color:var(--clay)}
 .foot-row{display:flex;justify-content:space-between;align-items:center;gap:14px 28px;flex-wrap:wrap;border-top:1px solid var(--text);padding-top:22px;font-size:14px;color:var(--text-3)}
