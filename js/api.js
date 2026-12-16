@@ -53,7 +53,7 @@
   }
   function wrap(e) {
     if (e instanceof ApiError) return e;
-    return new ApiError("Couldn't reach the Brixine plan server. Check your connection, or start it with: python server/app.py", { code: 'offline' });
+    return new ApiError("Couldn't reach the Brixine plan reader. Check your connection and try again in a few minutes.", { code: 'offline' });
   }
 
   // Upload with real progress (fetch can't report upload progress).

@@ -5,7 +5,9 @@
   const B = window.Brixine, cfg = B.cfg;
   const MAX_MB = cfg.maxFileMB || 50, MAX_FILES = 10, BUCKET = cfg.planBucket || 'plans';
   const EXT = { dwg: 'application/acad', dxf: 'application/dxf', pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
-  const STAGES = [['Upload', 'live', 'Live now'], ['AI reads your plan', 'live', 'Live now'], ['Confirm the plan', 'live', 'Live now'], ['3D model'], ['Survey'], ['Inspiration'], ['Your rooms'], ['Edit by typing'], ['Walkthrough'], ['Share and sell']];
+  // Stages 2-3 need the plan server (server/app.py). Until it answers, the Lab shows them as in progress.
+  let planApi = false;
+  const STAGES = [['Upload', 'live', 'Live now'], ['AI reads your plan', 'next', 'Building now'], ['Confirm the plan', 'next', 'Building now'], ['3D model'], ['Survey'], ['Inspiration'], ['Your rooms'], ['Edit by typing'], ['Walkthrough'], ['Share and sell']];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const extOf = n => (n.split('.').pop() || '').toLowerCase();
   const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
@@ -369,7 +371,11 @@
   }
   $('#anotherBtn').onclick = openWizard;
   const planUrl = p => `plan.html?project=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.name || '')}`;
-  $('#openBtn').onclick = () => { if (created) location.href = planUrl(created); };
+  $('#openBtn').onclick = () => {
+    if (!created) return;
+    if (planApi) { location.href = planUrl(created); return; }
+    const id = created.id; closeWizard(); setTimeout(() => openDrawer(id), 250);
+  };
   $('#wizClose').onclick = closeWizard;
   $('#newBtn').onclick = openWizard; $('#emptyBtn').onclick = openWizard;
 
@@ -381,7 +387,7 @@
     $('#dName').textContent = openP.name;
     $('#dMeta').innerHTML = [openP.location && 'Location · ' + esc(openP.location), 'Created · ' + fmtDate(openP.created_at), openP.contact_email && 'Contact · ' + esc(openP.contact_email)].filter(Boolean).map(s => `<span>${s}</span>`).join('');
     $('#dSteps').innerHTML = STAGES.slice(0, 5).map(([n], i) => `<li class="${stepLabel(openP, i) === 'Done' ? 'ok' : ''}"><span>${String(i + 1).padStart(2, '0')} · ${esc(n)}</span><em>${stepLabel(openP, i)}</em></li>`).join('');
-    $('#openPlan').href = planUrl(openP);
+    $('#openPlan').href = planUrl(openP); $('#openPlan').hidden = !planApi;
     renderDrawerFiles(); say($('#dMsg'), ''); resetDelete();
     scrim.hidden = false; requestAnimationFrame(() => drawer.classList.add('open'));
     setTimeout(() => $('#drawerClose').focus(), 100);
@@ -391,6 +397,7 @@
   function stepLabel(p, i) {
     const s = ORDER.indexOf(p.status || 'uploaded'), files = (p.plan_files || []).length;
     if (i === 0) return files ? 'Done' : 'Waiting';
+    if (!planApi) return i < 3 ? 'Coming next' : 'Later';
     if (i === 1) return s >= 4 ? 'Done' : s === 3 ? 'Needs your answers' : files ? 'Ready' : 'Waiting';
     if (i === 2) return s >= 5 ? 'Done' : s === 4 ? 'Ready to confirm' : 'Waiting';
     return 'Later';
@@ -471,6 +478,18 @@
 
   /* =================== Boot =================== */
   renderStages($('#stages'));
+  // Turn on the plan workspace only if its server answers (it isn't hosted on every deployment yet).
+  (async () => {
+    try {
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000);
+      const res = await fetch((cfg.apiBase || '').replace(/\/$/, '') + '/api/health', { signal: ctl.signal });
+      planApi = res.ok && !!(await res.json()).ok;
+    } catch { planApi = false; }
+    if (!planApi) return;
+    STAGES[1] = ['AI reads your plan', 'live', 'Live now']; STAGES[2] = ['Confirm the plan', 'live', 'Live now'];
+    renderStages($('#stages'));
+    $('#doneText').innerHTML = $('#doneText').dataset.live; $('#openBtn').firstChild.textContent = 'Read my plan ';
+  })();
   $('#grid').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
   if (window.gsap && !reduced) gsap.from($$('.board-head > *, #stages li'), { y: 24, opacity: 0, duration: .9, ease: 'expo.out', stagger: .04, clearProps: 'all' });
   Store.init().then(() => { setMode(); return refresh(); }).then(() => { if (new URLSearchParams(location.search).has('new')) openWizard(); });
