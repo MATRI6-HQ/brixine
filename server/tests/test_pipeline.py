@@ -1,0 +1,150 @@
+"""End-to-end: every fixture through upload -> ingest -> extract -> questions -> confirm.
+
+Uses the local store and the offline mock model (no network). The mock returns
+ground-truth geometry for the known fixtures, so this tests our pipeline, not a model.
+"""
+import pytest
+
+from conftest import FIXTURES
+from brixine import service
+from brixine.config import ROOT, Settings
+from brixine.extract import ExtractionError
+from brixine.extract.providers.mock_provider import MockProvider
+from brixine.ingest import IngestError
+from brixine.store import LocalStore
+
+PID = "11111111-2222-4333-8444-555555555555"
+
+
+@pytest.fixture
+def env(tmp_path):
+    s = Settings(data_dir=tmp_path, dwg_kind=None, dwg_path=None)
+    return s, LocalStore(tmp_path, "guest-1234abcd"), MockProvider(ROOT / "fixtures" / "mock")
+
+
+def upload(env, name, data=None):
+    s, st, _ = env
+    return service.upload_file(st, s, PID, name, data if data is not None else (FIXTURES / name).read_bytes(), "Test")
+
+
+def answer_all(env, questions, answers):
+    s, st, _ = env
+    res = None
+    for q in questions:
+        res = service.answer(st, s, q["id"], answers.get(q["kind"], {"skip": True}))
+    return res
+
+
+def confirm(env, plan, ex_id):
+    s, st, _ = env
+    return service.confirm(st, PID, plan, ex_id)
+
+
+def test_clean_pdf_needs_no_questions(env):
+    s, st, prov = env
+    f = upload(env, "sample-2bhk.pdf")
+    assert f["status"] == "ingested" and f["pages"][0]["width"] == 1568
+    out = service.extract(st, s, prov, f["id"])
+    assert out["questions"] == []                              # "asks only when needed"
+    assert service.project_state(st, PID)["project"]["status"] == "review"
+    v = confirm(env, out["extraction"]["plan"], out["extraction"]["id"])
+    assert v["created"] and v["version"]["version"] == 1
+    state = service.project_state(st, PID)
+    assert state["project"]["status"] == "plan_confirmed" and state["versions"][0]["version"] == 1
+
+
+def test_noscale_jpg_asks_then_confirms(env):
+    s, st, prov = env
+    f = upload(env, "sample-2bhk-noscale.jpg")
+    out = service.extract(st, s, prov, f["id"])
+    kinds = [q["kind"] for q in out["questions"]]
+    assert kinds[0] == "scale" and "room_name" in kinds and len(kinds) <= 5
+    res = answer_all(env, out["questions"], {"scale": {"text": "12 m"}, "room_name": {"value": "Utility"},
+                                             "wall": {"value": "keep"}, "opening": {"value": "window"}})
+    assert res["questions"] == []
+    plan = res["extraction"]["plan"]
+    areas = {r["name"]: r["area"] for r in plan["rooms"]}
+    assert areas["Utility"] == pytest.approx(7.0, abs=0.15) and plan["scale"]["source"] == "user"
+    assert confirm(env, plan, res["extraction"]["id"])["version"]["version"] == 1
+
+
+def test_blurry_photo_is_capped_at_five_questions(env):
+    s, st, prov = env
+    f = upload(env, "sample-2bhk-blurry.jpg")
+    assert any("blurry" in w for w in f["warnings"])
+    out = service.extract(st, s, prov, f["id"])
+    assert len(out["questions"]) == 5 and out["questions"][0]["kind"] == "scale"
+    flagged = [x for g in ("walls", "rooms", "openings") for x in out["extraction"]["plan"][g] if x.get("flag")]
+    assert len(flagged) >= 5   # everything uncertain is highlighted in the editor, even if not asked
+
+
+def test_multipage_pdf_picks_the_plan_page_and_reruns_on_wrong_page(env):
+    s, st, prov = env
+    f = upload(env, "sample-2bhk-multipage.pdf")
+    assert f["page_count"] == 3 and f["selected_page"] == 2       # auto-picked page 3
+    wrong = service.extract(st, s, prov, f["id"], page=0)          # user picks the cover
+    q = wrong["questions"][0]
+    assert q["kind"] == "not_floor_plan"
+    res = service.answer(st, s, q["id"], {"value": "other_page"})
+    assert res["needs_rerun"]                                      # the model must look again
+    right = service.extract(st, s, prov, f["id"], page=2)
+    assert right["questions"] == [] and right["extraction"]["page"] == 2
+
+
+def test_dxf_uses_exact_scale_and_survives_one_bad_model_answer(env):
+    s, st, prov = env
+    f = upload(env, "sample-2bhk.dxf")
+    assert f["kind"] == "dxf"
+    out = service.extract(st, s, prov, f["id"])
+    ex = out["extraction"]
+    assert ex["attempts"] == 2                                    # first answer was invalid JSON
+    assert ex["plan"]["scale"]["source"] == "dxf" and out["questions"] == []
+    assert {r["name"]: r["area"] for r in ex["plan"]["rooms"]}["Kitchen"] == pytest.approx(10.5, abs=0.05)
+
+
+def test_bad_dwg_fails_with_a_clear_message(env):
+    f = upload(env, "bad.dwg")
+    assert f["status"] == "failed" and f["error_code"] in ("dwg_unsupported", "dwg_failed")
+    assert "DXF" in f["error"] and "PDF" in f["error"]
+
+
+def test_oversized_file_is_refused(env):
+    with pytest.raises(IngestError) as e:
+        upload(env, "huge.pdf", b"%PDF" + b"0" * (25 * 1048576 + 10))
+    assert e.value.code == "too_large" and "25 MB" in e.value.message
+
+
+@pytest.mark.parametrize("name, data, code", [
+    ("plan.docx", b"PK\x03\x04", "unsupported"),
+    ("renamed.pdf", b"\xff\xd8\xffnot a pdf", "corrupt"),
+    ("broken.png", b"\x89PNG\r\n\x1a\n" + b"garbage", "corrupt"),
+    ("empty.jpg", b"", "empty"),
+])
+def test_bad_files(env, name, data, code):
+    try:
+        f = upload(env, name, data)
+        assert f["status"] == "failed" and f["error_code"] == code
+    except IngestError as e:
+        assert e.code == code
+
+
+def test_unknown_plan_without_a_model_says_so(env):
+    s, st, prov = env
+    from PIL import Image
+    import io
+    buf = io.BytesIO()
+    Image.new("RGB", (1200, 900), "white").save(buf, "PNG")
+    f = upload(env, "mine.png", buf.getvalue())
+    with pytest.raises(ExtractionError) as e:
+        service.extract(st, s, prov, f["id"])
+    assert e.value.code == "model_failed" and "ANTHROPIC_API_KEY" in e.value.message
+
+
+def test_answering_twice_is_refused(env):
+    s, st, prov = env
+    f = upload(env, "sample-2bhk-noscale.jpg")
+    q = service.extract(st, s, prov, f["id"])["questions"][0]
+    service.answer(st, s, q["id"], {"text": "12 m"})
+    with pytest.raises(Exception) as e:
+        service.answer(st, s, q["id"], {"text": "12 m"})
+    assert "already answered" in str(e.value)
