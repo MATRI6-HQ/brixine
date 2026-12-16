@@ -41,6 +41,19 @@ def find_dwg_converter() -> tuple[str | None, str | None]:
     return None, None
 
 
+# Which env var holds each provider's key.
+PROVIDER_KEY_ENV = {"anthropic": "ANTHROPIC_API_KEY", "groq": "GROQ_API_KEY", "openrouter": "OPENROUTER_API_KEY",
+                    "xai": "XAI_API_KEY", "openai_compat": "BRIXINE_VISION_API_KEY"}
+
+
+def _auto_provider(anthropic_key: str) -> str:
+    """No BRIXINE_VISION_PROVIDER: use the first provider with a key (free/open hosts first), else offline mock."""
+    for name in ("groq", "openrouter", "xai"):
+        if os.environ.get(PROVIDER_KEY_ENV[name]):
+            return name
+    return "anthropic" if anthropic_key else "mock"
+
+
 @dataclass
 class Settings:
     supabase_url: str = ""
@@ -48,9 +61,11 @@ class Settings:
     plan_bucket: str = "plans"
     store: str = "local"            # "supabase" or "local"
     data_dir: Path = field(default_factory=lambda: ROOT / "server" / ".data")
-    provider: str = "mock"          # "anthropic" or "mock"
+    provider: str = "mock"          # anthropic | groq | openrouter | xai | ollama | openai_compat | mock
     anthropic_key: str = ""
-    vision_model: str = "claude-opus-5-5"
+    vision_key: str = ""            # key for the non-Anthropic provider in use
+    vision_base_url: str = ""       # only for openai_compat (or to point a preset elsewhere)
+    vision_model: str = ""          # empty = the provider's default
     vision_effort: str = "medium"
     confidence_threshold: float = 0.7
     max_questions: int = 5
@@ -76,8 +91,10 @@ def load_settings() -> Settings:
     if os.environ.get("BRIXINE_DATA_DIR"):
         s.data_dir = Path(os.environ["BRIXINE_DATA_DIR"])
     s.anthropic_key = os.environ.get("ANTHROPIC_API_KEY", "")
-    s.provider = os.environ.get("BRIXINE_VISION_PROVIDER") or ("anthropic" if s.anthropic_key else "mock")
-    s.vision_model = os.environ.get("BRIXINE_VISION_MODEL", s.vision_model)
+    s.provider = (os.environ.get("BRIXINE_VISION_PROVIDER") or "").strip().lower() or _auto_provider(s.anthropic_key)
+    s.vision_key = os.environ.get(PROVIDER_KEY_ENV.get(s.provider) or "", "") or os.environ.get("BRIXINE_VISION_API_KEY", "")
+    s.vision_base_url = os.environ.get("BRIXINE_VISION_BASE_URL", "")
+    s.vision_model = os.environ.get("BRIXINE_VISION_MODEL", "")
     s.vision_effort = os.environ.get("BRIXINE_VISION_EFFORT", s.vision_effort)
     s.confidence_threshold = _float("BRIXINE_CONFIDENCE_THRESHOLD", 0.7)
     s.max_questions = int(_float("BRIXINE_MAX_QUESTIONS", 5))

@@ -26,7 +26,8 @@ class MockProvider:
         entry = self.index.get(req.file_sha256)
         if not entry:
             raise ProviderError("No AI model is configured on this server (offline demo mode only reads the sample plans). "
-                                "Set ANTHROPIC_API_KEY to read your own plans.", retryable=False)
+                                "Set GROQ_API_KEY (free tier), OPENROUTER_API_KEY, XAI_API_KEY or ANTHROPIC_API_KEY "
+                                "to read your own plans.", retryable=False)
         n = self.calls[req.file_sha256] = self.calls.get(req.file_sha256, 0) + 1
         if entry.get("invalid_first") and n == 1 and not req.feedback:
             return '{"walls": [ this is not json'

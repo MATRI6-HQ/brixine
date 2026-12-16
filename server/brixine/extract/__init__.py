@@ -32,7 +32,16 @@ def make_provider(s: Settings) -> VisionProvider:
         if not s.anthropic_key:
             raise RuntimeError("BRIXINE_VISION_PROVIDER=anthropic needs ANTHROPIC_API_KEY")
         from .providers.anthropic_provider import AnthropicProvider
-        return AnthropicProvider(s.anthropic_key, s.vision_model, s.vision_effort)
+        return AnthropicProvider(s.anthropic_key, s.vision_model or "claude-opus-5-5", s.vision_effort)
+    if s.provider != "mock":
+        from .providers.openai_compat import PRESETS, OpenAICompatProvider
+        if s.provider not in PRESETS:
+            raise RuntimeError(f"Unknown BRIXINE_VISION_PROVIDER {s.provider!r}. Use one of: anthropic, "
+                               + ", ".join(PRESETS) + ", mock")
+        key_env = PRESETS[s.provider][1]
+        if key_env and not s.vision_key and s.provider != "openai_compat":
+            raise RuntimeError(f"BRIXINE_VISION_PROVIDER={s.provider} needs {key_env}")
+        return OpenAICompatProvider(s.provider, api_key=s.vision_key, model=s.vision_model, base_url=s.vision_base_url)
     from .providers.mock_provider import MockProvider
     return MockProvider(ROOT / "fixtures" / "mock")
 

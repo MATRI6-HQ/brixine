@@ -17,13 +17,26 @@ python server/app.py            # or double-click start-site.bat
 Then open http://localhost:8080/lab.html. The server serves the site and the `/api` the workspace needs.
 
 With no keys at all it runs fully offline: data goes to `server/.data/`, and an offline stand-in model
-reads the six sample plans in `fixtures/` (buttons on the upload screen). Set `ANTHROPIC_API_KEY`
-to read your own plans with Claude. Copy `.env.example` to `.env` for the full list.
+reads the six sample plans in `fixtures/` (buttons on the upload screen). To read your own plans, set one
+model key. Copy `.env.example` to `.env` for the full list.
+
+| AI model | How | Cost |
+|---|---|---|
+| Groq, `qwen/qwen3.8-27b` (open weights) | `GROQ_API_KEY` | free tier, rate limited |
+| OpenRouter, Meta Llama 3.2 11B Vision | `OPENROUTER_API_KEY` | free tier, ~50 requests/day; prompts may be logged |
+| Llama 3.2 Vision on your own machine | install Ollama, `ollama pull llama3.2-vision`, `BRIXINE_VISION_PROVIDER=ollama` | free, nothing leaves the computer |
+| xAI Grok, `grok-4.5` | `XAI_API_KEY` | paid |
+| Anthropic Claude, `claude-opus-5-5` | `ANTHROPIC_API_KEY` | paid, most accurate |
+
+Smaller open models read plans less precisely. That shows up as more questions in step 2 and more
+fixing in step 3, not as wrong data: anything the model is unsure of is asked about or flagged.
 
 | Env var | What it does | Default |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | Claude vision model that reads plans | unset = offline samples only |
-| `BRIXINE_VISION_MODEL` / `BRIXINE_VISION_EFFORT` | model id / effort | `claude-opus-5-5` / `medium` |
+| `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `XAI_API_KEY`, `ANTHROPIC_API_KEY` | the vision model that reads plans (first one set wins) | unset = offline samples only |
+| `BRIXINE_VISION_PROVIDER` | force one: `groq`, `openrouter`, `xai`, `ollama`, `openai_compat`, `anthropic`, `mock` | picked from the keys |
+| `BRIXINE_VISION_MODEL` / `BRIXINE_VISION_EFFORT` | model id / effort (effort: Anthropic only) | the provider's default / `medium` |
+| `BRIXINE_VISION_BASE_URL`, `BRIXINE_VISION_API_KEY` | any other OpenAI-style host (`openai_compat`) | |
 | `BRIXINE_CONFIDENCE_THRESHOLD` | below this confidence the AI asks you | `0.7` |
 | `BRIXINE_MAX_QUESTIONS` | most questions asked per plan | `5` |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | store projects in Supabase (publishable key; each request uses the visitor's own sign-in, so row level security applies) | unset = local disk |

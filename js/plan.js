@@ -36,7 +36,7 @@
     catch (e) { setBadge('down', 'Server offline'); stage('sUpload', 1); alertBox("Can't reach the plan server.", e.message, boot); return; }
     const h = S.health;
     $$('.maxMb').forEach(x => { x.textContent = h.max_file_mb; });
-    setBadge(h.provider === 'mock' ? 'demo' : 'live', h.provider === 'mock' ? 'Offline AI · samples only' : 'AI · ' + prettyModel(h.model));
+    setBadge(h.provider === 'mock' ? 'demo' : 'live', h.provider === 'mock' ? 'Offline AI · samples only' : 'AI · ' + prettyModel(h.provider, h.model));
     if (h.provider === 'mock') $('#samples').closest('.samples').classList.add('hot');
     let st;
     try { st = await API.project(S.pid, S.name); }
@@ -45,7 +45,12 @@
     S.name = st.project.name; $('#pName').textContent = S.name; document.title = 'Brixine Lab | ' + S.name;
     route(st);
   }
-  const prettyModel = m => (m || '').replace(/^claude-/, 'Claude ').replace(/-(\d+)-(\d+)$/, ' $1.$2').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const HOSTS = { groq: 'Groq', openrouter: 'OpenRouter', xai: 'xAI', ollama: 'Ollama (local)', openai_compat: '' };
+  const prettyModel = (provider, m) => {
+    if (provider === 'anthropic') return (m || '').replace(/^claude-/, 'Claude ').replace(/-(\d+)-(\d+)$/, ' $1.$2').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    const name = (m || '').split('/').pop().replace(/:free$/, '');
+    return [HOSTS[provider] ?? provider, name].filter(Boolean).join(' · ');
+  };
   function setBadge(cls, text) { const b = $('#aiBadge'); b.className = 'mode mono ' + cls; b.querySelector('b').textContent = text; }
 
   // Resume wherever this project left off.
