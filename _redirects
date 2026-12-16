@@ -1,0 +1,10 @@
+# Netlify: the repo root is published, but these folders are server code, tests and tooling,
+# not part of the website. Answer 404 for them.
+/server/*          /index.html  404!
+/supabase/*        /index.html  404!
+/tests/*           /index.html  404!
+/docs/*            /index.html  404!
+/fixtures/mock/*   /index.html  404!
+/fixtures/make_fixtures.py  /index.html  404!
+/start-site.bat    /index.html  404!
+/README.md         /index.html  404!
