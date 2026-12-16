@@ -40,7 +40,7 @@ UUID_RE = r"[0-9a-fA-F-]{36}"
 
 # Static files: only the website, never server code, secrets or the database folder.
 STATIC_DENY = ("server/", "supabase/", "tests/", ".git", ".env", "node_modules/", "fixtures/mock/")
-STATIC_EXT = {".html", ".css", ".js", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".woff2", ".mp4", ".ico", ".pdf", ".dxf", ".txt"}
+STATIC_EXT = {".html", ".css", ".js", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".woff2", ".mp4", ".ico", ".pdf", ".dxf", ".dwg", ".txt"}
 
 
 class ApiError(Exception):

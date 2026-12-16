@@ -120,7 +120,7 @@ def test_scale_answer_sets_scale_and_areas(plan):
 def test_room_name_answer(plan):
     plan["rooms"][5].update(name="U.T.", name_confidence=0.4, name_alternatives=["Utility", "Toilet"])
     q = select_questions(plan)[0]
-    assert [o["value"] for o in q["options"]] == ["U.T.", "Utility", "Toilet"]
+    assert [o["value"] for o in q["options"]] == ["Utility", "U.T.", "Toilet"]
     new, _ = apply_answer(plan, q, {"value": "Utility"})
     assert new["rooms"][5]["name"] == "Utility" and new["rooms"][5]["name_confidence"] == 1.0
 
@@ -152,3 +152,11 @@ def test_skip_changes_nothing_but_is_logged(plan):
     q = select_questions(p)[0]
     new, rerun = apply_answer(p, q, {"skip": True})
     assert not rerun and new["scale"]["px_per_unit"] is None and new["answers"][-1]["skipped"]
+
+
+def test_room_abbreviation_is_offered_first(plan):
+    from brixine.questions.select import select_questions
+    plan["rooms"][0].update(name="U.T.", name_confidence=0.3, name_alternatives=["Toilet"])
+    q = next(q for q in select_questions(plan) if q["kind"] == "room_name")
+    assert q["options"][0] == {"label": "Utility", "value": "Utility"}
+    assert {"label": "U.T.", "value": "U.T."} in q["options"]

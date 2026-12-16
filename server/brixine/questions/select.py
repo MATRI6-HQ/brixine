@@ -25,6 +25,18 @@ KIND_ORDER = list(WEIGHT)
 AREA_CONFLICT_RATIO = 0.15   # written vs measured area differ by more than 15 %
 SCALE_CONFLICT_SPREAD = 0.08  # dimensions disagree by more than 8 %
 VAGUE_NAMES = {"", "room", "?", "unknown", "space", "area"}
+# Common plan abbreviations (Indian / UK / US drafting), offered first as quick answers.
+ABBREVIATIONS = {
+    "ut": "Utility", "util": "Utility", "wc": "Toilet", "t": "Toilet", "tlt": "Toilet", "bth": "Bath", "ba": "Bath",
+    "kit": "Kitchen", "k": "Kitchen", "dr": "Dining", "din": "Dining", "lr": "Living", "liv": "Living",
+    "br": "Bedroom", "bed": "Bedroom", "mbr": "Master bedroom", "bal": "Balcony", "blc": "Balcony",
+    "st": "Store", "str": "Store", "pdr": "Powder room", "dress": "Dressing", "lob": "Lobby", "pass": "Passage",
+}
+
+
+def expand_abbreviation(name: str) -> str | None:
+    key = "".join(c for c in name.lower() if c.isalpha())
+    return ABBREVIATIONS.get(key)
 
 
 def _fmt(v: float) -> str:
@@ -102,7 +114,8 @@ def candidates(plan: dict, threshold: float = 0.7) -> list[dict]:
         nconf = r.get("name_confidence", r["confidence"])
         vague = r["name"].strip().lower() in VAGUE_NAMES
         if nconf < threshold or vague:
-            alts = [n for n in [r["name"], *r.get("name_alternatives", [])] if n and n.lower() not in VAGUE_NAMES]
+            alts = [n for n in [expand_abbreviation(r["name"]), r["name"], *r.get("name_alternatives", [])]
+                    if n and n.lower() not in VAGUE_NAMES]
             opts = [{"label": n, "value": n} for n in dict.fromkeys(alts)][:4]
             label = f"labelled “{r['name']}”" if r["name"] and not vague else "with no clear label"
             add("room_name", f"What is the highlighted room {label}?",
