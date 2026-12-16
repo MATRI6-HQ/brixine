@@ -1,0 +1,234 @@
+"""The plan API, independent of any web server.
+
+`Api.handle(Request) -> Response` holds all routing, auth, CORS and error handling. Two thin front ends
+use it:
+
+    server/app.py   local development: Python's built-in server, also serves the static site
+    server/wsgi.py  production: any WSGI server, e.g. gunicorn on Render
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import mimetypes
+import re
+import threading
+import time
+import traceback
+from dataclasses import dataclass, field
+from typing import Callable
+from urllib.parse import parse_qs, unquote
+
+import httpx
+
+from . import service
+from .config import Settings
+from .extract import ExtractionError, make_provider
+from .ingest import IngestError
+from .plans.versions import SnapshotError
+from .questions.apply import AnswerError
+from .store import LocalStore, StoreError, SupabaseStore
+
+GUEST_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
+UUID_RE = r"[0-9a-fA-F-]{36}"
+# Browsers on these origins may call the API. Locked: the live site and local development only.
+ALLOWED_ORIGIN_RE = re.compile(r"^(https://brixine\.matri6\.com|http://localhost(:\d{1,5})?)$")
+CORS_HEADERS = "Authorization, Content-Type, X-File-Name, X-Project-Name, X-Brixine-Guest"
+
+
+def origin_allowed(origin: str | None) -> bool:
+    return bool(origin) and bool(ALLOWED_ORIGIN_RE.match(origin))
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, code: str, message: str, retryable: bool = False, details=None):
+        super().__init__(message)
+        self.status, self.code, self.message, self.retryable, self.details = status, code, message, retryable, details
+
+
+@dataclass
+class Request:
+    method: str
+    path: str
+    query: str
+    headers: Callable[[str], str | None]      # case-insensitive header lookup
+    content_length: int
+    read: Callable[[int], bytes]              # read n bytes of the body
+
+
+@dataclass
+class Response:
+    status: int
+    body: bytes = b""
+    headers: list[tuple[str, str]] = field(default_factory=list)
+
+
+class Api:
+    def __init__(self, settings: Settings, provider=None):
+        self.s = settings
+        self.provider = provider or make_provider(settings)
+        self._tokens: dict[str, tuple[str, float]] = {}
+        self._lock = threading.Lock()
+        self.routes = [
+            ("GET", r"/health", Api.health),
+            ("GET", r"/api/health", Api.health),
+            ("GET", rf"/api/projects/({UUID_RE})", Api.get_project),
+            ("POST", rf"/api/projects/({UUID_RE})/files", Api.upload),
+            ("POST", rf"/api/projects/({UUID_RE})/confirm", Api.confirm),
+            ("POST", rf"/api/files/({UUID_RE})/ingest", Api.reingest),
+            ("POST", rf"/api/files/({UUID_RE})/page", Api.page),
+            ("POST", rf"/api/files/({UUID_RE})/extract", Api.extract),
+            ("POST", rf"/api/questions/({UUID_RE})/answer", Api.answer),
+            ("GET", r"/api/objects/(.+)", Api.local_object),
+        ]
+
+    @staticmethod
+    def owns(path: str) -> bool:
+        return path == "/health" or path.startswith("/api/")
+
+    # ------------------------------------------------------------------ entry point
+    def handle(self, req: Request) -> Response:
+        origin = req.headers("Origin")
+        cors = []
+        if origin_allowed(origin):
+            cors = [("Access-Control-Allow-Origin", origin), ("Vary", "Origin"),
+                    ("Access-Control-Allow-Headers", CORS_HEADERS), ("Access-Control-Allow-Methods", "GET, POST, OPTIONS"),
+                    ("Access-Control-Max-Age", "600")]
+        if req.method == "OPTIONS":
+            return Response(204 if cors else 403, b"", cors)
+        try:
+            for m, pattern, fn in self.routes:
+                match = re.fullmatch(pattern, req.path)
+                if m == req.method and match:
+                    res = fn(self, req, *match.groups())
+                    break
+            else:
+                raise ApiError(404, "not_found", "Unknown API route.")
+        except ApiError as e:
+            res = self._err(e.status, e.code, e.message, e.retryable, e.details)
+        except IngestError as e:
+            res = self._err(422, e.code, e.message, e.retryable)
+        except ExtractionError as e:
+            res = self._err(502 if e.code == "model_failed" else 422, e.code, e.message, e.retryable, e.details)
+        except SnapshotError as e:
+            res = self._err(422, "invalid_plan", str(e), False, e.errors)
+        except AnswerError as e:
+            res = self._err(400, "bad_answer", str(e))
+        except StoreError as e:
+            res = self._err(e.status, e.code, e.message, e.status >= 500)
+        except Exception:  # last resort: log it, tell the user something useful
+            traceback.print_exc()
+            res = self._err(500, "server_error", "Something went wrong on our side. Please try again.", True)
+        res.headers.extend(cors)
+        return res
+
+    # ------------------------------------------------------------------ helpers
+    @staticmethod
+    def json(status: int, obj) -> Response:
+        body = json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8")
+        return Response(status, body, [("Content-Type", "application/json; charset=utf-8"), ("Cache-Control", "no-store")])
+
+    def _err(self, status, code, message, retryable=False, details=None) -> Response:
+        return self.json(status, {"error": {"code": code, "message": message, "retryable": retryable, "details": details}})
+
+    def _body(self, req: Request, limit: int) -> bytes:
+        n = req.content_length
+        if n > limit:
+            raise ApiError(413, "too_large", f"That file is {n / 1048576:.1f} MB. The limit is {self.s.max_file_mb:g} MB; "
+                           "try a PDF export or a smaller image.")
+        return req.read(n) if n else b""
+
+    def _json_body(self, req: Request) -> dict:
+        raw = self._body(req, 8 * 1024 * 1024)
+        try:
+            data = json.loads(raw or b"{}")
+        except json.JSONDecodeError as e:
+            raise ApiError(400, "bad_json", "The request wasn't valid JSON.") from e
+        if not isinstance(data, dict):
+            raise ApiError(400, "bad_json", "The request wasn't a JSON object.")
+        return data
+
+    def resolve_user(self, req: Request) -> tuple[str, str | None]:
+        """Return (owner_id, token). Supabase mode verifies the token with Supabase Auth."""
+        auth = req.headers("Authorization") or ""
+        token = auth[7:].strip() if auth.lower().startswith("bearer ") else None
+        if self.s.store == "supabase":
+            if not token:
+                raise ApiError(401, "signed_out", "Your session has ended. Reload the Lab to start a new one.")
+            key = hashlib.sha256(token.encode()).hexdigest()
+            with self._lock:
+                hit = self._tokens.get(key)
+            if hit and hit[1] > time.time():
+                return hit[0], token
+            try:
+                r = httpx.get(f"{self.s.supabase_url}/auth/v1/user",
+                              headers={"apikey": self.s.supabase_key, "Authorization": f"Bearer {token}"}, timeout=15)
+            except httpx.HTTPError as e:
+                raise ApiError(502, "auth_unreachable", "Couldn't reach the sign-in service. Try again.", True) from e
+            if r.status_code != 200:
+                raise ApiError(401, "signed_out", "Your session has expired. Reload the Lab to sign in again.")
+            uid = r.json()["id"]
+            with self._lock:
+                if len(self._tokens) > 5000:
+                    self._tokens.clear()
+                self._tokens[key] = (uid, time.time() + 300)
+            return uid, token
+        guest = req.headers("X-Brixine-Guest") or ""
+        return (guest if GUEST_RE.match(guest) else "local-guest"), None
+
+    def store_for(self, req: Request):
+        owner, token = self.resolve_user(req)
+        if self.s.store == "supabase":
+            return SupabaseStore(self.s.supabase_url, self.s.supabase_key, token, owner, self.s.plan_bucket)
+        return LocalStore(self.s.data_dir, owner)
+
+    # ------------------------------------------------------------------ routes
+    def health(self, req: Request) -> Response:
+        return self.json(200, {"ok": True, "store": self.s.store, "provider": self.provider.name, "model": self.provider.model,
+                               "dwg": self.s.dwg_kind, "threshold": self.s.confidence_threshold,
+                               "max_questions": self.s.max_questions, "max_file_mb": self.s.max_file_mb})
+
+    def get_project(self, req: Request, pid: str) -> Response:
+        name = (parse_qs(req.query).get("name") or [None])[0]
+        return self.json(200, service.project_state(self.store_for(req), pid, name))
+
+    def upload(self, req: Request, pid: str) -> Response:
+        st = self.store_for(req)
+        name = unquote(req.headers("X-File-Name") or "")
+        if not name:
+            raise ApiError(400, "no_name", "The upload had no file name.")
+        service.check_upload(name, req.content_length, self.s.max_file_bytes)
+        data = self._body(req, self.s.max_file_bytes)
+        f = service.upload_file(st, self.s, pid, name, data, unquote(req.headers("X-Project-Name") or "") or None)
+        return self.json(201, {"file": f})
+
+    def reingest(self, req: Request, fid: str) -> Response:
+        return self.json(200, {"file": service.ingest_file(self.store_for(req), self.s, fid)})
+
+    def page(self, req: Request, fid: str) -> Response:
+        body = self._json_body(req)
+        return self.json(200, {"file": service.select_page(self.store_for(req), fid, int(body.get("page", 0)))})
+
+    def extract(self, req: Request, fid: str) -> Response:
+        body = self._json_body(req)
+        page = body.get("page")
+        return self.json(200, service.extract(self.store_for(req), self.s, self.provider, fid,
+                                              int(page) if page is not None else None))
+
+    def answer(self, req: Request, qid: str) -> Response:
+        return self.json(200, service.answer(self.store_for(req), self.s, qid, self._json_body(req)))
+
+    def confirm(self, req: Request, pid: str) -> Response:
+        body = self._json_body(req)
+        if not isinstance(body.get("plan"), dict):
+            raise ApiError(400, "no_plan", "No plan was sent.")
+        return self.json(200, service.confirm(self.store_for(req), pid, body["plan"], body.get("extraction_id")))
+
+    def local_object(self, req: Request, path: str) -> Response:
+        if self.s.store != "local":
+            raise ApiError(404, "not_found", "Not found.")
+        # <img> tags can't send headers, so local objects are readable by path (guest ids are unguessable).
+        p = unquote(path)
+        data = LocalStore(self.s.data_dir, p.split("/", 1)[0]).get_object(p)
+        return Response(200, data, [("Content-Type", mimetypes.guess_type(p)[0] or "application/octet-stream"),
+                                    ("Cache-Control", "private, max-age=3600")])

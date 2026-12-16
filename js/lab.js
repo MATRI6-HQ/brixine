@@ -481,7 +481,7 @@
   // Turn on the plan workspace only if its server answers (it isn't hosted on every deployment yet).
   (async () => {
     try {
-      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000);
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 60000);   // a sleeping API can take ~1 min to wake
       const res = await fetch((cfg.apiBase || '').replace(/\/$/, '') + '/api/health', { signal: ctl.signal });
       planApi = res.ok && !!(await res.json()).ok;
     } catch { planApi = false; }

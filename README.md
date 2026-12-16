@@ -43,13 +43,15 @@ fixing in step 3, not as wrong data: anything the model is unsure of is asked ab
 | `SUPABASE_PLAN_BUCKET` | private storage bucket | `plans` |
 | `BRIXINE_MAX_FILE_MB` | upload limit | `25` |
 | `LIBREDWG_DWG2DXF` or `ODA_FILE_CONVERTER` | path to a DWG converter (also found on PATH) | unset = DWG asks for a DXF/PDF export |
-| `BRIXINE_ALLOWED_ORIGINS` | CORS, if the API runs on a different domain than the site | same origin |
 
 **DWG support** needs a converter. Either install [LibreDWG](https://www.gnu.org/software/libredwg/)
 (`dwg2dxf`; Windows builds on its GitHub releases page) or the free ODA File Converter, and put it on
 PATH or point the env var at it. Without one, DWG uploads show a clear "export as DXF or PDF" message.
 
-**Tests:** `python -m pytest server/tests` and `node --test tests/js`.
+**Tests:** `pip install -r server/requirements-dev.txt`, then `python -m pytest server/tests` and `node --test tests/js`.
+
+**Production:** the website is on Netlify; the API runs on Render from `server/Dockerfile` (see `render.yaml`)
+with `gunicorn` serving `server/wsgi.py`. CORS is fixed to https://brixine.matri6.com and http://localhost.
 
 ## Connect Supabase (one time, about 5 minutes)
 

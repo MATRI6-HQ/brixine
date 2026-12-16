@@ -8,3 +8,5 @@
 /fixtures/make_fixtures.py  /index.html  404!
 /start-site.bat    /index.html  404!
 /README.md         /index.html  404!
+/render.yaml       /index.html  404!
+/.dockerignore     /index.html  404!

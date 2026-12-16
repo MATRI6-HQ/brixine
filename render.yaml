@@ -1,0 +1,19 @@
+# Render Blueprint for the Brixine plan API (server/). The website stays on Netlify.
+# Secrets are entered in the Render dashboard (sync: false); none are stored here.
+services:
+  - type: web
+    name: brixine-plan-api
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: starter          # "free" works too, but sleeps after 15 min idle (first request then takes ~1 min)
+    healthCheckPath: /health
+    autoDeploy: false      # deploy by hand from the dashboard until the flow is proven
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false

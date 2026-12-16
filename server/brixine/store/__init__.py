@@ -71,6 +71,10 @@ class LocalStore:
             out = []
             for r in rows:
                 r = {"id": str(uuid.uuid4()), "created_at": now(), **r, "owner": self.owner}
+                if r["id"] in t:   # never overwrite a row; another owner's row looks like it doesn't exist
+                    if t[r["id"]]["owner"] != self.owner:
+                        raise StoreError("Not found.", 404, "not_found")
+                    raise StoreError("That record already exists.", 409, "conflict")
                 if table == "plan_versions" and any(v["project_id"] == r["project_id"] and v["version"] == r["version"] for v in t.values()):
                     raise StoreError("That plan version already exists.", 409, "conflict")
                 t[r["id"]] = r

@@ -1,0 +1,8 @@
+# Only server/ and fixtures/mock/ go into the API image.
+*
+!server/requirements.txt
+!server/brixine/**
+!server/wsgi.py
+!server/gunicorn.conf.py
+!fixtures/mock/**
+**/__pycache__

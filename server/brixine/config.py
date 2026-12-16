@@ -74,7 +74,6 @@ class Settings:
     page_long_edge: int = 1568      # px; page images are sent to the model at this size
     dwg_kind: str | None = None
     dwg_path: str | None = None
-    allowed_origins: list[str] = field(default_factory=list)
 
     @property
     def max_file_bytes(self) -> int:
@@ -100,5 +99,4 @@ def load_settings() -> Settings:
     s.max_questions = int(_float("BRIXINE_MAX_QUESTIONS", 5))
     s.max_file_mb = _float("BRIXINE_MAX_FILE_MB", 25)
     s.dwg_kind, s.dwg_path = find_dwg_converter()
-    s.allowed_origins = [o.strip() for o in os.environ.get("BRIXINE_ALLOWED_ORIGINS", "").split(",") if o.strip()]
     return s
