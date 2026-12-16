@@ -215,7 +215,10 @@
       if (o.kind === 'door') {
         const hinge = o.swing === 'right' ? b : a, free = o.swing === 'right' ? a : b, s = o.swing === 'right' ? -1 : 1;
         const leaf = [hinge[0] + nx * L * s, hinge[1] + ny * L * s];
-        const sweep = o.swing === 'right' ? 1 : 0;
+        // arc centred on the hinge: pick the sweep direction from the turn free -> leaf (SVG y points down)
+        const sweep = (free[0] - hinge[0]) * (leaf[1] - hinge[1]) - (free[1] - hinge[1]) * (leaf[0] - hinge[0]) > 0 ? 1 : 0;
+        // invisible quarter-circle so a tap anywhere inside the swing selects the door
+        g += `<path class="swing-hit" d="M${hinge[0]},${hinge[1]} L${free[0]},${free[1]} A${L},${L} 0 0 ${sweep} ${leaf[0]},${leaf[1]} Z"/>`;
         g += `<line class="leaf" x1="${hinge[0]}" y1="${hinge[1]}" x2="${leaf[0]}" y2="${leaf[1]}"/>`;
         g += `<path class="swing" d="M${free[0]},${free[1]} A${L},${L} 0 0 ${sweep} ${leaf[0]},${leaf[1]}"/>`;
       } else {
