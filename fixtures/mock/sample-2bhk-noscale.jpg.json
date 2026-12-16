@@ -1,0 +1,366 @@
+{
+ "is_floor_plan": true,
+ "units": "unknown",
+ "scale": {
+  "px_per_unit": null,
+  "basis": "",
+  "confidence": 0.0
+ },
+ "north": {
+  "angle_deg": null,
+  "confidence": 0.0
+ },
+ "walls": [
+  {
+   "id": "w1",
+   "x1": 196.0,
+   "y1": 1019.2,
+   "x2": 1372.0,
+   "y2": 1019.2,
+   "thickness": 22.5,
+   "exterior": true,
+   "confidence": 0.9
+  },
+  {
+   "id": "w2",
+   "x1": 1372.0,
+   "y1": 1019.2,
+   "x2": 1372.0,
+   "y2": 137.2,
+   "thickness": 22.5,
+   "exterior": true,
+   "confidence": 0.9
+  },
+  {
+   "id": "w3",
+   "x1": 1372.0,
+   "y1": 137.2,
+   "x2": 196.0,
+   "y2": 137.2,
+   "thickness": 22.5,
+   "exterior": true,
+   "confidence": 0.9
+  },
+  {
+   "id": "w4",
+   "x1": 196.0,
+   "y1": 137.2,
+   "x2": 196.0,
+   "y2": 1019.2,
+   "thickness": 22.5,
+   "exterior": true,
+   "confidence": 0.9
+  },
+  {
+   "id": "w5",
+   "x1": 686.0,
+   "y1": 1019.2,
+   "x2": 686.0,
+   "y2": 137.2,
+   "thickness": 11.8,
+   "exterior": false,
+   "confidence": 0.9
+  },
+  {
+   "id": "w6",
+   "x1": 196.0,
+   "y1": 529.2,
+   "x2": 686.0,
+   "y2": 529.2,
+   "thickness": 11.8,
+   "exterior": false,
+   "confidence": 0.9
+  },
+  {
+   "id": "w7",
+   "x1": 686.0,
+   "y1": 676.2,
+   "x2": 1372.0,
+   "y2": 676.2,
+   "thickness": 11.8,
+   "exterior": false,
+   "confidence": 0.9
+  },
+  {
+   "id": "w8",
+   "x1": 882.0,
+   "y1": 1019.2,
+   "x2": 882.0,
+   "y2": 676.2,
+   "thickness": 11.8,
+   "exterior": false,
+   "confidence": 0.9
+  },
+  {
+   "id": "w9",
+   "x1": 1078.0,
+   "y1": 1019.2,
+   "x2": 1078.0,
+   "y2": 676.2,
+   "thickness": 11.8,
+   "exterior": false,
+   "confidence": 0.55
+  }
+ ],
+ "rooms": [
+  {
+   "id": "r1",
+   "name": "Bedroom 1",
+   "name_alternatives": [],
+   "polygon": [
+    [
+     196.0,
+     529.2
+    ],
+    [
+     686.0,
+     529.2
+    ],
+    [
+     686.0,
+     137.2
+    ],
+    [
+     196.0,
+     137.2
+    ]
+   ],
+   "label_area": null,
+   "confidence": 0.9,
+   "name_confidence": 0.9
+  },
+  {
+   "id": "r2",
+   "name": "Bedroom 2",
+   "name_alternatives": [],
+   "polygon": [
+    [
+     196.0,
+     1019.2
+    ],
+    [
+     686.0,
+     1019.2
+    ],
+    [
+     686.0,
+     529.2
+    ],
+    [
+     196.0,
+     529.2
+    ]
+   ],
+   "label_area": null,
+   "confidence": 0.9,
+   "name_confidence": 0.9
+  },
+  {
+   "id": "r3",
+   "name": "Living / Dining",
+   "name_alternatives": [],
+   "polygon": [
+    [
+     686.0,
+     676.2
+    ],
+    [
+     1372.0,
+     676.2
+    ],
+    [
+     1372.0,
+     137.2
+    ],
+    [
+     686.0,
+     137.2
+    ]
+   ],
+   "label_area": null,
+   "confidence": 0.9,
+   "name_confidence": 0.9
+  },
+  {
+   "id": "r4",
+   "name": "Kitchen",
+   "name_alternatives": [],
+   "polygon": [
+    [
+     1078.0,
+     1019.2
+    ],
+    [
+     1372.0,
+     1019.2
+    ],
+    [
+     1372.0,
+     676.2
+    ],
+    [
+     1078.0,
+     676.2
+    ]
+   ],
+   "label_area": null,
+   "confidence": 0.9,
+   "name_confidence": 0.9
+  },
+  {
+   "id": "r5",
+   "name": "Bath",
+   "name_alternatives": [],
+   "polygon": [
+    [
+     686.0,
+     1019.2
+    ],
+    [
+     882.0,
+     1019.2
+    ],
+    [
+     882.0,
+     676.2
+    ],
+    [
+     686.0,
+     676.2
+    ]
+   ],
+   "label_area": null,
+   "confidence": 0.9,
+   "name_confidence": 0.9
+  },
+  {
+   "id": "r6",
+   "name": "U.T.",
+   "name_alternatives": [
+    "Toilet",
+    "Store"
+   ],
+   "polygon": [
+    [
+     882.0,
+     1019.2
+    ],
+    [
+     1078.0,
+     1019.2
+    ],
+    [
+     1078.0,
+     676.2
+    ],
+    [
+     882.0,
+     676.2
+    ]
+   ],
+   "label_area": null,
+   "confidence": 0.9,
+   "name_confidence": 0.45
+  }
+ ],
+ "doors": [
+  {
+   "id": "d1",
+   "x1": 686.0,
+   "y1": 377.3,
+   "x2": 686.0,
+   "y2": 289.1,
+   "swing": "left",
+   "confidence": 0.9
+  },
+  {
+   "id": "d2",
+   "x1": 686.0,
+   "y1": 651.7,
+   "x2": 686.0,
+   "y2": 563.5,
+   "swing": "right",
+   "confidence": 0.9
+  },
+  {
+   "id": "d3",
+   "x1": 747.2,
+   "y1": 676.2,
+   "x2": 820.8,
+   "y2": 676.2,
+   "swing": "left",
+   "confidence": 0.9
+  },
+  {
+   "id": "d4",
+   "x1": 943.2,
+   "y1": 676.2,
+   "x2": 1016.8,
+   "y2": 676.2,
+   "swing": "right",
+   "confidence": 0.9
+  },
+  {
+   "id": "d5",
+   "x1": 1180.9,
+   "y1": 676.2,
+   "x2": 1269.1,
+   "y2": 676.2,
+   "swing": "left",
+   "confidence": 0.9
+  },
+  {
+   "id": "d6",
+   "x1": 1372.0,
+   "y1": 480.2,
+   "x2": 1372.0,
+   "y2": 382.2,
+   "swing": "right",
+   "confidence": 0.9
+  }
+ ],
+ "windows": [
+  {
+   "id": "n1",
+   "x1": 367.5,
+   "y1": 137.2,
+   "x2": 514.5,
+   "y2": 137.2,
+   "confidence": 0.9
+  },
+  {
+   "id": "n2",
+   "x1": 196.0,
+   "y1": 847.7,
+   "x2": 196.0,
+   "y2": 700.7,
+   "confidence": 0.9
+  },
+  {
+   "id": "n3",
+   "x1": 931.0,
+   "y1": 137.2,
+   "x2": 1127.0,
+   "y2": 137.2,
+   "confidence": 0.9
+  },
+  {
+   "id": "n4",
+   "x1": 1166.2,
+   "y1": 1019.2,
+   "x2": 1283.8,
+   "y2": 1019.2,
+   "confidence": 0.9
+  },
+  {
+   "id": "n5",
+   "x1": 754.6,
+   "y1": 1019.2,
+   "x2": 813.4,
+   "y2": 1019.2,
+   "confidence": 0.6
+  }
+ ],
+ "dimensions": [],
+ "notes": ""
+}

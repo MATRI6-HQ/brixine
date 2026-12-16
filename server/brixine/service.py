@@ -1,0 +1,199 @@
+"""The plan pipeline: upload -> ingest -> extract -> questions -> confirm.
+
+Every function takes a Store bound to the signed-in user, so ownership is enforced by
+the store (row level security on Supabase, an owner check locally).
+"""
+from __future__ import annotations
+
+import hashlib
+
+from .config import Settings
+from .extract import ExtractionError, run_extraction
+from .extract.providers.base import VisionProvider, VisionRequest
+from .ingest import IngestError, check_upload, ext_of, ingest
+from .plans.versions import make_snapshot
+from .questions.apply import apply_answer
+from .questions.select import candidates, select_questions
+from .store import Store, StoreError
+
+CONTENT_TYPES = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg", "dxf": "application/dxf",
+                 "dwg": "application/acad"}
+
+
+class NotFound(StoreError):
+    def __init__(self, what: str):
+        super().__init__(f"{what} not found. It may have been deleted, or it belongs to another account.", 404, "not_found")
+
+
+# ----------------------------------------------------------------------------- reads
+def _project(store: Store, pid: str, name: str | None = None) -> dict:
+    p = store.get("projects", pid)
+    if p:
+        return p
+    if store.kind == "local":  # demo-mode projects live in the browser; mirror them on first touch
+        return store.insert("projects", {"id": pid, "name": (name or "Untitled project")[:120], "status": "uploaded", "step": 1})
+    raise NotFound("Project")
+
+
+def _file(store: Store, fid: str) -> dict:
+    f = store.get("plan_files", fid)
+    if not f:
+        raise NotFound("Plan file")
+    return f
+
+
+def file_view(store: Store, f: dict) -> dict:
+    pages = []
+    for pg in f.get("pages") or []:
+        pages.append({**pg, "url": store.object_url(pg["path"])})
+    return {k: f.get(k) for k in ("id", "file_name", "file_type", "size_bytes", "status", "error", "error_code",
+                                   "page_count", "selected_page", "warnings", "created_at", "kind")} | {"pages": pages}
+
+
+def project_state(store: Store, pid: str, name: str | None = None) -> dict:
+    p = _project(store, pid, name)
+    files = store.select("plan_files", order="created_at", desc=True, project_id=pid)
+    active = next((f for f in files if f.get("status") == "ingested"), files[0] if files else None)
+    extraction = questions = None
+    if active:
+        ex = store.select("plan_extractions", order="created_at", desc=True, file_id=active["id"])
+        if ex:
+            extraction = _extraction_view(ex[0])
+            questions = store.select("plan_questions", order="rank", extraction_id=ex[0]["id"])
+    versions = store.select("plan_versions", order="version", desc=True, project_id=pid)
+    return {
+        "project": {k: p.get(k) for k in ("id", "name", "status", "step", "property_type", "location", "created_at")},
+        "files": [file_view(store, f) for f in files],
+        "active_file_id": active["id"] if active else None,
+        "extraction": extraction,
+        "questions": questions or [],
+        "versions": [{k: v[k] for k in ("id", "version", "plan_hash", "created_at")} for v in versions],
+        "latest_version": versions[0] if versions else None,
+    }
+
+
+def _extraction_view(ex: dict) -> dict:
+    return {k: ex.get(k) for k in ("id", "file_id", "page", "status", "provider", "model", "attempts", "duration_ms",
+                                    "plan", "error", "created_at")}
+
+
+# ----------------------------------------------------------------------------- phase 1
+def upload_file(store: Store, s: Settings, pid: str, name: str, data: bytes, project_name: str | None = None) -> dict:
+    _project(store, pid, project_name)
+    ext = check_upload(name, len(data), s.max_file_bytes)
+    safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in name)[-100:]
+    row = store.insert("plan_files", {
+        "project_id": pid, "file_name": name[:255], "file_type": ext, "size_bytes": len(data),
+        "path": "pending", "status": "uploaded", "sha256": hashlib.sha256(data).hexdigest(),
+    })
+    path = f"{store.owner}/{pid}/{row['id']}-{safe}"
+    store.put_object(path, data, CONTENT_TYPES.get(ext, "application/octet-stream"))
+    row = store.update("plan_files", row["id"], {"path": path})
+    return ingest_file(store, s, row["id"], data=data)
+
+
+def ingest_file(store: Store, s: Settings, fid: str, data: bytes | None = None) -> dict:
+    f = _file(store, fid)
+    store.update("plan_files", fid, {"status": "ingesting", "error": None, "error_code": None})
+    try:
+        if data is None:
+            data = store.get_object(f["path"])
+        res = ingest(data, f["file_name"], max_bytes=s.max_file_bytes, long_edge=s.page_long_edge,
+                     max_pages=s.max_pdf_pages, dwg_kind=s.dwg_kind, dwg_tool=s.dwg_path)
+    except IngestError as e:
+        f = store.update("plan_files", fid, {"status": "failed", "error": e.message, "error_code": e.code})
+        return file_view(store, f)
+    pages = []
+    for pg in res.pages:
+        path = f"{store.owner}/{f['project_id']}/{fid}/page-{pg.index + 1}.png"
+        store.put_object(path, pg.png, "image/png")
+        pages.append({"index": pg.index, "path": path, "width": pg.width, "height": pg.height, "score": round(pg.score, 1)})
+    f = store.update("plan_files", fid, {
+        "status": "ingested", "kind": res.kind, "pages": pages, "page_count": res.page_count, "hints": res.hints,
+        "warnings": res.warnings, "selected_page": res.selected_page,
+        "sha256": f.get("sha256") or hashlib.sha256(data).hexdigest(),
+    })
+    _set_project(store, f["project_id"], "ingested", 1)
+    return file_view(store, f)
+
+
+def select_page(store: Store, fid: str, page: int) -> dict:
+    f = _file(store, fid)
+    if not any(pg["index"] == page for pg in f.get("pages") or []):
+        raise StoreError("That page doesn't exist in this file.", 400, "bad_page")
+    return file_view(store, store.update("plan_files", fid, {"selected_page": page}))
+
+
+# ----------------------------------------------------------------------------- phase 2
+def extract(store: Store, s: Settings, provider: VisionProvider, fid: str, page: int | None = None) -> dict:
+    f = _file(store, fid)
+    if f.get("status") != "ingested":
+        raise StoreError("This file hasn't been prepared yet. Upload it again or retry the preparation step.", 409, "not_ingested")
+    if page is not None and page != f.get("selected_page"):
+        f = store.update("plan_files", fid, {"selected_page": page})
+    page = f.get("selected_page") or 0
+    pg = next(p for p in f["pages"] if p["index"] == page)
+    hints = (f.get("hints") or {}).get(str(page), {})
+    req = VisionRequest(store.get_object(pg["path"]), pg["width"], pg["height"], hints, f.get("sha256") or "", page=page)
+    base = {"project_id": f["project_id"], "file_id": fid, "page": page, "provider": provider.name, "model": provider.model}
+    _set_project(store, f["project_id"], "extracting", 2)
+    try:
+        ex = run_extraction(provider, req, page=page)
+    except ExtractionError as e:
+        store.insert("plan_extractions", {**base, "status": "failed", "error": e.message, "attempt_errors": e.details})
+        _set_project(store, f["project_id"], "ingested", 1)
+        raise
+    qs = select_questions(ex.plan, s.confidence_threshold, s.max_questions)
+    row = store.insert("plan_extractions", {**base, "status": "ok", "attempts": ex.attempts, "duration_ms": ex.duration_ms,
+                                            "raw": ex.raw, "plan": ex.plan, "attempt_errors": ex.attempt_errors})
+    saved = store.insert_many("plan_questions", [{**q, "extraction_id": row["id"], "project_id": f["project_id"],
+                                                  "status": "open"} for q in qs])
+    _set_project(store, f["project_id"], "needs_answers" if saved else "review", 2 if saved else 3)
+    return {"extraction": _extraction_view(row), "questions": sorted(saved, key=lambda q: q["rank"])}
+
+
+def answer(store: Store, s: Settings, qid: str, ans: dict) -> dict:
+    q = store.get("plan_questions", qid)
+    if not q:
+        raise NotFound("Question")
+    if q["status"] != "open":
+        raise StoreError("This question was already answered.", 409, "answered")
+    ex = store.get("plan_extractions", q["extraction_id"])
+    plan, rerun = apply_answer(ex["plan"], q, ans)
+    store.update("plan_questions", qid, {"status": "skipped" if ans.get("skip") else "answered",
+                                         "answer": {k: ans.get(k) for k in ("value", "text", "skip")}})
+    if rerun:
+        return {"needs_rerun": True, "extraction": _extraction_view(ex), "questions": []}
+    # Close open questions the answer made moot (e.g. units, once a scale answer set them).
+    still = {(c["kind"], c["target"].get("id")) for c in candidates(plan, s.confidence_threshold)}
+    open_qs = store.select("plan_questions", order="rank", extraction_id=ex["id"], status="open")
+    for oq in open_qs:
+        if (oq["kind"], (oq.get("target") or {}).get("id")) not in still:
+            store.update("plan_questions", oq["id"], {"status": "resolved"})
+    ex = store.update("plan_extractions", ex["id"], {"plan": plan})
+    remaining = store.select("plan_questions", order="rank", extraction_id=ex["id"], status="open")
+    if not remaining:
+        _set_project(store, q["project_id"], "review", 3)
+    return {"needs_rerun": False, "extraction": _extraction_view(ex), "questions": remaining}
+
+
+# ----------------------------------------------------------------------------- phase 3
+def confirm(store: Store, pid: str, plan: dict, extraction_id: str | None) -> dict:
+    _project(store, pid)
+    existing = store.select("plan_versions", project_id=pid)
+    row, created = make_snapshot(existing, plan, project_id=pid, owner=store.owner, extraction_id=extraction_id)
+    if created:
+        row = store.insert("plan_versions", row)
+    _set_project(store, pid, "plan_confirmed", 4, current_plan_version=row["version"])
+    return {"version": row, "created": created}
+
+
+def _set_project(store: Store, pid: str, status: str, step: int, **extra) -> None:
+    try:
+        store.update("projects", pid, {"status": status, "step": step, **extra})
+    except StoreError:
+        pass  # status is informative; never fail the user's action because of it
+
+
+__all__ = ["project_state", "upload_file", "ingest_file", "select_page", "extract", "answer", "confirm", "ext_of",
+           "ExtractionError", "IngestError", "StoreError"]

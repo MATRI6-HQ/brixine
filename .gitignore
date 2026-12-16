@@ -4,3 +4,7 @@ Thumbs.db
 *.log
 .env
 .env.*
+!.env.example
+server/.data/
+__pycache__/
+.pytest_cache/

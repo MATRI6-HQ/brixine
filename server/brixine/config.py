@@ -1,0 +1,87 @@
+"""Server settings, read once from environment variables (see .env.example)."""
+from __future__ import annotations
+
+import os
+import shutil
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]  # the site folder (index.html lives here)
+
+
+def _load_dotenv(path: Path) -> None:
+    """Tiny .env reader so local runs need no extra package. Real env vars win."""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+def _float(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+def find_dwg_converter() -> tuple[str | None, str | None]:
+    """Return (kind, path) for the first DWG -> DXF converter we can find."""
+    oda = os.environ.get("ODA_FILE_CONVERTER") or shutil.which("ODAFileConverter")
+    if oda and Path(oda).exists():
+        return "oda", oda
+    lib = os.environ.get("LIBREDWG_DWG2DXF") or shutil.which("dwg2dxf")
+    if lib and Path(lib).exists():
+        return "libredwg", lib
+    return None, None
+
+
+@dataclass
+class Settings:
+    supabase_url: str = ""
+    supabase_key: str = ""          # publishable / anon key: the server acts with the USER's token
+    plan_bucket: str = "plans"
+    store: str = "local"            # "supabase" or "local"
+    data_dir: Path = field(default_factory=lambda: ROOT / "server" / ".data")
+    provider: str = "mock"          # "anthropic" or "mock"
+    anthropic_key: str = ""
+    vision_model: str = "claude-opus-5-5"
+    vision_effort: str = "medium"
+    confidence_threshold: float = 0.7
+    max_questions: int = 5
+    max_file_mb: float = 25
+    max_pdf_pages: int = 12
+    page_long_edge: int = 1568      # px; page images are sent to the model at this size
+    dwg_kind: str | None = None
+    dwg_path: str | None = None
+    allowed_origins: list[str] = field(default_factory=list)
+
+    @property
+    def max_file_bytes(self) -> int:
+        return int(self.max_file_mb * 1024 * 1024)
+
+
+def load_settings() -> Settings:
+    _load_dotenv(ROOT / ".env")
+    s = Settings()
+    s.supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    s.supabase_key = os.environ.get("SUPABASE_ANON_KEY", "") or os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
+    s.plan_bucket = os.environ.get("SUPABASE_PLAN_BUCKET", "plans")
+    s.store = os.environ.get("BRIXINE_STORE") or ("supabase" if s.supabase_url and s.supabase_key else "local")
+    if os.environ.get("BRIXINE_DATA_DIR"):
+        s.data_dir = Path(os.environ["BRIXINE_DATA_DIR"])
+    s.anthropic_key = os.environ.get("ANTHROPIC_API_KEY", "")
+    s.provider = os.environ.get("BRIXINE_VISION_PROVIDER") or ("anthropic" if s.anthropic_key else "mock")
+    s.vision_model = os.environ.get("BRIXINE_VISION_MODEL", s.vision_model)
+    s.vision_effort = os.environ.get("BRIXINE_VISION_EFFORT", s.vision_effort)
+    s.confidence_threshold = _float("BRIXINE_CONFIDENCE_THRESHOLD", 0.7)
+    s.max_questions = int(_float("BRIXINE_MAX_QUESTIONS", 5))
+    s.max_file_mb = _float("BRIXINE_MAX_FILE_MB", 25)
+    s.dwg_kind, s.dwg_path = find_dwg_converter()
+    s.allowed_origins = [o.strip() for o in os.environ.get("BRIXINE_ALLOWED_ORIGINS", "").split(",") if o.strip()]
+    return s

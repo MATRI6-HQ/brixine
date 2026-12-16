@@ -1,0 +1,19 @@
+{
+ "is_floor_plan": false,
+ "units": "unknown",
+ "scale": {
+  "px_per_unit": null,
+  "basis": "",
+  "confidence": 0.0
+ },
+ "north": {
+  "angle_deg": null,
+  "confidence": 0.0
+ },
+ "walls": [],
+ "rooms": [],
+ "doors": [],
+ "windows": [],
+ "dimensions": [],
+ "notes": "This page is a title/cover sheet, not a floor plan."
+}
