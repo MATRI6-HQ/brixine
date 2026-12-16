@@ -1,0 +1,6 @@
+# Files read by Linux tools (Docker, Render) keep Unix line endings on every OS.
+Dockerfile text eol=lf
+*.yaml text eol=lf
+.dockerignore text eol=lf
+_redirects text eol=lf
+*.py text eol=lf
