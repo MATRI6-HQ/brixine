@@ -5,7 +5,7 @@
   const B = window.Brixine, cfg = B.cfg;
   const MAX_MB = cfg.maxFileMB || 50, MAX_FILES = 10, BUCKET = cfg.planBucket || 'plans';
   const EXT = { dwg: 'application/acad', dxf: 'application/dxf', pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
-  const STAGES = [['Upload', 'live', 'Live now'], ['AI reads your plan', 'next', 'Building now'], ['Confirm the plan', 'next', 'Building now'], ['3D model'], ['Survey'], ['Inspiration'], ['Your rooms'], ['Edit by typing'], ['Walkthrough'], ['Share and sell']];
+  const STAGES = [['Upload', 'live', 'Live now'], ['AI reads your plan', 'live', 'Live now'], ['Confirm the plan', 'live', 'Live now'], ['3D model'], ['Survey'], ['Inspiration'], ['Your rooms'], ['Edit by typing'], ['Walkthrough'], ['Share and sell']];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const extOf = n => (n.split('.').pop() || '').toLowerCase();
   const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
@@ -368,7 +368,8 @@
     setMode(); refresh(created.id);
   }
   $('#anotherBtn').onclick = openWizard;
-  $('#openBtn').onclick = () => { const id = created?.id; closeWizard(); if (id) setTimeout(() => openDrawer(id), 250); };
+  const planUrl = p => `plan.html?project=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.name || '')}`;
+  $('#openBtn').onclick = () => { if (created) location.href = planUrl(created); };
   $('#wizClose').onclick = closeWizard;
   $('#newBtn').onclick = openWizard; $('#emptyBtn').onclick = openWizard;
 
@@ -379,10 +380,20 @@
     $('#dType').textContent = openP.property_type || 'Project';
     $('#dName').textContent = openP.name;
     $('#dMeta').innerHTML = [openP.location && 'Location · ' + esc(openP.location), 'Created · ' + fmtDate(openP.created_at), openP.contact_email && 'Contact · ' + esc(openP.contact_email)].filter(Boolean).map(s => `<span>${s}</span>`).join('');
-    $('#dSteps').innerHTML = STAGES.slice(0, 5).map(([n], i) => `<li class="${i === 0 && (openP.plan_files || []).length ? 'ok' : ''}"><span>${String(i + 1).padStart(2, '0')} · ${esc(n)}</span><em>${i === 0 ? ((openP.plan_files || []).length ? 'Done' : 'Waiting') : i < 3 ? 'Coming next' : 'Later'}</em></li>`).join('');
+    $('#dSteps').innerHTML = STAGES.slice(0, 5).map(([n], i) => `<li class="${stepLabel(openP, i) === 'Done' ? 'ok' : ''}"><span>${String(i + 1).padStart(2, '0')} · ${esc(n)}</span><em>${stepLabel(openP, i)}</em></li>`).join('');
+    $('#openPlan').href = planUrl(openP);
     renderDrawerFiles(); say($('#dMsg'), ''); resetDelete();
     scrim.hidden = false; requestAnimationFrame(() => drawer.classList.add('open'));
     setTimeout(() => $('#drawerClose').focus(), 100);
+  }
+  // Progress per stage from projects.status (set by the plan server).
+  const ORDER = ['uploaded', 'ingested', 'extracting', 'needs_answers', 'review', 'plan_confirmed'];
+  function stepLabel(p, i) {
+    const s = ORDER.indexOf(p.status || 'uploaded'), files = (p.plan_files || []).length;
+    if (i === 0) return files ? 'Done' : 'Waiting';
+    if (i === 1) return s >= 4 ? 'Done' : s === 3 ? 'Needs your answers' : files ? 'Ready' : 'Waiting';
+    if (i === 2) return s >= 5 ? 'Done' : s === 4 ? 'Ready to confirm' : 'Waiting';
+    return 'Later';
   }
   function renderDrawerFiles() {
     const ul = $('#dFiles'), files = openP.plan_files || [];

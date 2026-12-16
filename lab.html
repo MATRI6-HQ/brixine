@@ -111,7 +111,7 @@
       <div class="drop-scan"></div>
       <svg viewBox="0 0 48 48"><path d="M24 32V10m-9 9 9-9 9 9M8 30v10h32V30"/></svg>
       <b>Drop your floor plan here</b>
-      <span class="mono">or click to browse · DWG · DXF · PDF · JPG · PNG · up to <span id="maxMb">50</span> MB each</span>
+      <span class="mono">or click to browse · DWG · DXF · PDF · JPG · PNG · up to <span id="maxMb">25</span> MB each</span>
       <input type="file" id="fileInput" multiple accept=".dwg,.dxf,.pdf,.jpg,.jpeg,.png,image/jpeg,image/png,application/pdf" hidden>
      </div>
      <ul class="files" id="fileList"></ul>
@@ -127,9 +127,9 @@
    <div class="done" id="done" hidden>
     <div class="stamp mono">Plan received</div>
     <h2 class="wiz-title">Your plan is <em>in.</em></h2>
-    <p>We've saved <b id="doneName"></b>. Brixine's plan reader is the next stage we're building. Until then, our team will look at your plan and get back to you.</p>
+    <p>We've saved <b id="doneName"></b>. Next, Brixine reads the plan, asks you only what it can't work out, and you confirm the result.</p>
     <ol class="next mono"><li class="ok">Upload</li><li>AI reads your plan</li><li>You confirm rooms and sizes</li><li>3D model</li></ol>
-    <div class="wiz-nav"><button class="btn btn-line" id="anotherBtn">Start another</button><button class="btn btn-clay" id="openBtn">Open project <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button></div>
+    <div class="wiz-nav"><button class="btn btn-line" id="anotherBtn">Start another</button><button class="btn btn-clay" id="openBtn">Read my plan <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button></div>
    </div>
   </div>
  </div>
@@ -142,6 +142,7 @@
   <div class="eyebrow" id="dType">Project</div>
   <h2 id="dName"></h2>
   <div class="d-meta mono" id="dMeta"></div>
+  <a class="btn btn-clay" id="openPlan" href="#">Open plan workspace <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
   <div class="d-sec mono">Progress</div>
   <ol class="d-steps mono" id="dSteps"></ol>
   <div class="d-sec mono">Plan files</div>
