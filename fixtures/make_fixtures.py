@@ -8,6 +8,7 @@ One 12 m x 9 m two-bedroom flat, drawn several ways:
   sample-2bhk-noscale.jpg   raster scan, no dimensions, an ambiguous "U.T."    -> a few questions
   sample-2bhk-blurry.jpg    small, blurry photo                                -> many candidates, capped at 5
   sample-2bhk.dxf           CAD drawing in millimetres (layers, text, dims)    -> exact scale from the file
+  sample-2bhk.dwg           the DXF converted to DWG once with LibreDWG's dxf2dwg (kept, not regenerated)
   bad.dwg                   a corrupt DWG                                       -> clear error
 The mock answers in fixtures/mock/ are computed from the true geometry, so they are
 what a perfect model would say, with confidence lowered where a real model would doubt.
@@ -352,6 +353,10 @@ def main():
     to_px = lambda x, y: ((x * 1000 - t["origin_x"]) * t["px_per_drawing_unit"], (t["origin_y"] - y * 1000) * t["px_per_drawing_unit"])  # noqa: E731
     index[sha(dxf)] = {"response": save("sample-2bhk.dxf.json", mock_answer(to_px, dims=False, conf=0.95)),
                        "invalid_first": True}
+
+    dwg = HERE / "sample-2bhk.dwg"  # same drawing, so the same answer once converted back to DXF
+    if dwg.exists():
+        index[sha(dwg)] = {"response": "sample-2bhk.dxf.json"}
 
     (HERE / "bad.dwg").write_bytes(b"AC1032" + bytes(random.Random(1).randrange(256) for _ in range(4000)))
     (mock / "index.json").write_text(json.dumps(index, indent=1), encoding="utf-8")

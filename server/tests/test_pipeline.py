@@ -148,3 +148,18 @@ def test_answering_twice_is_refused(env):
     with pytest.raises(Exception) as e:
         service.answer(st, s, q["id"], {"text": "12 m"})
     assert "already answered" in str(e.value)
+
+
+_DWG = __import__("brixine.config", fromlist=["find_dwg_converter"]).find_dwg_converter()
+
+
+@pytest.mark.skipif(not _DWG[0], reason="no DWG converter installed (set LIBREDWG_DWG2DXF or ODA_FILE_CONVERTER)")
+def test_real_dwg_converts_and_extracts(tmp_path):
+    s = Settings(data_dir=tmp_path, dwg_kind=_DWG[0], dwg_path=_DWG[1])
+    env = (s, LocalStore(tmp_path, "guest-1234abcd"), MockProvider(ROOT / "fixtures" / "mock"))
+    f = upload(env, "sample-2bhk.dwg")
+    assert f["status"] == "ingested" and f["kind"] == "dwg", f.get("error")
+    out = service.extract(env[1], s, env[2], f["id"])
+    assert out["extraction"]["plan"]["scale"]["source"] == "dxf" and out["questions"] == []
+    bad = upload(env, "bad.dwg")
+    assert bad["status"] == "failed" and bad["error_code"] == "dwg_failed"
