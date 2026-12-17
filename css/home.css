@@ -63,6 +63,8 @@
 .scan-foot i:after{content:'';position:absolute;inset:0;background:var(--tan);transform-origin:left;transform:scaleX(var(--s,0))}
 
 /* ---------- How it works: horizontal track ---------- */
+.step a.chip{display:inline-flex;align-items:center;min-height:44px}
+.step.live a.chip:hover,.step.live a.chip:focus-visible{background:var(--clay-2)}
 .how{height:420vh}
 .how-pin{position:sticky;top:0;height:100svh;overflow:hidden;display:grid;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);padding:calc(68px + 5vh) 0 5vh}
 .how-head{padding:0 var(--edge);display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px}
