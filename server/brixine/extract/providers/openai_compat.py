@@ -118,7 +118,6 @@ class OpenAICompatProvider:
         except ValueError:
             data = {}
         err = data.get("error") if isinstance(data, dict) else None
-        msg = (err.get("message") if isinstance(err, dict) else err) or r.text[:200]
         s = r.status_code
         if s == 400 and isinstance(err, dict) and err.get("code") == "json_validate_failed":
             # Groq: the model produced invalid JSON. Hand back what it wrote so the validator retries once.
@@ -135,7 +134,7 @@ class OpenAICompatProvider:
         if s >= 500:
             raise ProviderError(f"{self.label} had a server error ({s}). Try again in a moment.")
         if s >= 400:
-            raise ProviderError(f"{self.label} rejected the request: {str(msg)[:200]}", retryable=False)
+            raise ProviderError(f"{self.label} rejected the request ({s}).", retryable=False)
         try:
             choice = data["choices"][0]
             content = choice["message"].get("content") or ""

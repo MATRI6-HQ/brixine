@@ -24,7 +24,7 @@ class StoreError(Exception):
 
 
 def now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
 
 class Store(Protocol):
@@ -35,7 +35,7 @@ class Store(Protocol):
     def insert_many(self, table: str, rows: list[dict]) -> list[dict]: ...
     def update(self, table: str, row_id: str, fields: dict) -> dict: ...
     def get(self, table: str, row_id: str) -> dict | None: ...
-    def select(self, table: str, order: str | None = None, desc: bool = False, **eq) -> list[dict]: ...
+    def select(self, table: str, order: str | None = None, desc: bool = False, limit: int | None = None, columns: str = "*", **eq) -> list[dict]: ...
     def put_object(self, path: str, data: bytes, content_type: str) -> None: ...
     def get_object(self, path: str) -> bytes: ...
     def object_url(self, path: str) -> str: ...
@@ -98,17 +98,21 @@ class LocalStore:
         row = self._load().get(table, {}).get(row_id)
         return row if row and row["owner"] == self.owner else None
 
-    def select(self, table: str, order: str | None = None, desc: bool = False, **eq) -> list[dict]:
+    def select(self, table: str, order: str | None = None, desc: bool = False, limit: int | None = None, columns: str = "*", **eq) -> list[dict]:
         rows = [r for r in self._load().get(table, {}).values()
                 if r["owner"] == self.owner and all(r.get(k) == v for k, v in eq.items())]
         if order:
             rows.sort(key=lambda r: (r.get(order) is None, r.get(order)), reverse=desc)
-        return rows
+        return rows[:limit]
 
     def _obj(self, path: str) -> Path:
         if not path.startswith(self.owner + "/") or ".." in path:
             raise StoreError("Not allowed.", 403, "forbidden")
-        return self.root / "objects" / path
+        root = (self.root / "objects").resolve()
+        target = (root / path).resolve()
+        if root not in target.parents or "\\" in path or ":" in path:
+            raise StoreError("Not allowed.", 403, "forbidden")
+        return target
 
     def put_object(self, path: str, data: bytes, content_type: str) -> None:
         p = self._obj(path)
@@ -149,7 +153,7 @@ class SupabaseStore:
             raise StoreError("You don't have access to this project.", 403, "forbidden")
         if r.status_code == 409 or code == "23505":
             raise StoreError("That item already exists.", 409, "conflict")
-        raise StoreError(f"Database error: {msg[:200]}", 502, "store_error")
+        raise StoreError("The database could not complete this request. Please retry.", 502, "store_error")
 
     def insert(self, table: str, row: dict) -> dict:
         return self.insert_many(table, [row])[0]
@@ -173,13 +177,17 @@ class SupabaseStore:
         rows = self.select(table, id=row_id)
         return rows[0] if rows else None
 
-    def select(self, table: str, order: str | None = None, desc: bool = False, **eq) -> list[dict]:
-        params = {"select": "*", **{k: f"eq.{v}" for k, v in eq.items()}}
+    def select(self, table: str, order: str | None = None, desc: bool = False, limit: int | None = None, columns: str = "*", **eq) -> list[dict]:
+        params = {"select": columns, **{k: f"eq.{v}" for k, v in eq.items()}}
+        if limit is not None:
+            params["limit"] = str(limit)
         if order:
             params["order"] = f"{order}.{'desc' if desc else 'asc'}"
         return self._check(self.http.get(f"{self.url}/rest/v1/{table}", params=params)).json()
 
     def _opath(self, path: str) -> str:
+        if not path.startswith(self.owner + "/") or any(p in ("", ".", "..") or "\\" in p for p in path.split("/")):
+            raise StoreError("Not allowed.", 403, "forbidden")
         return "/".join(quote(p) for p in path.split("/"))
 
     def put_object(self, path: str, data: bytes, content_type: str) -> None:

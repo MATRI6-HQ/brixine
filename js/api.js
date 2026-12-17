@@ -2,7 +2,7 @@
 (() => {
   const B = window.Brixine, cfg = B.cfg;
   const base = (cfg.apiBase || '').replace(/\/$/, '');
-  let session = null, health = null;
+  let health = null;
 
   class ApiError extends Error {
     constructor(message, { code = 'error', status = 0, retryable = true, details = null } = {}) {
@@ -27,27 +27,27 @@
       if (error) throw new ApiError(B.explain(error), { retryable: false });
       s = data.session;
     }
-    session = s;
     return { Authorization: 'Bearer ' + s.access_token };
   }
 
   async function parse(res) {
     let body = null;
     try { body = await res.json(); } catch { /* not JSON */ }
-    if (res.ok) return body;
+    if (res.ok && body && typeof body === 'object') return body;
+    if (res.ok) throw new ApiError('The plan reader returned an invalid response. Please retry.');
     const e = body && body.error;
     throw new ApiError(e?.message || `The server answered ${res.status}.`, { code: e?.code, status: res.status, retryable: e?.retryable ?? res.status >= 500, details: e?.details });
   }
 
   async function get(path, withAuth = true) {
     try {
-      const res = await fetch(base + path, { headers: withAuth ? await auth() : {} });
+      const res = await fetch(base + path, { headers: withAuth ? await auth() : {}, signal: AbortSignal.timeout(90000) });
       return await parse(res);
     } catch (e) { throw wrap(e); }
   }
   async function post(path, body) {
     try {
-      const res = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await auth()) }, body: JSON.stringify(body || {}) });
+      const res = await fetch(base + path, { method: 'POST', signal: AbortSignal.timeout(300000), headers: { 'Content-Type': 'application/json', ...(await auth()) }, body: JSON.stringify(body || {}) });
       return await parse(res);
     } catch (e) { throw wrap(e); }
   }
@@ -64,7 +64,9 @@
       x.open('POST', `${base}/api/projects/${projectId}/files`);
       for (const [k, v] of Object.entries(headers)) x.setRequestHeader(k, v);
       x.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
-      if (projectName) x.setRequestHeader('X-Project-Name', encodeURIComponent(projectName));
+      x.timeout = 300000;
+      x.ontimeout = () => reject(new ApiError('Upload timed out. Reload the project to check its status.'));
+      if (health.store === 'local' && projectName) x.setRequestHeader('X-Project-Name', encodeURIComponent(projectName));
       x.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
       x.upload.onprogress = e => e.lengthComputable && onProgress(e.loaded / e.total);
       x.upload.onload = () => onProgress(1);
@@ -77,7 +79,12 @@
   window.BrixineAPI = {
     ApiError,
     health: async () => (health = await get('/api/health', false)),
-    project: (id, name) => get(`/api/projects/${id}` + (name ? '?name=' + encodeURIComponent(name) : '')),
+    project(id, name, file) {
+      const query = new URLSearchParams();
+      if (file) query.set('file', file);
+      if (health?.store === 'local' && name) query.set('name', name);
+      return get('/api/projects/' + encodeURIComponent(id) + (query.size ? '?' + query : ''));
+    },
     upload,
     reingest: id => post(`/api/files/${id}/ingest`),
     page: (id, page) => post(`/api/files/${id}/page`, { page }),

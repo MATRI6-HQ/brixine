@@ -114,3 +114,35 @@ def test_render_refuses_to_start_without_supabase(monkeypatch):
     with pytest.raises(RuntimeError, match="SUPABASE_URL"):
         importlib.import_module("wsgi")
     sys.modules.pop("wsgi", None)
+
+
+@pytest.mark.parametrize("page", [-1, "abc", True, [], {}])
+def test_invalid_page_is_not_a_server_error(app, page):
+    code, _, body = app("POST", f"/api/files/{uuid.uuid4()}/page", json.dumps({"page": page}).encode())
+    assert code == 400 and body["error"]["code"] == "bad_page"
+
+
+def test_bad_origin_and_private_objects(app):
+    path = f"/api/projects/{uuid.uuid4()}/files"
+    assert app("POST", path, headers={"Origin": "https://example.org"})[0] == 403
+    assert app("GET", f"/api/objects/{GUEST}/original.pdf")[0] == 404
+
+
+def test_supabase_paths_belong_to_session():
+    from brixine.store import StoreError, SupabaseStore
+    store = SupabaseStore("https://example.org", "test", "test", GUEST)
+    try:
+        for path in ("other/project/plan.pdf", GUEST + "/../other/file", GUEST + "/./bad"):
+            with pytest.raises(StoreError):
+                store.get_object(path)
+    finally:
+        store.http.close()
+
+
+def test_content_policy_includes_all_inline_scripts():
+    import base64, hashlib, re
+    policy = (ROOT / "_headers").read_text()
+    for page in ROOT.glob("*.html"):
+        for script in re.findall(r"<script>(.*?)</script>", page.read_text(encoding="utf8"), re.S):
+            digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+            assert f"'sha256-{digest}'" in policy, page.name

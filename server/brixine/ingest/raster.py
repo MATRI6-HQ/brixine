@@ -25,9 +25,13 @@ def sharpness(img: Image.Image) -> float:
 def ingest_image(data: bytes, long_edge: int) -> IngestResult:
     try:
         img = Image.open(io.BytesIO(data))
+        if img.width * img.height > 25_000_000:
+            raise IngestError("too_many_pixels", "Please resize the scan to 25 megapixels or less.")
+        img.draft("RGB", (long_edge, long_edge))
         img.load()
-    except (UnidentifiedImageError, OSError) as e:
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as e:
         raise IngestError("corrupt", "We couldn't open this image. It may be damaged; try exporting it again.") from e
+    img.thumbnail((long_edge, long_edge), Image.Resampling.LANCZOS)
     img = ImageOps.exif_transpose(img)
     if img.mode in ("RGBA", "LA", "P"):
         bg = Image.new("RGB", img.size, "white")
@@ -82,7 +86,7 @@ def ingest_pdf(data: bytes, long_edge: int, max_pages: int) -> IngestResult:
 def _lines(page):
     """Text grouped by line: (x0, y0, x1, y1, text)."""
     out = []
-    for b in page.get_text("dict").get("blocks", []):
+    for b in page.get_text("dict", flags=pymupdf.TEXTFLAGS_DICT & ~pymupdf.TEXT_PRESERVE_IMAGES).get("blocks", []):
         for line in b.get("lines", []):
             text = " ".join(s["text"].strip() for s in line.get("spans", []) if s["text"].strip())
             if text:

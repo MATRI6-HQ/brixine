@@ -12,7 +12,6 @@
   const extOf = n => (n.split('.').pop() || '').toLowerCase();
   const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
   const fmtDate = d => new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-  const safeName = n => n.normalize('NFKD').replace(/[^\w.\-]+/g, '_').replace(/_+/g, '_').slice(-120);
   const uuid = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -42,13 +41,13 @@
     },
     demo(reason) { this.mode = 'demo'; this.reason = reason; },
 
-    _local() { try { return JSON.parse(localStorage.getItem('brixine-demo-projects') || '[]'); } catch { return []; } },
+    _local() { if (cfg.apiBase) return []; try { return JSON.parse(localStorage.getItem('brixine-demo-projects') || '[]'); } catch { return []; } },
     _save(list) { localStorage.setItem('brixine-demo-projects', JSON.stringify(list)); },
 
     async list() {
       if (this.mode === 'demo') return this._local();
       const { data, error } = await B.client.from('projects')
-        .select('*, plan_files(id,file_name,file_type,size_bytes,path,created_at)')
+        .select('id,name,location,contact_email,property_type,thumb_path,created_at,status,plan_files(id,file_name,file_type,size_bytes,path,created_at,status)')
         .order('created_at', { ascending: false });
       if (error) throw error;
       const thumbs = data.filter(p => p.thumb_path).map(p => p.thumb_path);
@@ -73,7 +72,7 @@
 
     async upload(project, file, onProgress) {
       const ext = extOf(file.name), type = EXT[ext] || 'application/octet-stream';
-      const id = uuid(), name = safeName(file.name);
+      const id = uuid();
       if (this.mode === 'demo') {
         for (let k = 1; k <= 10; k++) { await new Promise(r => setTimeout(r, 70)); onProgress(k / 10); }
         this.blobs.set(id, URL.createObjectURL(file));
@@ -82,7 +81,7 @@
         if (p) { p.plan_files.push(meta); if (!p.thumb && /^(jpe?g|png)$/.test(ext)) p.thumb = await thumbData(file); this._save(list); }
         return meta;
       }
-      const path = `${this.user.id}/${project.id}/${id}-${name}`;
+      const path = `${this.user.id}/${project.id}/${id}.${ext}`;
       await xhrUpload(path, file, type, onProgress);
       const meta = { id, project_id: project.id, file_name: file.name, file_type: ext, size_bytes: file.size, path };
       const { error } = await B.client.from('plan_files').insert(meta);
@@ -107,10 +106,14 @@
 
     async remove(project) {
       if (this.mode === 'demo') { this._save(this._local().filter(p => p.id !== project.id)); return; }
-      const paths = (project.plan_files || []).map(f => f.path).concat(project.thumb_path ? [project.thumb_path] : []);
-      if (paths.length) await B.client.storage.from(BUCKET).remove(paths);
+      const { data: drafts, error: lookupError } = await B.client.from('plan_extractions').select('id').eq('project_id', project.id);
+      if (lookupError) throw lookupError;
+      await removeProjectFiles(B.client.storage.from(BUCKET), this.user.id, project.id);
       const { error } = await B.client.from('projects').delete().eq('id', project.id);
       if (error) throw error;
+      for (const { id } of drafts) {
+        try { localStorage.removeItem('brixine-draft-' + id); } catch {}
+      }
     }
   };
 
@@ -120,6 +123,8 @@
     return new Promise((resolve, reject) => {
       const x = new XMLHttpRequest();
       x.open('POST', url);
+      x.timeout = 180000;
+      x.ontimeout = () => reject(new Error('Upload timed out. Please retry.'));
       x.setRequestHeader('Authorization', 'Bearer ' + session.access_token);
       x.setRequestHeader('apikey', cfg.supabaseKey);
       x.setRequestHeader('x-upsert', upsert ? 'true' : 'false');
@@ -140,7 +145,10 @@
     URL.revokeObjectURL(img.src); return c;
   }
   const thumbData = async f => (await thumbCanvas(f, 420)).toDataURL('image/jpeg', .72);
-  const thumbBlob = async f => new Promise(async r => (await thumbCanvas(f)).toBlob(r, 'image/jpeg', .8));
+  async function thumbBlob(file) {
+    const canvas = await thumbCanvas(file);
+    return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Thumbnail failed')), 'image/jpeg', .8));
+  }
 
   /* =================== UI: header, rail, board =================== */
   let projects = [];
@@ -154,16 +162,19 @@
     const m = $('#mode');
     m.className = 'mode mono ' + Store.mode;
     m.querySelector('b').textContent = Store.mode === 'live' ? 'Connected' : 'Demo mode';
-    const who = JSON.parse(localStorage.getItem('brixine-contact') || 'null');
+    const who = B.contact();
     $('#whoami').textContent = who?.email || (Store.mode === 'live' ? 'Guest session' : 'Guest');
     const ban = $('#banner');
-    if (Store.mode === 'demo') { ban.hidden = false; ban.innerHTML = '<b>Demo mode.</b> ' + Store.reason; } else ban.hidden = true;
+    if (Store.mode === 'demo' && cfg.apiBase) {
+      ban.hidden = false;
+      ban.textContent = 'Storage is unavailable. Project creation and uploads are paused. Check your connection and reload.';
+    } else if (Store.mode === 'demo') { ban.hidden = false; ban.innerHTML = '<b>Demo mode.</b> ' + Store.reason; } else ban.hidden = true;
   }
 
   const planSvg = `<svg class="mini" viewBox="0 0 400 260"><path d="M20 20h360v220H20z"/><path d="M20 120h120v120M140 20v60M140 120h80v-40h160M260 120v120M220 80v40M300 180h80"/></svg>`;
   function cardHTML(p, i) {
     const files = p.plan_files || [], first = files[0];
-    const art = p.thumb ? `<img src="${esc(p.thumb)}" alt="">` : first ? `${planSvg}<div class="ft">${esc(first.file_type.toUpperCase())}</div>` : planSvg;
+    const art = p.thumb ? `<img loading="lazy" decoding="async" src="${esc(p.thumb)}" alt="">` : first ? `${planSvg}<div class="ft">${esc(first.file_type.toUpperCase())}</div>` : planSvg;
     return `<button class="card" data-id="${esc(p.id)}" aria-label="Open ${esc(p.name)}">
       <span class="badge">${files.length ? 'Plan received' : 'No plan yet'}</span>
       <div class="art">${art}</div><div class="shine"></div>
@@ -195,7 +206,13 @@
 
   async function refresh(highlight) {
     try { projects = await Store.list(); }
-    catch (e) { console.error(e); projects = []; }
+    catch {
+      const banner = $('#banner');
+      banner.hidden = false;
+      banner.textContent = 'Could not refresh your projects. Check your connection and reload the page.';
+      return;
+    }
+    setMode();
     renderBoard(highlight);
   }
 
@@ -208,9 +225,10 @@
   function tb(id, v) { const el = $(id); const nv = v || '—'; if (el.textContent !== nv) { el.textContent = nv; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
 
   function openWizard() {
+    for (const item of picked) if (item.url) URL.revokeObjectURL(item.url);
     step = 0; picked = []; chips = {}; created = null; busy = false;
     form.reset(); $$('.chips button').forEach(b => b.setAttribute('aria-pressed', 'false'));
-    const c = JSON.parse(localStorage.getItem('brixine-contact') || 'null');
+    const c = B.contact();
     if (c) { form.contact_name.value = c.name || ''; form.contact_email.value = c.email || ''; form.contact_phone.value = c.phone || ''; }
     $('#done').hidden = true; form.hidden = false; $('#wizSteps').hidden = false; $('#wizTitle').hidden = false;
     tb('#tbName', 'Untitled'); tb('#tbType'); tb('#tbLoc'); tb('#tbClient', c?.name); $('#tbFiles').textContent = '0';
@@ -285,7 +303,7 @@
     const ok = [], errs = [];
     for (const f of list) {
       const ext = extOf(f.name);
-      if (!EXT[ext]) errs.push(`${f.name}: use DWG, DXF, PDF, JPG or PNG.`);
+      if (!Object.hasOwn(EXT, ext)) errs.push(`${f.name}: use DWG, DXF, PDF, JPG or PNG.`);
       else if (f.size > MAX_MB * 1048576) errs.push(`${f.name} is over ${MAX_MB} MB.`);
       else if (f.size === 0) errs.push(`${f.name} is empty.`);
       else if (existing.some(x => x.file.name === f.name && x.file.size === f.size)) continue;
@@ -295,6 +313,7 @@
     return { ok, errs };
   }
   function addFiles(list) {
+    if (busy) return;
     const { ok, errs } = checkFiles(list, picked);
     picked.push(...ok); renderFiles(); say(msg, errs[0] || '');
     $('#tbFiles').textContent = picked.length;
@@ -326,6 +345,7 @@
     li.querySelector('small').textContent = x.state === 'fail' ? (x.err || 'Failed') : x.state === 'ok' ? 'Uploaded' : Math.round(x.p * 100) + '%';
   }
 
+  const submitted = new Set();
   async function createAndUpload() {
     busy = true; wiz.classList.add('busy');
     const next = $('#nextBtn'), back = $('#backBtn'); next.disabled = back.disabled = true;
@@ -336,13 +356,15 @@
       contact_phone: form.contact_phone.value.trim(), role: chips.role
     };
     try {
-      localStorage.setItem('brixine-contact', JSON.stringify({ name: data.contact_name, email: data.contact_email, phone: data.contact_phone, role: data.role }));
+      await ready;
+      if (cfg.apiBase && Store.mode !== 'live') throw new Error('Storage is unavailable. Reload before creating a project.');
+      B.contact({ name: data.contact_name, email: data.contact_email, phone: data.contact_phone, role: data.role });
       if (!created) created = await Store.create(data);
-      // Every Lab user also lands in the leads table, once per email per browser.
-      const flag = 'brixine-lead-' + data.contact_email;
-      if (!localStorage.getItem(flag)) {
-        B.submitLead({ name: data.contact_name, email: data.contact_email, phone: data.contact_phone, role: data.role, city: data.location, message: `Lab project: ${data.name}${data.property_type ? ' (' + data.property_type + ')' : ''}` }, 'lab')
-          .then(() => localStorage.setItem(flag, '1')).catch(e => console.warn('Lead not saved', e));
+      // Only contact details go to leads. Deduplicate within this tab.
+      if (!submitted.has(data.contact_email)) {
+        submitted.add(data.contact_email);
+        B.submitLead({ name: data.contact_name, email: data.contact_email, phone: data.contact_phone, role: data.role }, 'lab')
+          .catch(() => submitted.delete(data.contact_email));
       }
       const ul = $('#fileList');
       for (const x of picked.filter(p => p.state !== 'ok')) {
@@ -370,7 +392,7 @@
     setMode(); refresh(created.id);
   }
   $('#anotherBtn').onclick = openWizard;
-  const planUrl = p => `plan.html?project=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.name || '')}`;
+  const planUrl = p => Store.mode === 'live' ? 'plan.html?project=' + encodeURIComponent(p.id) : `plan.html?project=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.name || '')}`;
   $('#openBtn').onclick = () => {
     if (!created) return;
     if (planApi) { location.href = planUrl(created); return; }
@@ -381,13 +403,16 @@
 
   /* =================== Drawer =================== */
   const drawer = $('#drawer'), scrim = $('#scrim'); let openP = null, armDelete = 0;
+  function updateDrawerSteps() {
+    $('#dSteps').innerHTML = STAGES.slice(0, 5).map(([n], i) => `<li class="${stepLabel(openP, i) === 'Done' ? 'ok' : ''}"><span>${String(i + 1).padStart(2, '0')} · ${esc(n)}</span><em>${stepLabel(openP, i)}</em></li>`).join('');
+    $('#openPlan').href = planUrl(openP); $('#openPlan').hidden = !planApi;
+  }
   function openDrawer(id) {
     openP = projects.find(p => p.id === id); if (!openP) return;
     $('#dType').textContent = openP.property_type || 'Project';
     $('#dName').textContent = openP.name;
     $('#dMeta').innerHTML = [openP.location && 'Location · ' + esc(openP.location), 'Created · ' + fmtDate(openP.created_at), openP.contact_email && 'Contact · ' + esc(openP.contact_email)].filter(Boolean).map(s => `<span>${s}</span>`).join('');
-    $('#dSteps').innerHTML = STAGES.slice(0, 5).map(([n], i) => `<li class="${stepLabel(openP, i) === 'Done' ? 'ok' : ''}"><span>${String(i + 1).padStart(2, '0')} · ${esc(n)}</span><em>${stepLabel(openP, i)}</em></li>`).join('');
-    $('#openPlan').href = planUrl(openP); $('#openPlan').hidden = !planApi;
+    updateDrawerSteps();
     renderDrawerFiles(); say($('#dMsg'), ''); resetDelete();
     scrim.hidden = false; requestAnimationFrame(() => drawer.classList.add('open'));
     setTimeout(() => $('#drawerClose').focus(), 100);
@@ -405,6 +430,16 @@
   function renderDrawerFiles() {
     const ul = $('#dFiles'), files = openP.plan_files || [];
     ul.innerHTML = files.length ? files.map(f => `<li data-id="${esc(f.id)}"><span class="ft ${esc(f.file_type)}">${esc(f.file_type.toUpperCase())}</span><span class="nm"><b>${esc(f.file_name)}</b><small>${fmtSize(f.size_bytes)} · ${fmtDate(f.created_at)}</small></span><a class="dl" href="#" aria-label="Download ${esc(f.file_name)}"><svg><path d="M12 4v12m-5-5 5 5 5-5M4 20h16"/></svg></a></li>`).join('') : '<li><span class="nm"><small>No files yet.</small></span></li>';
+    if (planApi && Store.mode === 'live') {
+      ul.querySelectorAll('li[data-id]').forEach(row => {
+        const label = row.querySelector('.nm b'), link = document.createElement('a');
+        link.href = planUrl(openP) + '&file=' + encodeURIComponent(row.dataset.id);
+        link.textContent = label.textContent;
+        link.title = 'Open this file in the plan workspace';
+        link.style.textDecoration = 'underline';
+        label.replaceChildren(link);
+      });
+    }
     ul.querySelectorAll('.dl').forEach(a => a.onclick = async e => {
       e.preventDefault();
       const f = files.find(x => x.id === a.closest('li').dataset.id);
@@ -416,22 +451,51 @@
   $('#drawerClose').onclick = closeDrawer; scrim.onclick = closeDrawer;
   function resetDelete() { armDelete = 0; $('#delBtn').textContent = 'Delete project'; }
   $('#delBtn').onclick = async () => {
+    if (drawerBusy) return;
     if (!armDelete) { armDelete = setTimeout(resetDelete, 4000); $('#delBtn').textContent = 'Click again to delete'; return; }
     clearTimeout(armDelete);
-    try { await Store.remove(openP); closeDrawer(); refresh(); }
+    const project = openP;
+    setDrawerBusy(true);
+    try { await Store.remove(project); if (openP === project) closeDrawer(); await refresh(); }
     catch (err) { say($('#dMsg'), "Couldn't delete: " + err.message); resetDelete(); }
+    finally { setDrawerBusy(false); }
   };
+  let drawerBusy = false;
+  function setDrawerBusy(value) {
+    drawerBusy = value;
+    $('#delBtn').disabled = $('#addInput').disabled = value;
+  }
   $('#addInput').onchange = async e => {
+    if (drawerBusy || !openP) return;
+    if (cfg.apiBase && Store.mode !== 'live') {
+      e.target.value = '';
+      say($('#dMsg'), 'Storage is unavailable. Reload before uploading.');
+      return;
+    }
+    clearTimeout(armDelete); resetDelete();
+    const project = openP;
     const { ok, errs } = checkFiles(e.target.files, []); e.target.value = '';
     if (errs.length) say($('#dMsg'), errs[0]);
     const ul = $('#dFiles');
-    for (const x of ok) {
-      ul.insertAdjacentHTML('beforeend', fileRow(x, false)); x.state = 'up';
-      try { const meta = await Store.upload(openP, x.file, p => { x.p = p; patchRow(ul, x); }); (openP.plan_files ||= []).push(meta); x.state = 'ok'; }
-      catch (err) { x.state = 'fail'; x.err = err.message; }
-      patchRow(ul, x);
-    }
-    if (ok.length) { const id = openP.id; await refresh(); openP = projects.find(p => p.id === id) || openP; renderDrawerFiles(); }
+    if (!ok.length) return;
+    setDrawerBusy(true);
+    try {
+      for (const x of ok) {
+        if (openP === project) ul.insertAdjacentHTML('beforeend', fileRow(x, false));
+        x.state = 'up';
+        try {
+          const meta = await Store.upload(project, x.file, p => { x.p = p; patchRow(ul, x); });
+          (project.plan_files ||= []).push(meta);
+        } catch (err) { errs.push(x.file.name + ': ' + B.explain(err)); }
+        finally { if (x.url) URL.revokeObjectURL(x.url); }
+      }
+      await refresh();
+      if (openP === project) {
+        openP = projects.find(p => p.id === project.id) || project;
+        renderDrawerFiles();
+        say($('#dMsg'), errs.join(' '));
+      }
+    } finally { setDrawerBusy(false); }
   };
 
   addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!wiz.hidden) closeWizard(); else if (drawer.classList.contains('open')) closeDrawer(); });
@@ -478,19 +542,31 @@
 
   /* =================== Boot =================== */
   renderStages($('#stages'));
-  // Turn on the plan workspace only if its server answers (it isn't hosted on every deployment yet).
-  (async () => {
+  const ready = Store.init();
+  // A cold start may finish while the project drawer or wizard is open.
+  async function checkReader() {
     try {
-      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 60000);   // a sleeping API can take ~1 min to wake
-      const res = await fetch((cfg.apiBase || '').replace(/\/$/, '') + '/api/health', { signal: ctl.signal });
-      planApi = res.ok && !!(await res.json()).ok;
-    } catch { planApi = false; }
-    if (!planApi) return;
+      const res = await fetch((cfg.apiBase || '').replace(/\/$/, '') + '/api/health', { signal: AbortSignal.timeout(90000) });
+      if (!res.ok) return;
+      const health = await res.json();
+      await ready;
+      if (!health.ok || (health.store === 'supabase' && Store.mode !== 'live')) return;
+    } catch { return; }
+    planApi = true;
     STAGES[1] = ['AI reads your plan', 'live', 'Live now']; STAGES[2] = ['Confirm the plan', 'live', 'Live now'];
     renderStages($('#stages'));
-    $('#doneText').innerHTML = $('#doneText').dataset.live; $('#openBtn').firstChild.textContent = 'Read my plan ';
-  })();
+    const name = $('#doneName').textContent;
+    $('#doneText').innerHTML = $('#doneText').dataset.live;
+    $('#doneName').textContent = name;
+    $('#openBtn').firstChild.textContent = 'Read my plan ';
+    if (openP && drawer.classList.contains('open')) {
+      updateDrawerSteps();
+      if (!drawerBusy) renderDrawerFiles();
+    }
+  }
+  checkReader();
+  window.addEventListener('online', () => { if (!planApi) checkReader(); });
   $('#grid').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
   if (window.gsap && !reduced) gsap.from($$('.board-head > *, #stages li'), { y: 24, opacity: 0, duration: .9, ease: 'expo.out', stagger: .04, clearProps: 'all' });
-  Store.init().then(() => { setMode(); return refresh(); }).then(() => { if (new URLSearchParams(location.search).has('new')) openWizard(); });
+  ready.then(() => { setMode(); return refresh(); }).then(() => { if (new URLSearchParams(location.search).has('new')) openWizard(); });
 })();

@@ -163,3 +163,36 @@ def test_real_dwg_converts_and_extracts(tmp_path):
     assert out["extraction"]["plan"]["scale"]["source"] == "dxf" and out["questions"] == []
     bad = upload(env, "bad.dwg")
     assert bad["status"] == "failed" and bad["error_code"] == "dwg_failed"
+
+
+def test_project_resumes_selected_file_and_page(env):
+    s, st, prov = env
+    f = upload(env, "sample-2bhk-multipage.pdf")
+    ex = service.extract(st, s, prov, f["id"], page=2)["extraction"]
+    service.select_page(st, f["id"], 1)
+    assert service.project_state(st, PID)["extraction"] is None
+    with pytest.raises(service.StoreError, match="page"):
+        service.extract(st, s, prov, f["id"], page=99)
+    assert st.get("plan_files", f["id"])["selected_page"] == 1
+    service.select_page(st, f["id"], 2)
+    other = "11111111-2222-4333-8444-555555555556"
+    service.project_state(st, other)
+    with pytest.raises(service.NotFound):
+        service.confirm(st, other, ex["plan"], ex["id"])
+    with pytest.raises(service.NotFound):
+        service.project_state(st, other, file_id=f["id"])
+    new = st.insert("plan_files", {"project_id": PID, "status": "uploaded"})
+    state = service.project_state(st, PID)
+    assert state["active_file_id"] == new["id"] and state["extraction"] is None
+    assert not any(x["pages"] for x in state["files"])
+    state = service.project_state(st, PID, file_id=f["id"])
+    assert state["extraction"]["id"] == ex["id"]
+
+
+def test_oversized_scan_is_rejected_before_decoding(monkeypatch):
+    from brixine.ingest import raster
+    class Large:
+        width, height = 6000, 5000
+    monkeypatch.setattr(raster.Image, "open", lambda data: Large())
+    with pytest.raises(IngestError, match="megapixels"):
+        raster.ingest_image(b"test", 1568)

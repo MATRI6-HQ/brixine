@@ -39,7 +39,7 @@
     setBadge(h.provider === 'mock' ? 'demo' : 'live', h.provider === 'mock' ? 'Offline AI · samples only' : 'AI · ' + prettyModel(h.provider, h.model));
     if (h.provider === 'mock') $('#samples').closest('.samples').classList.add('hot');
     let st;
-    try { st = await API.project(S.pid, S.name); }
+    try { st = await API.project(S.pid, S.name, params.get('file')); }
     catch (e) { stage('sUpload', 1); alertBox("Couldn't open this project.", e.message, boot); return; }
     hideAlert();
     S.name = st.project.name; $('#pName').textContent = S.name; document.title = 'Brixine Lab | ' + S.name;
@@ -58,12 +58,13 @@
     S.file = st.files.find(f => f.id === st.active_file_id) || st.files[0] || null;
     S.extraction = st.extraction && st.extraction.status === 'ok' ? st.extraction : null;
     const open = (st.questions || []).filter(q => q.status === 'open');
-    if (st.project.status === 'plan_confirmed' && st.latest_version) return showDone(st.latest_version, false);
+    if (st.project.status === 'plan_confirmed' && st.latest_version &&
+        (!st.latest_version.source_extraction_id || st.latest_version.source_extraction_id === S.extraction?.id)) return showDone(st.latest_version, false);
     if (S.extraction && open.length) { S.questions = open; S.asked = st.questions.length; return showQuestions(); }
     if (S.extraction) return showEditor();
     showUpload();
     if (S.file) showFile(S.file);
-    if (S.file && S.file.status === 'uploaded') prepare(S.file.id);  // uploaded from the Lab wizard: prepare it now
+    if (S.file && ['uploaded', 'ingesting'].includes(S.file.status)) prepare(S.file.id);  // uploaded from the Lab wizard: prepare it now
   }
 
   /* ---------------------------------------------------------------- phase 1: upload + ingest */
@@ -96,6 +97,9 @@
       });
       bar.style.width = '100%';
       S.file = res.file;
+      if (S.health.store === 'supabase') params.delete('name');
+      params.set('file', S.file.id);
+      history.replaceState(null, '', location.pathname + '?' + params);
       showFile(res.file);
     } catch (e) {
       pv.classList.add('failed'); meta.textContent = 'Upload failed';
@@ -106,10 +110,12 @@
                               dwg: 'Converting DWG to DXF and drawing the plan…' }[ext] || 'Preparing the image…');
 
   async function prepare(fid) {
+    if (S.busy) return;
+    S.busy = true;
     const pv = $('#preview'); pv.classList.add('busy'); $('#pvMeta').textContent = 'Preparing the file…';
     try { S.file = (await API.reingest(fid)).file; showFile(S.file); }
     catch (e) { alertBox("Couldn't prepare the file.", e.message, () => prepare(fid)); }
-    finally { pv.classList.remove('busy'); }
+    finally { S.busy = false; pv.classList.remove('busy'); }
   }
 
   function showFile(f) {
@@ -136,8 +142,10 @@
 
   $('#pvPages').addEventListener('click', async e => {
     const b = e.target.closest('.pg'); if (!b || S.busy) return;
+    S.busy = true;
     try { S.file = (await API.page(S.file.id, +b.dataset.page)).file; showFile(S.file); }
     catch (err) { alertBox("Couldn't switch page.", err.message); }
+    finally { S.busy = false; }
   });
 
   /* ---------------------------------------------------------------- phase 2: AI reads, asks only when needed */

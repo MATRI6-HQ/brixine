@@ -11,5 +11,6 @@ graceful_timeout = 30
 keepalive = 5
 limit_request_field_size = 16384
 accesslog = "-"
+access_log_format = '%(t)s %(m)s %(s)s %(B)s %(D)sus'
 errorlog = "-"
 forwarded_allow_ips = "*"

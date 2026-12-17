@@ -27,11 +27,11 @@
 
   /* ---------- Preloader ---------- */
   const loader = $('#loader'), pct = $('#loadPct'), bar = $('.load-bar');
-  const t0 = performance.now(), minTime = reduced ? 200 : 1700;
+  const t0 = performance.now(), minTime = reduced ? 1 : 600;
   let fontsDone = false; (document.fonts?.ready || Promise.resolve()).then(() => fontsDone = true);
   lenis?.stop();
   function tick(now) {
-    const k = Math.min(1, (now - t0) / minTime), shown = fontsDone ? k : Math.min(k, .9);
+    const k = Math.min(1, (now - t0) / minTime), shown = fontsDone || now - t0 > 2200 ? k : Math.min(k, .9);
     const eased = 1 - Math.pow(1 - shown, 3);
     pct.textContent = String(Math.round(eased * 100)).padStart(3, '0');
     bar.style.setProperty('--p', eased);
@@ -166,7 +166,7 @@
       say(r.demo ? 'Saved in demo mode (Supabase not connected yet).' : `Thanks, ${data.name.trim().split(' ')[0]}. We'll be in touch soon.`, 'good');
       form.querySelectorAll('input:not([type=checkbox]),textarea,select').forEach(el => el.value = '');
       form.wants_demo.checked = false;
-      try { localStorage.setItem('brixine-contact', JSON.stringify({ name: data.name, email: data.email, role: data.role, phone: data.phone })); } catch {}
+      Brixine.contact({ name: data.name, email: data.email, role: data.role, phone: data.phone });
     } catch (err) {
       console.error('Lead not saved:', err);
       say("Couldn't send: " + Brixine.explain(err), 'bad');

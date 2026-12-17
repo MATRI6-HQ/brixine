@@ -61,6 +61,8 @@ def apply_answer(plan: dict, question: dict, answer: dict) -> tuple[dict, bool]:
     plan = copy.deepcopy(plan)
     kind, target = question["kind"], question.get("target") or {}
     value = answer.get("value")
+    if any(answer.get(k) is not None and not isinstance(answer[k], str) for k in ("text", "value")):
+        raise AnswerError("Please provide a text answer or choose an option.")
     text = (answer.get("text") or "").strip()
     rerun = False
 

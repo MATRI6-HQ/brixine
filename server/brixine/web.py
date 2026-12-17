@@ -14,7 +14,7 @@ import mimetypes
 import re
 import threading
 import time
-import traceback
+import logging
 from dataclasses import dataclass, field
 from typing import Callable
 from urllib.parse import parse_qs, unquote
@@ -30,7 +30,7 @@ from .questions.apply import AnswerError
 from .store import LocalStore, StoreError, SupabaseStore
 
 GUEST_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
-UUID_RE = r"[0-9a-fA-F-]{36}"
+UUID_RE = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 # Browsers on these origins may call the API. Locked: the live site and local development only.
 ALLOWED_ORIGIN_RE = re.compile(r"^(https://brixine\.matri6\.com|http://localhost(:\d{1,5})?)$")
 CORS_HEADERS = "Authorization, Content-Type, X-File-Name, X-Project-Name, X-Brixine-Guest"
@@ -54,6 +54,7 @@ class Request:
     headers: Callable[[str], str | None]      # case-insensitive header lookup
     content_length: int
     read: Callable[[int], bytes]              # read n bytes of the body
+    store: SupabaseStore | None = None
 
 
 @dataclass
@@ -69,6 +70,7 @@ class Api:
         self.provider = provider or make_provider(settings)
         self._tokens: dict[str, tuple[str, float]] = {}
         self._lock = threading.Lock()
+        self._reads = {}
         self.routes = [
             ("GET", r"/health", Api.health),
             ("GET", r"/api/health", Api.health),
@@ -96,7 +98,11 @@ class Api:
                     ("Access-Control-Max-Age", "600")]
         if req.method == "OPTIONS":
             return Response(204 if cors else 403, b"", cors)
+        if req.method == "POST" and origin and not cors:
+            return self._err(403, "bad_origin", "Please open the Lab to continue.")
         try:
+            if req.content_length < 0:
+                raise ApiError(400, "bad_length", "Invalid request length.")
             for m, pattern, fn in self.routes:
                 match = re.fullmatch(pattern, req.path)
                 if m == req.method and match:
@@ -116,9 +122,14 @@ class Api:
             res = self._err(400, "bad_answer", str(e))
         except StoreError as e:
             res = self._err(e.status, e.code, e.message, e.status >= 500)
-        except Exception:  # last resort: log it, tell the user something useful
-            traceback.print_exc()
+        except httpx.HTTPError:
+            res = self._err(502, "storage_unreachable", "Could not reach project storage. Please retry.", True)
+        except Exception as e:
+            logging.error("Plan request failed (%s)", type(e).__name__)
             res = self._err(500, "server_error", "Something went wrong on our side. Please try again.", True)
+        finally:
+            if req.store:
+                req.store.http.close()
         res.headers.extend(cors)
         return res
 
@@ -142,7 +153,7 @@ class Api:
         raw = self._body(req, 8 * 1024 * 1024)
         try:
             data = json.loads(raw or b"{}")
-        except json.JSONDecodeError as e:
+        except (ValueError, RecursionError) as e:
             raise ApiError(400, "bad_json", "The request wasn't valid JSON.") from e
         if not isinstance(data, dict):
             raise ApiError(400, "bad_json", "The request wasn't a JSON object.")
@@ -179,7 +190,8 @@ class Api:
     def store_for(self, req: Request):
         owner, token = self.resolve_user(req)
         if self.s.store == "supabase":
-            return SupabaseStore(self.s.supabase_url, self.s.supabase_key, token, owner, self.s.plan_bucket)
+            req.store = SupabaseStore(self.s.supabase_url, self.s.supabase_key, token, owner, self.s.plan_bucket)
+            return req.store
         return LocalStore(self.s.data_dir, owner)
 
     # ------------------------------------------------------------------ routes
@@ -189,8 +201,10 @@ class Api:
                                "max_questions": self.s.max_questions, "max_file_mb": self.s.max_file_mb})
 
     def get_project(self, req: Request, pid: str) -> Response:
-        name = (parse_qs(req.query).get("name") or [None])[0]
-        return self.json(200, service.project_state(self.store_for(req), pid, name))
+        params = parse_qs(req.query)
+        name = params.get("name", [None])[0]
+        file_id = params.get("file", [None])[0]
+        return self.json(200, service.project_state(self.store_for(req), pid, name, file_id))
 
     def upload(self, req: Request, pid: str) -> Response:
         st = self.store_for(req)
@@ -205,15 +219,33 @@ class Api:
     def reingest(self, req: Request, fid: str) -> Response:
         return self.json(200, {"file": service.ingest_file(self.store_for(req), self.s, fid)})
 
+    @staticmethod
+    def page_number(value):
+        if type(value) is not int or value < 0:
+            raise ApiError(400, "bad_page", "Please choose a valid page.")
+        return value
+
     def page(self, req: Request, fid: str) -> Response:
         body = self._json_body(req)
-        return self.json(200, {"file": service.select_page(self.store_for(req), fid, int(body.get("page", 0)))})
+        return self.json(200, {"file": service.select_page(self.store_for(req), fid, self.page_number(body.get("page", 0)))})
 
     def extract(self, req: Request, fid: str) -> Response:
         body = self._json_body(req)
         page = body.get("page")
-        return self.json(200, service.extract(self.store_for(req), self.s, self.provider, fid,
-                                              int(page) if page is not None else None))
+        if page is not None:
+            page = self.page_number(page)
+        store = self.store_for(req)
+        if store.kind == "supabase":
+            # Bound repeated model calls from one guest on this worker.
+            now = time.monotonic()
+            with self._lock:
+                if len(self._reads) >= 1024:
+                    self._reads = {k: v for k, v in self._reads.items() if v[-1] > now - 60}
+                recent = [t for t in self._reads.get(store.owner, []) if t > now - 60]
+                if len(recent) >= 6:
+                    raise ApiError(429, "rate_limit", "Please wait a minute before reading another plan.", True)
+                self._reads[store.owner] = recent + [now]
+        return self.json(200, service.extract(store, self.s, self.provider, fid, page))
 
     def answer(self, req: Request, qid: str) -> Response:
         return self.json(200, service.answer(self.store_for(req), self.s, qid, self._json_body(req)))
@@ -222,6 +254,8 @@ class Api:
         body = self._json_body(req)
         if not isinstance(body.get("plan"), dict):
             raise ApiError(400, "no_plan", "No plan was sent.")
+        if body.get("extraction_id") is not None and not re.fullmatch(UUID_RE, str(body["extraction_id"])):
+            raise ApiError(400, "bad_extraction", "Invalid plan source.")
         return self.json(200, service.confirm(self.store_for(req), pid, body["plan"], body.get("extraction_id")))
 
     def local_object(self, req: Request, path: str) -> Response:
@@ -229,6 +263,9 @@ class Api:
             raise ApiError(404, "not_found", "Not found.")
         # <img> tags can't send headers, so local objects are readable by path (guest ids are unguessable).
         p = unquote(path)
-        data = LocalStore(self.s.data_dir, p.split("/", 1)[0]).get_object(p)
+        owner = p.split("/", 1)[0]
+        if not GUEST_RE.fullmatch(owner) or not re.fullmatch(r"[a-zA-Z0-9-]+/[a-fA-F0-9-]{36}/[a-fA-F0-9-]{36}/page-[0-9]+\.png", p):
+            raise ApiError(404, "not_found", "Not found.")
+        data = LocalStore(self.s.data_dir, owner).get_object(p)
         return Response(200, data, [("Content-Type", mimetypes.guess_type(p)[0] or "application/octet-stream"),
                                     ("Cache-Control", "private, max-age=3600")])

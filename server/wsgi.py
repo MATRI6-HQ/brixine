@@ -17,12 +17,12 @@ from brixine.web import Api, Request  # noqa: E402
 
 SETTINGS = load_settings()
 # Render's disk is wiped on every deploy: refuse to start there without Supabase rather than lose plans.
-if os.environ.get("RENDER") and SETTINGS.store != "supabase":
+if os.environ.get("RENDER") and (SETTINGS.store != "supabase" or not SETTINGS.supabase_url or not SETTINGS.supabase_key):
     raise RuntimeError("Set SUPABASE_URL and SUPABASE_ANON_KEY in the Render dashboard (Environment).")
 API = Api(SETTINGS)
 REASONS = {200: "OK", 201: "Created", 204: "No Content", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden",
            404: "Not Found", 405: "Method Not Allowed", 409: "Conflict", 413: "Payload Too Large",
-           422: "Unprocessable Entity", 500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable"}
+           422: "Unprocessable Entity", 429: "Too Many Requests", 500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable"}
 
 
 def _headers(environ):

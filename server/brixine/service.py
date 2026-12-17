@@ -6,6 +6,8 @@ the store (row level security on Supabase, an owner check locally).
 from __future__ import annotations
 
 import hashlib
+import threading
+import uuid
 
 from .config import Settings
 from .extract import ExtractionError, run_extraction
@@ -15,6 +17,8 @@ from .plans.versions import make_snapshot
 from .questions.apply import apply_answer
 from .questions.select import candidates, select_questions
 from .store import Store, StoreError
+
+_ingest_lock = threading.Lock()  # Serialize memory-heavy decoders on each worker.
 
 CONTENT_TYPES = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg", "dxf": "application/dxf",
                  "dwg": "application/acad"}
@@ -50,25 +54,31 @@ def file_view(store: Store, f: dict) -> dict:
                                    "page_count", "selected_page", "warnings", "created_at", "kind")} | {"pages": pages}
 
 
-def project_state(store: Store, pid: str, name: str | None = None) -> dict:
+def project_state(store: Store, pid: str, name: str | None = None, file_id: str | None = None) -> dict:
     p = _project(store, pid, name)
-    files = store.select("plan_files", order="created_at", desc=True, project_id=pid)
-    active = next((f for f in files if f.get("status") == "ingested"), files[0] if files else None)
+    files = store.select("plan_files", order="created_at", desc=True, project_id=pid,
+                         columns="id,file_name,file_type,size_bytes,status,error,error_code,page_count,selected_page,warnings,created_at,kind,pages")
+    active = next((f for f in files if not file_id or f["id"] == file_id), None)
+    if file_id and not active:
+        raise NotFound("Plan file")
     extraction = questions = None
     if active:
-        ex = store.select("plan_extractions", order="created_at", desc=True, file_id=active["id"])
+        ex = store.select("plan_extractions", order="created_at", desc=True, file_id=active["id"], page=active.get("selected_page") or 0, limit=1,
+                          columns="id,file_id,page,status,provider,model,attempts,duration_ms,plan,error,created_at")
         if ex:
             extraction = _extraction_view(ex[0])
             questions = store.select("plan_questions", order="rank", extraction_id=ex[0]["id"])
-    versions = store.select("plan_versions", order="version", desc=True, project_id=pid)
+    versions = store.select("plan_versions", order="version", desc=True, project_id=pid,
+                            columns="id,version,plan_hash,created_at")
+    latest = store.get("plan_versions", versions[0]["id"]) if versions else None
     return {
         "project": {k: p.get(k) for k in ("id", "name", "status", "step", "property_type", "location", "created_at")},
-        "files": [file_view(store, f) for f in files],
+        "files": [file_view(store, f) if f is active else file_view(store, {**f, "pages": []}) for f in files],
         "active_file_id": active["id"] if active else None,
         "extraction": extraction,
         "questions": questions or [],
         "versions": [{k: v[k] for k in ("id", "version", "plan_hash", "created_at")} for v in versions],
-        "latest_version": versions[0] if versions else None,
+        "latest_version": latest,
     }
 
 
@@ -81,14 +91,13 @@ def _extraction_view(ex: dict) -> dict:
 def upload_file(store: Store, s: Settings, pid: str, name: str, data: bytes, project_name: str | None = None) -> dict:
     _project(store, pid, project_name)
     ext = check_upload(name, len(data), s.max_file_bytes)
-    safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in name)[-100:]
+    fid = str(uuid.uuid4())
+    path = f"{store.owner}/{pid}/{fid}.{ext}"
     row = store.insert("plan_files", {
         "project_id": pid, "file_name": name[:255], "file_type": ext, "size_bytes": len(data),
-        "path": "pending", "status": "uploaded", "sha256": hashlib.sha256(data).hexdigest(),
+        "id": fid, "path": path, "status": "uploaded", "sha256": hashlib.sha256(data).hexdigest(),
     })
-    path = f"{store.owner}/{pid}/{row['id']}-{safe}"
     store.put_object(path, data, CONTENT_TYPES.get(ext, "application/octet-stream"))
-    row = store.update("plan_files", row["id"], {"path": path})
     return ingest_file(store, s, row["id"], data=data)
 
 
@@ -98,8 +107,9 @@ def ingest_file(store: Store, s: Settings, fid: str, data: bytes | None = None) 
     try:
         if data is None:
             data = store.get_object(f["path"])
-        res = ingest(data, f["file_name"], max_bytes=s.max_file_bytes, long_edge=s.page_long_edge,
-                     max_pages=s.max_pdf_pages, dwg_kind=s.dwg_kind, dwg_tool=s.dwg_path)
+        with _ingest_lock:
+            res = ingest(data, f["file_name"], max_bytes=s.max_file_bytes, long_edge=s.page_long_edge,
+                         max_pages=s.max_pdf_pages, dwg_kind=s.dwg_kind, dwg_tool=s.dwg_path)
     except IngestError as e:
         f = store.update("plan_files", fid, {"status": "failed", "error": e.message, "error_code": e.code})
         return file_view(store, f)
@@ -129,10 +139,12 @@ def extract(store: Store, s: Settings, provider: VisionProvider, fid: str, page:
     f = _file(store, fid)
     if f.get("status") != "ingested":
         raise StoreError("This file hasn't been prepared yet. Upload it again or retry the preparation step.", 409, "not_ingested")
-    if page is not None and page != f.get("selected_page"):
+    page = page if page is not None else (f.get("selected_page") or 0)
+    pg = next((p for p in f["pages"] if p["index"] == page), None)
+    if pg is None:
+        raise StoreError("That page doesn't exist in this file.", 400, "bad_page")
+    if page != f.get("selected_page"):
         f = store.update("plan_files", fid, {"selected_page": page})
-    page = f.get("selected_page") or 0
-    pg = next(p for p in f["pages"] if p["index"] == page)
     hints = (f.get("hints") or {}).get(str(page), {})
     req = VisionRequest(store.get_object(pg["path"]), pg["width"], pg["height"], hints, f.get("sha256") or "", page=page)
     base = {"project_id": f["project_id"], "file_id": fid, "page": page, "provider": provider.name, "model": provider.model}
@@ -180,7 +192,11 @@ def answer(store: Store, s: Settings, qid: str, ans: dict) -> dict:
 # ----------------------------------------------------------------------------- phase 3
 def confirm(store: Store, pid: str, plan: dict, extraction_id: str | None) -> dict:
     _project(store, pid)
-    existing = store.select("plan_versions", project_id=pid)
+    if extraction_id is not None:
+        ex = store.get("plan_extractions", extraction_id) if isinstance(extraction_id, str) else None
+        if not ex or ex["project_id"] != pid or ex["status"] != "ok":
+            raise NotFound("Extraction")
+    existing = store.select("plan_versions", project_id=pid, order="version", desc=True, limit=1)
     row, created = make_snapshot(existing, plan, project_id=pid, owner=store.owner, extraction_id=extraction_id)
     if created:
         row = store.insert("plan_versions", row)
@@ -189,10 +205,7 @@ def confirm(store: Store, pid: str, plan: dict, extraction_id: str | None) -> di
 
 
 def _set_project(store: Store, pid: str, status: str, step: int, **extra) -> None:
-    try:
-        store.update("projects", pid, {"status": status, "step": step, **extra})
-    except StoreError:
-        pass  # status is informative; never fail the user's action because of it
+    store.update("projects", pid, {"status": status, "step": step, **extra})
 
 
 __all__ = ["project_state", "upload_file", "ingest_file", "select_page", "extract", "answer", "confirm", "ext_of",

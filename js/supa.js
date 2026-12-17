@@ -17,9 +17,10 @@
       city: clean(data.city, 120), message: clean(data.message, 2000),
       wants_demo: !!data.wants_demo, source,
       page: location.pathname.split('/').pop() || 'index.html',
-      referrer: clean(document.referrer, 300)
+      referrer: document.referrer ? clean(new URL(document.referrer).origin, 300) : null
     };
     if (!client) {
+      if (cfg.apiBase) throw new Error('The contact form is unavailable. Please retry later.');
       const all = JSON.parse(localStorage.getItem('brixine-demo-leads') || '[]');
       all.push({ ...row, created_at: new Date().toISOString() });
       localStorage.setItem('brixine-demo-leads', JSON.stringify(all));
@@ -47,5 +48,11 @@
     return m.slice(0, 160) || 'Unknown error.';
   }
 
-  window.Brixine = { client, ready, cfg, submitLead, emailOk, clean, explain };
+  function contact(value) {
+    try {
+      if (value) sessionStorage.setItem('brixine-contact', JSON.stringify(value));
+      return JSON.parse(sessionStorage.getItem('brixine-contact') || 'null');
+    } catch { return null; }
+  }
+  window.Brixine = { contact, client, ready, cfg, submitLead, emailOk, clean, explain };
 })();

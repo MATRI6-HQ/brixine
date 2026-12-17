@@ -44,7 +44,10 @@ def plan_hash(plan: dict) -> str:
 
 def prepare(plan: dict) -> dict:
     """Validate and clean a plan sent by the editor. Areas are recomputed here, never trusted."""
-    plan = recompute_areas(copy.deepcopy(plan))
+    try:
+        plan = recompute_areas(copy.deepcopy(plan))
+    except (TypeError, ValueError, KeyError, AttributeError, IndexError, ArithmeticError) as e:
+        raise SnapshotError("The plan geometry is invalid.") from e
     errs = validate_plan(plan)
     if errs:
         raise SnapshotError("The plan has a problem and can't be confirmed yet.", errs)
