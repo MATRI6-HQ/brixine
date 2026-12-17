@@ -6,13 +6,13 @@ FROM python:3.14-slim AS libredwg
 ARG LIBREDWG_VERSION=0.15
 # sha256 of libredwg-0.15.tar.xz, whose GPG signature checks out against the maintainer's key (Reini Urban, B8C28866AB27A7A2)
 ARG LIBREDWG_SHA256=0be320387464f1ef272cd0fdfe89ef3cebe2f9e01de53371a98e4baf6e7784ac
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential curl ca-certificates xz-utils \
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential pkg-config curl ca-certificates xz-utils \
  && rm -rf /var/lib/apt/lists/*
 RUN curl -fsSL "https://ftp.gnu.org/gnu/libredwg/libredwg-${LIBREDWG_VERSION}.tar.xz" -o /tmp/libredwg.tar.xz \
  && echo "${LIBREDWG_SHA256}  /tmp/libredwg.tar.xz" | sha256sum -c - \
  && tar -xJf /tmp/libredwg.tar.xz -C /tmp \
  && cd "/tmp/libredwg-${LIBREDWG_VERSION}" \
- && ./configure --prefix=/opt/libredwg --disable-bindings --disable-docs MAKEINFO=true \
+ && ./configure --prefix=/opt/libredwg --disable-bindings --disable-docs MAKEINFO=true CFLAGS="-O1 -g0" \
  && make -j2 MAKEINFO=true \
  && make install MAKEINFO=true \
  && LD_LIBRARY_PATH=/opt/libredwg/lib /opt/libredwg/bin/dwg2dxf --version
