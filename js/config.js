@@ -7,6 +7,6 @@ window.BRIXINE_CONFIG = {
   maxFileMB: 25,
   // Where the plan API (server/) runs. On the live site: the Render service. Elsewhere (local dev with
   // `python server/app.py`) the same site. If the API can't be reached, the Lab hides the plan workspace.
-  apiBase: location.hostname === 'brixine.matri6.com' ? 'https://brixine-plan-api.onrender.com' : '',
+  apiBase: '', // Set the production origin only after verifying the Render service in our workspace.
   contactEmail: '' // e.g. 'hello@brixine.in' — shown in the footer when set
 };
