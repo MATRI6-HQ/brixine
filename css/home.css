@@ -143,7 +143,8 @@
 .foot{background:var(--ink);padding:9vh var(--edge) 28px;border-top:1px solid var(--rule)}
 /* Same wordmark as the header logo, large, standing on the line below it */
 .foot-big{display:block;overflow:hidden;color:var(--text)}
-.foot-word{display:flex;font:600 14vw/.78 var(--serif);letter-spacing:-.03em;padding-top:.04em;margin-left:-.045em}
+.foot-word svg{display:block;height:.77em;width:auto;stroke:none;margin:0 .035em 0 .05em}
+.foot-word{display:flex;align-items:end;font:600 14vw/.78 var(--serif);letter-spacing:-.03em;padding-top:.04em;margin-left:-.045em}
 @media(max-width:760px){.foot-word{font-size:25vw}}
 .foot-word span{display:block;transition:color .5s var(--ease)}
 .foot-big:hover .foot-word span{color:var(--clay)}
