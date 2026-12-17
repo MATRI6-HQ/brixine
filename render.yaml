@@ -2,15 +2,24 @@
 # Secrets are entered in the Render dashboard (sync: false); none are stored here.
 services:
   - type: web
-    name: brixine-plan-api
+    name: brixine-api
+    branch: mvp-phase-1-3
     runtime: docker
     dockerfilePath: ./server/Dockerfile
     dockerContext: .
-    region: singapore
-    plan: starter          # "free" works too, but sleeps after 15 min idle (first request then takes ~1 min)
+    region: oregon
+    plan: free
     healthCheckPath: /health
-    autoDeploy: false      # deploy by hand from the dashboard until the flow is proven
+    autoDeployTrigger: commit
     envVars:
+      - key: BRIXINE_STORE
+        value: supabase
+      - key: BRIXINE_VISION_PROVIDER
+        value: groq
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: GUNICORN_THREADS
+        value: "3"
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_ANON_KEY
