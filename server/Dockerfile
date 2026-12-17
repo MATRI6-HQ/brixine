@@ -13,9 +13,9 @@ RUN curl -fsSL "https://ftp.gnu.org/gnu/libredwg/libredwg-${LIBREDWG_VERSION}.ta
  && tar -xJf /tmp/libredwg.tar.xz -C /tmp \
  && cd "/tmp/libredwg-${LIBREDWG_VERSION}" \
  && ./configure --prefix=/opt/libredwg --disable-bindings --disable-docs MAKEINFO=true \
- && make -j"$(nproc)" MAKEINFO=true \
+ && make -j2 MAKEINFO=true \
  && make install MAKEINFO=true \
- && /opt/libredwg/bin/dwg2dxf --version
+ && LD_LIBRARY_PATH=/opt/libredwg/lib /opt/libredwg/bin/dwg2dxf --version
 
 # ---- 2. The API ------------------------------------------------------------------------------
 FROM python:3.14-slim
@@ -31,4 +31,5 @@ COPY fixtures/mock fixtures/mock
 RUN useradd --create-home --uid 10001 brixine && chown -R brixine /app
 USER brixine
 EXPOSE 10000
-CMD ["gunicorn", "-c", "server/gunicorn.conf.py", "--chdir", "server", "wsgi:application"]
+RUN "$LIBREDWG_DWG2DXF" --version && gunicorn --check-config -c /app/server/gunicorn.conf.py --chdir /app/server wsgi:application
+CMD ["gunicorn", "-c", "/app/server/gunicorn.conf.py", "--chdir", "/app/server", "wsgi:application"]
