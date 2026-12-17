@@ -147,6 +147,7 @@ let t=1,playing=false,expanded=false,drag=null,spin=0,tilt=0,zoom=1,scrollPos=0,
 let shot=0,sectionHeight=1,held=false,view=0,dolly=1
 let tiltView=0,orbitView=0,splitView=.75,wallView=0,timeView=19.5,cutPrev=-1,splitPrev=-1,prevTime=-1,prevHour=-1
 const space=$('#space'),narrow=matchMedia('(max-width:760px),(max-aspect-ratio:4/5)')
+if(narrow.matches)sun.shadow.mapSize.set(512,512)
 const phase=$('#state'),screen=$('#scene'),percent=$('#percent'),skip=$('#skip')
 const tintClay=new T.Color(clay),lerp=(x,y,k)=>x+(y-x)*k
 const duration=7.4
@@ -270,16 +271,17 @@ function scrollCheck(){
  dirty=true
 }
 addEventListener('scroll',scrollCheck,{passive:true})
-let baseScale=1,quality=1,slow=0,frames=0
+let lastDraw=0
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
  sectionHeight=chapters[0].getBoundingClientRect().height
  camera.aspect=w/h;camera.updateProjectionMatrix()
- baseScale=Math.min(devicePixelRatio,1.35,Math.sqrt(1150000/(w*h)))
- renderer.setDrawingBufferSize(w,h,baseScale*quality)
+ renderer.setDrawingBufferSize(w,h,Math.min(devicePixelRatio,2))
  scrollCheck()
 }
-new ResizeObserver(resize).observe(canvas);resize()
+new ResizeObserver(resize).observe(canvas)
+window.screen.orientation?.addEventListener('change',()=>requestAnimationFrame(resize))
+resize()
 // The camera and the building use the same normalized time, including when scrubbing.
 function follow(value,target,speed,dt){
  if(reduced||Math.abs(target-value)<.0002)return target
@@ -296,7 +298,7 @@ window.addEventListener('scroll',()=>{dirty=true},{passive:true})
 function compose(intro,wide){
  const phone=narrow.matches
  const side=(1-intro)*(1-wide)
- screen.style.transform=phone?'translate3d(0,'+(side*18)+'vh,0)':'translate3d('+(side*(innerWidth<=1100?21:14.7))+'vw,0,0) scale('+(innerWidth<=1100?1-side*.08:1)+')'
+ screen.style.transform=phone?'translate3d(0,'+(side*18)+'vh,0)':'translate3d('+(side*(innerWidth<=1100?21:14.7))+'vw,0,0)'
  chapters.forEach((el,i)=>{
   const distance=pos-i
   const inView=Math.abs(distance)<.55
@@ -315,11 +317,11 @@ function draw(now){
  const alive=stageVisible&&!reduced&&!document.hidden&&!drag
  if(!stageVisible){last=0;return}
  if(!dirty&&!playing&&!alive){last=0;return}
+ // Save mobile GPU work during idle drift without lowering canvas resolution.
+ if(narrow.matches&&!dirty&&!playing&&alive&&now-lastDraw<40)return
+ lastDraw=now
  const delta=last?Math.min(.06,Math.max(0,(now-last)*.001)):1/60
  last=now;dirty=false;clock+=delta
- // If frames keep running slow, render at a slightly lower resolution so scrolling stays smooth.
- frames++;slow=slow*.95+(delta>.024?1:0)*.05
- if(frames>40&&slow>.55&&quality>.62){quality*=.85;slow=0;frames=0;renderer.setDrawingBufferSize(canvas.clientWidth,canvas.clientHeight,baseScale*quality)}
  px=follow(px,mx,2.2,delta);py=follow(py,my,2.2,delta)
  if(playing){
   t=clamp(t+delta/duration)

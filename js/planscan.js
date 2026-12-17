@@ -336,6 +336,7 @@
     scene.add(floor, house, panes);
     ready = true; theme(); resize();
     new ResizeObserver(resize).observe(host);
+    window.screen.orientation?.addEventListener('change', () => requestAnimationFrame(resize));
     addEventListener('brixine:theme', theme);
     canvas.addEventListener('webglcontextlost', e => e.preventDefault());
     canvas.addEventListener('webglcontextrestored', () => { seen = -1; ask(); });

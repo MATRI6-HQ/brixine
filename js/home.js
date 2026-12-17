@@ -77,6 +77,20 @@
 
   /* ---------- Header turns solid after the hero ---------- */
   const head = $('.site-head');
+  const menu = $('.menu-toggle');
+  function setMenu(open) {
+    head.classList.toggle('menu-open', open);
+    menu.setAttribute('aria-expanded', String(open));
+    menu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  }
+  menu.addEventListener('click', () => setMenu(!head.classList.contains('menu-open')));
+  $('#main-menu').addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('pointerdown', e => { if (!head.contains(e.target)) setMenu(false); });
+  head.addEventListener('focusout', e => { if (!head.contains(e.relatedTarget)) setMenu(false); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && head.classList.contains('menu-open')) { setMenu(false); menu.focus(); }
+  });
+  matchMedia('(max-width: 1024px)').addEventListener('change', () => setMenu(false));
   const onScroll = () => head.classList.toggle('solid', scrollY > innerHeight * .6);
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
@@ -145,12 +159,15 @@
       onUpdate: s => { scanProgress = s.progress; window.PlanScan?.set(scanProgress); } });
     gsap.from('.scan-head > *', { y: 50, opacity: 0, stagger: .12, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: '.scan', start: 'top 70%' } });
 
-    // How it works: vertical scroll drives a horizontal track.
-    const track = $('.how-track'), meter = $('.how-meter');
-    const dist = () => Math.max(0, track.scrollWidth - innerWidth);
-    gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: '.how', start: 'top top', end: 'bottom bottom', scrub: .8, invalidateOnRefresh: true,
-      onUpdate: s => meter.style.setProperty('--m', s.progress.toFixed(4)) } });
-    gsap.from('.step', { y: 60, opacity: 0, stagger: .06, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: '.how', start: 'top 60%' } });
+    // Smaller screens use normal document flow, including after rotation.
+    gsap.matchMedia().add('(min-width: 1025px) and (min-height: 680px)', () => {
+      const track = $('.how-track'), meter = $('.how-meter');
+      gsap.to(track, { x: () => Math.min(0, track.parentElement.clientWidth - track.scrollWidth), ease: 'none',
+        scrollTrigger: { trigger: '.how', start: 'top top', end: 'bottom bottom', scrub: .8, invalidateOnRefresh: true,
+          onUpdate: s => meter.style.setProperty('--m', s.progress.toFixed(4)) } });
+      gsap.from('.step', { y: 60, opacity: 0, stagger: .06, duration: 1.1, ease: 'expo.out',
+        scrollTrigger: { trigger: '.how', start: 'top 60%' } });
+    });
     gsap.from('.how-head > *', { y: 40, opacity: 0, stagger: .1, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.how', start: 'top 70%' } });
 
     // Who: cards rise, headline slides.
@@ -159,13 +176,13 @@
 
     // Vision: roadmap rows draw in.
     $$('.road li').forEach(li => {
-      gsap.from(li, { x: 60, opacity: 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: li, start: 'top 85%' } });
+      gsap.from(li, { y: 32, opacity: 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: li, start: 'top 85%' } });
     });
     gsap.from('.vision-head > *', { y: 50, opacity: 0, stagger: .1, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: '.vision', start: 'top 70%' } });
 
     // Early access: the paper sheet rises like a curtain.
     gsap.fromTo('.access', { clipPath: 'inset(12% 6% 0% 6% round 28px)' }, { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none', scrollTrigger: { trigger: '.access', start: 'top bottom', end: 'top 20%', scrub: .8 } });
-    gsap.from('.sheet', { y: 120, rotate: -2.5, opacity: 0, duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: '.access', start: 'top 55%' } });
+    gsap.from('.sheet', { y: 120, opacity: 0, duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: '.access', start: 'top 55%' } });
     gsap.from('.access-copy > *', { y: 40, opacity: 0, stagger: .08, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: '.access', start: 'top 55%' } });
 
     // Footer wordmark: letters rise from the line one after another.
@@ -179,6 +196,23 @@
   /* ---------- Early-access form ---------- */
   const form = $('#leadForm'), msg = form.querySelector('.form-msg');
   const say = (text, kind = '') => { msg.textContent = text; msg.className = 'form-msg ' + kind; };
+  // The lead form is the homepage's only Supabase consumer.
+  let contactClient;
+  function loadContact() {
+    if (!contactClient) {
+      // The bundled SDK exports a classic script global.
+      contactClient = new Promise((resolve, reject) => {
+        const sdk = document.createElement('script');
+        sdk.src = 'vendor/supabase.min.js';
+        sdk.onload = resolve;
+        sdk.onerror = reject;
+        document.head.append(sdk);
+      }).then(() => import('./supa.js')).then(() => window.Brixine)
+        .catch(error => { contactClient = null; throw error; });
+    }
+    return contactClient;
+  }
+  form.addEventListener('focusin', () => loadContact().catch(() => {}), { once: true });
   form.addEventListener('input', e => { e.target.closest('.field')?.classList.remove('bad'); if (msg.classList.contains('bad')) say(''); });
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -187,12 +221,13 @@
     if (data.website) return say('Thanks!', 'good'); // bot trap
     const bad = [];
     if (!data.name?.trim()) bad.push('name');
-    if (!Brixine.emailOk(data.email?.trim())) bad.push('email');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email?.trim() || '')) bad.push('email');
     bad.forEach(n => form[n].closest('.field').classList.add('bad'));
     if (bad.length) { say(bad.includes('email') ? 'Please add your name and a valid email.' : 'Please add your name.', 'bad'); form[bad[0]].focus(); return; }
     const btn = form.querySelector('button[type=submit]');
     btn.disabled = true; say('Sending…');
     try {
+      const Brixine = await loadContact();
       const r = await Brixine.submitLead(data, 'home');
       form.classList.add('sent');
       say(r.demo ? 'Saved in demo mode (Supabase not connected yet).' : `Thanks, ${data.name.trim().split(' ')[0]}. We'll be in touch soon.`, 'good');
@@ -201,12 +236,12 @@
       Brixine.contact({ name: data.name, email: data.email, role: data.role, phone: data.phone });
     } catch (err) {
       console.error('Lead not saved:', err);
-      say("Couldn't send: " + Brixine.explain(err), 'bad');
+      say("Couldn't send: " + (window.Brixine?.explain(err) || 'Check your connection and reload the page.'), 'bad');
     } finally { btn.disabled = false; }
   });
 
   /* ---------- Footer bits ---------- */
   $('#yr').textContent = new Date().getFullYear();
-  const mail = Brixine.cfg.contactEmail;
+  const mail = window.BRIXINE_CONFIG.contactEmail;
   if (mail) { const a = $('#mailLink'); a.href = 'mailto:' + mail; a.textContent = mail; }
 })();
