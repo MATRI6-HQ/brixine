@@ -119,6 +119,17 @@
     wrap(words);
   }
 
+  // Fetch the second renderer only when the drawing comes into range.
+  let scanProgress = reduced ? .42 : 0;
+  const scan = $('.scan');
+  const loadScan = async () => {
+    await import('./planscan.js');
+    window.PlanScan?.set(scanProgress);
+  };
+  new IntersectionObserver(([entry], observer) => {
+    if (entry.isIntersecting) { observer.disconnect(); loadScan(); }
+  }, { rootMargin: '100% 0px' }).observe(scan);
+
   /* ---------- Scroll scenes ---------- */
   if (hasGsap && !reduced) {
     gsap.registerPlugin(ScrollTrigger);
@@ -131,7 +142,7 @@
 
     // Plan-to-home scan (the drawing and model live in js/planscan.js).
     ScrollTrigger.create({ trigger: '.scan', start: 'top top', end: 'bottom bottom', scrub: true,
-      onUpdate: s => window.PlanScan?.set(s.progress) });
+      onUpdate: s => { scanProgress = s.progress; window.PlanScan?.set(scanProgress); } });
     gsap.from('.scan-head > *', { y: 50, opacity: 0, stagger: .12, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: '.scan', start: 'top 70%' } });
 
     // How it works: vertical scroll drives a horizontal track.

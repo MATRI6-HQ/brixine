@@ -4,12 +4,13 @@
   const host = document.querySelector('.scan-view');
   if (!host || !window.THREE) return;
   const T = THREE, canvas = host.querySelector('canvas');
+  const compact = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = v => Math.max(0, Math.min(1, v));
   const ease = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 
   /* ---------- The plan, in metres. x runs left to right, z runs back to front ---------- */
-  const EXT = .23, INT = .115, CUT = 1.9;            // 9" and 4.5" brick walls, cut at 1.9 m
+  const EXT = .26, INT = .15, CUT = 1.9;
   const PLOT = [-1, -.8, 24.4, 12.7];                // x, z, width, depth
   const ROOMS = [                                    // name, x, z, width, depth, floor
     ['Bedroom 1', 0, 0, 4.5, 4.1, 'wood'], ['Bath', 0, 4.1, 4.5, 2, 'mosaic'], ['Bedroom 2', 0, 6.1, 4.5, 3.9, 'wood'],
@@ -125,27 +126,39 @@
     return c;
   }
 
-  // Finished floors: flat material colours, real joint sizes, soft contact shade along walls.
+  // Finished floors: staggered boards, honed stone and baked contact occlusion.
   function drawFloors(ppm) {
     const [c, g] = sheet(ppm); let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     const tiles = (x, z, w, d, tw, td, base, vary, joint, shift = 0) => {
       g.save(); g.beginPath(); g.rect(x, z, w, d); g.clip(); g.fillStyle = joint; g.fillRect(x, z, w, d);
-      for (let j = 0, v = z; v < z + d; v += td, j++) for (let u = x - (shift ? (j * shift) % tw : 0); u < x + w; u += tw) { const k = (rnd() - .5) * vary; g.fillStyle = `hsl(${base[0]} ${base[1]}% ${base[2] + k}%)`; g.fillRect(u + .008, v + .008, tw - .016, td - .016); }
+      for (let j = 0, v = z; v < z + d; v += td, j++) for (let u = x - (shift ? (j * shift) % tw : 0); u < x + w; u += tw) { const k = (rnd() - .5) * vary; g.fillStyle = `hsl(${base[0]} ${base[1]}% ${base[2] + k}%)`; const gap = shift && td < .2 ? .003 : .006;
+        g.fillRect(u + gap, v + gap, tw - gap * 2, td - gap * 2);
+        if (td === .16) {
+          // Long, irregular fibres run with the grain of each oak plank.
+          for (let n = 0; n < (compact ? 6 : 14); n++) {
+            g.fillStyle = rnd() < .5 ? '#482d1c20' : '#ffebbf26';
+            g.fillRect(u + rnd() * .5, v + rnd() * td, .25 + rnd() * .74, .007);
+          }
+        }
+      }
       g.restore();
     };
-    g.fillStyle = '#b9b795'; g.fillRect(...PLOT);
-    for (let i = 0; i < 9000; i++) { g.fillStyle = rnd() < .5 ? '#a9a983' : '#c6c3a4'; g.fillRect(PLOT[0] + rnd() * (PLOT[2] - .05), PLOT[1] + rnd() * (PLOT[3] - .05), .05, .05); }
+    g.fillStyle = '#73765c'; g.fillRect(...PLOT);
+    for (let i = 0; i < 9000; i++) { g.fillStyle = rnd() < .5 ? '#687159' : '#898b6c'; g.fillRect(PLOT[0] + rnd() * (PLOT[2] - .05), PLOT[1] + rnd() * (PLOT[3] - .05), .05, .05); }
     tiles(-.35, 10, 20.7, .45, .6, .45, [36, 24, 72], 5, '#a3947b'); for (let z = 10.45; z < 11.9; z += .5) tiles(10.4, z, 1.7, .42, 1.7, .42, [34, 30, 74], 6, '#a3947b');
     for (const [, x, z, w, d, f] of ROOMS) {
-      if (f === 'wood') tiles(x, z, w, d, 1.5, .16, [29, 38, 55], 9, '#7d5b3a', .55);
+      if (f === 'wood') tiles(x, z, w, d, 1.5, .16, [29, 32, 53], 9, '#7d5b3a', .55);
       if (f === 'mosaic') tiles(x, z, w, d, .2, .2, [165, 12, 62], 9, '#dfe0d8');
-      if (f === 'stone') tiles(x, z, w, d, .6, .6, [36, 33, 75], 6, '#b29f80', .3);
+      if (f === 'stone') tiles(x, z, w, d, .6, .6, [36, 17, 69], 6, '#b29f80', .3);
       if (f === 'kota') tiles(x, z, w, d, .6, .6, [150, 9, 52], 7, '#75807a');
-      if (f === 'marble') tiles(x, z, w, d, .9, .9, [40, 26, 85], 3, '#cfc5b0');
-      if (f === 'brick') tiles(x, z, w, d, .23, .115, [15, 45, 50], 12, '#8d5c49', .115);
+      if (f === 'marble') tiles(x, z, w, d, .9, .9, [39, 17, 79], 3, '#cfc5b0');
+      if (f === 'brick') tiles(x, z, w, d, .23, .115, [22, 27, 48], 12, '#836856', .115);
     }
     g.save(); g.beginPath(); g.rect(...PLOT); g.clip(); g.shadowColor = 'rgba(50,32,18,.6)'; g.shadowBlur = ppm * .5; g.fillStyle = '#6d5a48';
     for (const p of pieces()) if (p.full) g.fillRect(p.x - p.w / 2, p.z - p.d / 2, p.w, p.d);
+    // A tight pass at skirting level, then broad diffuse shade under furnishings.
+    g.shadowBlur = ppm * .13;
+    for (const p of pieces()) if (!p.glass) g.fillRect(p.x - p.w / 2, p.z - p.d / 2, p.w, p.d);
     g.shadowBlur = ppm * .28; g.shadowColor = 'rgba(50,32,18,.5)';
     for (const [type, x, z, a, b, t = 0] of ITEMS) if (['bed', 'sofa', 'wardrobe', 'counter', 'island', 'console', 'desk', 'shelf', 'tub'].includes(type)) { const q = t % 2; g.fillRect(x - (q ? b : a) / 2 + .04, z - (q ? a : b) / 2 + .04, (q ? b : a) - .08, (q ? a : b) - .08); }
     g.restore();
@@ -181,27 +194,72 @@
   const soft = (w, h, d, r = .05) => { // box with softened edges
     const b = Math.min(r, h * .45, w * .3, d * .3), s = new T.Shape(), a = w / 2 - b, e = d / 2 - b, k = Math.min(r, a, e);
     s.moveTo(-a + k, -e); s.lineTo(a - k, -e); s.quadraticCurveTo(a, -e, a, -e + k); s.lineTo(a, e - k); s.quadraticCurveTo(a, e, a - k, e); s.lineTo(-a + k, e); s.quadraticCurveTo(-a, e, -a, e - k); s.lineTo(-a, -e + k); s.quadraticCurveTo(-a, -e, -a + k, -e);
-    const g = new T.ExtrudeGeometry(s, { depth: h - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 3 });
+    const g = new T.ExtrudeGeometry(s, { depth: h - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: compact ? 1 : 2, curveSegments: compact ? 1 : 3 });
     g.rotateX(-Math.PI / 2); g.translate(0, b, 0); return g;
   };
-  const leafDisc = (r, n, phase) => { const s = new T.Shape(); for (let i = 0; i <= 60; i++) { const a = i / 60 * 6.2832, q = r * (.86 + .14 * Math.abs(Math.sin(a * n / 2 + phase))); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } const g = new T.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false }); g.rotateX(-Math.PI / 2); return g; };
+  function plant(add, radius, height, seed) {
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const bark = '#574635', up = new T.Vector3(0, 1, 0);
+    add(new T.CylinderGeometry(.04, .086, height * .65, 7), 0, height * .325, 0, bark);
+    const palette = ['#344633', '#506242', '#69774b', '#82905b', '#939966'];
+    for (let i = 0; i < (compact ? 8 : 14); i++) {
+      const angle = i * 2.4 + random(), reach = radius * (.32 + random() * .43);
+      const branch = new T.Vector3(Math.cos(angle) * reach, height * (.14 + random() * .21), Math.sin(angle) * reach);
+      const y = height * (.33 + i * .014);
+      const stem = new T.CylinderGeometry(.012, .039, branch.length(), 5);
+      stem.applyQuaternion(new T.Quaternion().setFromUnitVectors(up, branch.clone().normalize()));
+      add(stem, branch.x / 2, y + branch.y / 2, branch.z / 2, bark);
+      for (let j = 0; j < (compact ? 4 : 10); j++) {
+        const size = radius * (.14 + random() * .17);
+        const foliage = new T.IcosahedronGeometry(size);
+        foliage.scale(1.1, .54 + random() * .5, .88);
+        foliage.rotateY(angle + j);
+        const dy = random() * .32;
+        add(foliage, branch.x + (random() - .5) * radius * .5, y + branch.y + dy,
+          branch.z + (random() - .5) * radius * .5, palette[Math.floor(random() * 3 + dy * 6)]);
+      }
+    }
+  }
 
   function build(solid, glass) {
-    const C = { plaster: '#f3ebdd', teak: '#9a6640', pale: '#c99f6f', linen: '#efe7d8', clay: '#a8472a', sage: '#8c9a76', stone: '#d9c8a9', ink: '#39424a', brass: '#b98f4c', leaf: '#7f8f5f', leaf2: '#98a673', gul: '#b9502d', gul2: '#cf7446' };
+    const C = { plaster: '#eae4d9', teak: '#785138', pale: '#ad8661', linen: '#ece3d4',
+      clay: '#986344', sage: '#777c6b', stone: '#cbbba4', ink: '#303739', brass: '#ae8851' };
     for (const p of pieces()) {
       const g = new T.BoxGeometry(p.w, p.h, p.d, Math.max(1, Math.ceil(p.w / .25)), 1, 1);
       (p.glass ? glass : solid).add(g, p.x, p.y + p.h / 2, p.z, p.glass ? '#a9c6c8' : C.plaster, { wall: p.full ? 1 : .5 });
+      if (p.glass) {
+        const alongX = p.w > p.d, span = Math.max(p.w, p.d), count = Math.ceil(span / 1.2);
+        for (let i = 0; i <= count; i++) {
+          const offset = span * (i / count - .5);
+          solid.add(new T.BoxGeometry(.055, p.h, .055), p.x + (alongX ? offset : 0),
+            p.y + p.h / 2, p.z + (alongX ? 0 : offset), C.ink, { wall: .5 });
+        }
+        for (const y of [p.y, p.y + p.h]) {
+          solid.add(new T.BoxGeometry(alongX ? span : .055, .045, alongX ? .055 : span, count * 4),
+            p.x, y, p.z, C.ink, { wall: .5 });
+        }
+      }
       if (p.y === 0 && !p.full) solid.add(new T.BoxGeometry(p.w, .05, p.d + .08, Math.max(1, Math.ceil(p.w / .25)), 1, 1), p.x, p.h + .02, p.z, C.stone, { wall: .5 });
     }
     for (const [x, z] of COLUMNS) { solid.add(new T.BoxGeometry(.36, .14, .36), x, .07, z, C.stone, {}); solid.add(new T.CylinderGeometry(.11, .14, CUT - .14, 20), x, CUT / 2 + .07, z, C.stone, {}); }
-    for (const [x1, z1, x2, z2] of FENCE) { const w = Math.max(.14, x2 - x1), d = Math.max(.14, z2 - z1); solid.add(new T.BoxGeometry(w, .5, d, Math.ceil(w / .25), 1, 1), (x1 + x2) / 2, .25, (z1 + z2) / 2, C.plaster, { wall: .5 }); solid.add(new T.BoxGeometry(w + .06, .06, d + .06, Math.ceil(w / .25), 1, 1), (x1 + x2) / 2, .53, (z1 + z2) / 2, C.clay, { wall: .5 }); }
+    for (const [x1, z1, x2, z2] of FENCE) { const w = Math.max(.14, x2 - x1), d = Math.max(.14, z2 - z1); solid.add(new T.BoxGeometry(w, .5, d, Math.ceil(w / .25), 1, 1), (x1 + x2) / 2, .25, (z1 + z2) / 2, C.plaster, { wall: .5 }); solid.add(new T.BoxGeometry(w + .06, .06, d + .06, Math.ceil(w / .25), 1, 1), (x1 + x2) / 2, .53, (z1 + z2) / 2, C.stone, { wall: .5 }); }
     const item = (x, z, turn, lag = .7) => (g, dx, y, dz, color) => { const a = -turn * Math.PI / 2, s = Math.sin(a), k = Math.cos(a); solid.add(g, x + dx * k + dz * s, y, z - dx * s + dz * k, color, { turn: a, lag, ax: x }); };
     const chair = (x, z, t) => { const p = item(x, z, t); p(soft(.44, .06, .42, .03), 0, .42, 0, C.pale); p(soft(.42, .42, .05, .02), 0, .46, -.19, C.teak); for (const a of [-.18, .18]) for (const b of [-.17, .17]) p(new T.BoxGeometry(.035, .43, .035), a, .215, b, C.teak); };
     for (const [type, x, z, a, b, t = 0] of ITEMS) {
       const p = item(x, z, type === 'armchair' || type === 'chair' ? a : typeof t === 'number' ? t : 0);
       if (type === 'bed') { p(soft(a + .12, .26, b + .06), 0, .04, 0, C.teak); p(soft(a, .24, b - .06, .09), 0, .28, .03, C.linen); p(soft(a + .03, .07, b * .56, .035), 0, .48, b * .2, z < 5 ? C.sage : C.clay); p(soft(a + .3, .95, .09, .03), 0, 0, -b / 2 - .03, C.teak); for (const s of [-1, 1]) { p(soft(.68, .16, .42, .08), s * a * .24, .49, -b / 2 + .34, '#fbf6ec'); p(soft(.42, .42, .38, .02), s * (a / 2 + .32), 0, -b / 2 + .22, C.pale); p(new T.CylinderGeometry(.09, .13, .2, 16), s * (a / 2 + .32), .56, -b / 2 + .22, C.linen); } }
-      else if (type === 'sofa') { const n = Math.round(a / .95), w = (a - .4) / n; p(soft(a, .3, b, .06), 0, .1, 0, C.sage); p(soft(a, .42, .24, .08), 0, .34, -b / 2 + .13, C.sage); for (const s of [-1, 1]) p(soft(.2, .3, b, .07), s * (a / 2 - .1), .32, 0, C.sage); for (let i = 0; i < n; i++) { const u = -a / 2 + .2 + w * (i + .5); p(soft(w - .03, .15, b - .3, .06), u, .38, .12, '#a3af8d'); } p(soft(.4, .36, .14, .07), -a / 2 + .45, .5, -.1, C.clay); }
-      else if (type === 'armchair') { p(soft(.84, .3, .82, .07), 0, .12, 0, C.clay); p(soft(.84, .46, .2, .08), 0, .34, -.32, C.clay); for (const s of [-1, 1]) p(soft(.16, .24, .8, .06), s * .34, .36, 0, C.clay); p(soft(.5, .12, .58, .05), 0, .4, .08, '#c06a4b'); }
+      else if (type === 'sofa') {
+        const n = Math.round(a / .9), w = (a - .32) / n;
+        p(soft(a - .12, .24, b - .12, .025), 0, .06, 0, C.teak);
+        p(soft(a, .62, .16, .04), 0, .17, -b / 2 + .08, '#a99885');
+        for (const side of [-1, 1]) p(soft(.16, .46, b, .04), side * (a / 2 - .08), .14, 0, '#b9a995');
+        for (let i = 0; i < n; i++) {
+          const dx = -a / 2 + .16 + w * (i + .5);
+          p(soft(w - .018, .16, b - .22, .038), dx, .3, .11, '#d9ccba');
+          p(soft(w - .018, .43, .19, .045), dx, .41, -.24, C.linen);
+        }
+      }
+      else if (type === 'armchair') { p(soft(.84, .3, .82, .07), 0, .12, 0, C.clay); p(soft(.84, .46, .2, .08), 0, .34, -.32, C.clay); for (const s of [-1, 1]) p(soft(.16, .24, .8, .06), s * .34, .36, 0, C.clay); p(soft(.5, .12, .58, .05), 0, .4, .08, '#ae8264'); }
       else if (type === 'chair') chair(x, z, a);
       else if (type === 'table') { p(soft(a, .06, b, .03), 0, .7, 0, C.teak); for (const s of [-1, 1]) p(soft(.1, .7, b * .7, .02), s * a * .34, 0, 0, C.teak); for (const r of chairsFor(x, z, a, b)) chair(...r); p(new T.CylinderGeometry(.2, .11, .12, 24), 0, .82, 0, C.clay); }
       else if (type === 'coffee') { p(soft(a, .07, b, .03), 0, .32, 0, C.stone); p(soft(a * .7, .3, b * .6, .02), 0, .02, 0, C.teak); p(soft(.34, .04, .24, .01), .3, .39, .05, C.clay); }
@@ -220,38 +278,38 @@
       else if (type === 'altar') { p(soft(a, .5, b, .02), 0, 0, 0, C.stone); p(soft(a * .7, .3, b * .65, .02), -.04, .5, 0, C.linen); p(new T.ConeGeometry(.2, .5, 4), -.04, 1.05, 0, C.brass); }
       else if (type === 'seat') { p(new T.CylinderGeometry(a / 2, a / 2, .38, 48), 0, .19, 0, C.stone); p(new T.CylinderGeometry(a / 2 - .24, a / 2 - .24, .02, 40), 0, .4, 0, '#7a5a42'); }
       else if (type === 'deck') for (let i = 0; i < 14; i++) p(new T.BoxGeometry(a, .1, b / 14 - .02), 0, .05, -b / 2 + b / 14 * (i + .5), C.pale);
-      else if (type === 'tree') { // layered like a laser-cut model tree
-        const g = t === 'clay' ? [C.gul, C.gul2] : [C.leaf, C.leaf2], q = item(x, z, 0, 1.4), n = Math.max(6, Math.round(b * 2.6));
-        q(new T.CylinderGeometry(.035, .06, b * .94, 10), 0, b * .47, 0, '#6e5138');
-        for (let i = 0; i < n; i++) { const k = i / (n - 1), r = a * Math.sqrt(Math.max(.05, 1 - Math.pow((k - .36) / .7, 2))); q(leafDisc(r, 7 + i % 3, i * 1.7), 0, b * (.42 + .56 * k), 0, g[i % 2]); }
-      }
+      else if (type === 'tree') plant(item(x, z, 0, 1.4), a, b, Math.round(x * 100 + z * 10));
     }
   }
 
   /* ---------- Shared scan uniforms and shader patches ---------- */
   const U = { sweep: { value: -3 }, ink: { value: new T.Color() }, acc: { value: new T.Color() }, plan: { value: null } };
-  const GROW = `attribute vec2 cue; uniform float sweep; varying float vG; varying float vWall; varying float vUp; varying float vH;
+  const GROW = `attribute vec2 cue; uniform float sweep; varying float vG; varying float vWall; varying float vUp; varying float vH; varying vec3 vSurface;
     float rise(float x){ float u=clamp((sweep-x)/2.4,0.,1.); float b=u-1.; return 1.+2.3*b*b*b+1.3*b*b; }
 `;
   const MOVE = `#include <begin_vertex>
-    vG=clamp((sweep-cue.x)/2.4,0.,1.); vWall=cue.y; vUp=normal.y; vH=position.y; transformed.y*=max(.002,rise(cue.x));`;
-  const patch = (mat, body) => { mat.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = GROW + s.vertexShader.replace('#include <begin_vertex>', MOVE); s.fragmentShader = 'uniform vec3 ink; varying float vG; varying float vWall; varying float vUp; varying float vH;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if(vG<.01)discard;').replace('#include <opaque_fragment>', body + '\n#include <opaque_fragment>'); }; mat.customProgramCacheKey = () => 'brx' + body.length; return mat; };
+    vG=clamp((sweep-cue.x)/2.4,0.,1.); vWall=cue.y; vUp=normal.y; vH=position.y; vSurface=position; transformed.y*=max(.002,rise(cue.x));`;
+  const patch = (mat, body) => { mat.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = GROW + s.vertexShader.replace('#include <begin_vertex>', MOVE); s.fragmentShader = 'uniform vec3 ink; varying float vG; varying float vWall; varying float vUp; varying float vH; varying vec3 vSurface;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if(vG<.01)discard;').replace('#include <opaque_fragment>', body + '\n#include <opaque_fragment>'); }; mat.customProgramCacheKey = () => 'brx' + body.length; return mat; };
 
   let renderer, scene, cam, sun, sky, floor, portrait = null, progress = reduced ? .42 : 0, queued = false, ready = false, seen = -1;
   function init() {
     try { renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true }); } catch (e) { return fallback(); }
     const gl = renderer.getContext(); if (!gl) return fallback();
+    renderer.outputColorSpace = T.SRGBColorSpace;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
     scene = new T.Scene(); cam = new T.PerspectiveCamera(20, 1, 5, 260);
     sun = new T.DirectionalLight('#fff0d8', 2.5); sun.castShadow = true; sun.target.position.set(11, 0, 5.5);
     Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 12, bottom: -12, near: 1, far: 70 });
-    const size = innerWidth < 760 ? 1024 : 2048; sun.shadow.mapSize.set(size, size); sun.shadow.normalBias = .03; sun.shadow.bias = -.0004; sun.shadow.radius = 3;
-    sky = new T.HemisphereLight('#f6f6f3', '#e3d2bd', 2); scene.add(sun, sun.target, sky);
+    const size = compact ? 768 : 2048; sun.shadow.mapSize.set(size, size); sun.shadow.normalBias = .03; sun.shadow.bias = -.0004; sun.shadow.radius = 3;
+    sky = new T.HemisphereLight('#e4f0ff', '#d7a282', 1.65); scene.add(sun, sun.target, sky);
 
     const solid = batch(), glass = batch(); build(solid, glass);
-    const house = solid.mesh(patch(new T.MeshLambertMaterial({ vertexColors: true }), `
-      outgoingLight*=mix(.8,1.,smoothstep(0.,.7,vH));
-      if(vWall>.9&&vUp>.5)outgoingLight=ink;`));
+    const house = solid.mesh(patch(new T.MeshStandardMaterial({ vertexColors: true, roughness: .82 }), `
+      float grain=fract(sin(dot(floor(vSurface*58.),vec3(12.98,78.23,26.34)))*43758.5);
+      outgoingLight*=mix(.64,1.,smoothstep(0.,.48,vH))*(.964+.072*grain);
+      if(vWall>.9&&vUp>.5)outgoingLight*=.79;`));
     house.castShadow = house.receiveShadow = true;
     house.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
     house.customDepthMaterial.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = GROW + s.vertexShader.replace('#include <begin_vertex>', MOVE); };
@@ -259,7 +317,7 @@
     panes.renderOrder = 2;
 
     const geo = new T.PlaneGeometry(W, D); geo.rotateX(-Math.PI / 2); geo.translate(X0 + W / 2, 0, Z0 + D / 2);
-    const mat = new T.MeshLambertMaterial({ transparent: true });
+    const mat = new T.MeshStandardMaterial({ transparent: true, roughness: .74 });
     mat.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
       s.vertexShader = 'varying vec2 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP=position.xz;');
@@ -283,7 +341,7 @@
     canvas.addEventListener('webglcontextrestored', () => { seen = -1; ask(); });
   }
   function textures() {
-    const max = renderer.capabilities.maxTextureSize, ppm = Math.min(innerWidth < 760 ? 92 : 132, max / W | 0), an = renderer.capabilities.getMaxAnisotropy();
+    const max = renderer.capabilities.maxTextureSize, ppm = Math.min(compact ? 70 : 116, max / W | 0), an = Math.min(compact ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
     U.plan.value?.dispose();
     const a = U.plan.value = new T.CanvasTexture(drawPlan(ppm, portrait)); a.anisotropy = an;
     if (!floor.material.map) { const b = new T.CanvasTexture(drawFloors(ppm)); b.colorSpace = T.SRGBColorSpace; b.anisotropy = an; floor.material.map = b; floor.material.needsUpdate = true; }
@@ -295,7 +353,7 @@
   }
   function resize() {
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, w < 760 ? 2 : 1.75)); renderer.setSize(w, h, false);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false);
     cam.aspect = w / h; cam.updateProjectionMatrix();
     const p = w / h < 1.05; if (p !== portrait) { portrait = p; textures(); }
     ask();
@@ -317,7 +375,7 @@
     // After the scan finishes, the sun drops towards evening.
     const az = 2.35 - late * .22, el = .98 - late * .3;
     sun.position.set(11 + 34 * Math.cos(el) * Math.cos(az), 34 * Math.sin(el), 5.5 + 34 * Math.cos(el) * Math.sin(az) * .8);
-    sun.color.set('#fff1dc').lerp(new T.Color('#ffe0b8'), late); sun.intensity = 2.5; sky.intensity = 2 - late * .2;
+    sun.color.set('#fff1dc').lerp(new T.Color('#ffe0b8'), late); sun.intensity = 2.45; sky.intensity = 1.55 - late * .24;
     if (seen !== p) { renderer.shadowMap.needsUpdate = true; seen = p; }
     renderer.render(scene, cam);
   }
@@ -336,5 +394,5 @@
   window.PlanScan = { set(p) { progress = clamp(p); labels(); if (ready) ask(); } };
   labels();
   const boot = async () => { try { await Promise.all([document.fonts.load("500 20px 'Hanken Grotesk'"), document.fonts.load("400 20px 'IBM Plex Mono'")]); } catch {} init(); };
-  new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); boot(); } }, { rootMargin: '150% 0px' }).observe(host);
+  boot();
 })();
