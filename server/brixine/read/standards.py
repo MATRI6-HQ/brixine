@@ -8,6 +8,9 @@ bye-laws (and IS 8888 for low-income housing) can set different values and take 
 """
 from __future__ import annotations
 
+import math
+
+from ..plans.geometry import opening_segment
 from .text import name_key
 
 SOURCE = "National Building Code of India 2016 (BIS), Part 3"
@@ -24,6 +27,17 @@ RULES = {
     "bath_wc": (2.8, 1.2, "a combined bathroom and WC"),
 }
 CORRIDOR_MIN_WIDTH = 1.0        # m, residential passage (same status: unverified)
+
+# Door widths (clear opening, m). These are common Indian residential practice, often quoted
+# alongside NBC 2016 (Part 3, and its accessibility annex for the 0.9 m door). We have NOT found
+# them as requirements in the official text for homes, so they are advice only.
+DOOR_SOURCE = "Common Indian residential practice (often quoted with NBC 2016)"
+DOOR_UNVERIFIED = "typical value, not a requirement we could confirm in the official NBC 2016 text"
+DOOR_RULES = {
+    "entrance": (1.0, "the main entrance door"),
+    "room": (0.9, "a room door"),
+    "bath": (0.75, "a bathroom or WC door"),
+}
 
 HABITABLE = {"bedroom", "bed", "masterbedroom", "mbr", "mbed", "br", "guestroom", "childrenroom", "kidsroom",
              "living", "livingroom", "livingarea", "lr", "liv", "drawingroom", "drawing", "hall", "lounge",
@@ -92,3 +106,81 @@ def _warn(code: str, room: dict, text: str, required: float, measured: float) ->
     return {"code": code, "level": "warning", "target": {"type": "room", "id": room["id"]}, "text": text,
             "required": required, "measured": round(measured, 2), "source": SOURCE, "verified": False,
             "note": UNVERIFIED}
+
+
+# ---------------------------------------------------------------- doors
+def _inside(pt, poly) -> bool:
+    x, y, hit = pt[0], pt[1], False
+    for i in range(len(poly)):
+        (x1, y1), (x2, y2) = poly[i][:2], poly[i - 1][:2]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / ((y2 - y1) or 1e-12) + x1:
+            hit = not hit
+    return hit
+
+
+def _door_sides(plan: dict, door: dict, seg, wall: dict | None) -> list[dict | None]:
+    """The room on each side of a door (None = outside / no room)."""
+    (ax, ay), (bx, by) = seg
+    L = math.hypot(bx - ax, by - ay) or 1
+    nx, ny = -(by - ay) / L, (bx - ax) / L
+    cx, cy = (ax + bx) / 2, (ay + by) / 2
+    off = (wall or {}).get("thickness", 0) / 2 + max(L * 0.35, 4)
+    sides = []
+    for s in (1, -1):
+        p = (cx + nx * off * s, cy + ny * off * s)
+        sides.append(next((r for r in plan["rooms"] if len(r["polygon"]) >= 3 and _inside(p, r["polygon"])), None))
+    return sides
+
+
+def door_kind(plan: dict, door: dict) -> str | None:
+    seg = opening_segment(plan, door)
+    if not seg:
+        return None
+    wall = next((w for w in plan["walls"] if w["id"] == door.get("wall_id")), None)
+    sides = _door_sides(plan, door, seg, wall)
+    kinds = [room_kind(r["name"]) if r else None for r in sides]
+    if any(k in ("bath", "wc", "bath_wc") for k in kinds):
+        return "bath"
+    outside = sides.count(None)
+    return "room" if outside == 0 else "entrance" if outside == 1 else None
+
+
+def check_doors(plan: dict) -> list[dict]:
+    """Doors narrower than the usual widths. Needs a scale. The widest outside door counts as the entrance."""
+    if not (plan.get("scale") or {}).get("px_per_unit") or plan.get("units") not in ("m", "mm", "ft"):
+        return []
+    ppu = plan["scale"]["px_per_unit"]
+    doors = []
+    for o in plan["openings"]:
+        if o.get("kind") != "door":
+            continue
+        k = door_kind(plan, o)
+        w = _to_m((o.get("width") or 0) / ppu, plan["units"])
+        if k and w:
+            doors.append((o, k, w))
+    entrances = [d for d in doors if d[1] == "entrance"]
+    main = max(entrances, key=lambda d: d[2])[0]["id"] if entrances else None
+    out = []
+    for o, k, w in doors:
+        rule = k if (k != "entrance" or o["id"] == main) else "room"   # other outside doors: room-door width
+        need, label = DOOR_RULES[rule]
+        if w < need - 0.02:
+            out.append({"code": "door_width", "level": "warning", "target": {"type": "opening", "id": o["id"]},
+                        "text": f"A door is {w:.2f} m wide; {need:.2f} m is usual for {label}.",
+                        "required": need, "measured": round(w, 2), "source": DOOR_SOURCE, "verified": False,
+                        "note": DOOR_UNVERIFIED})
+    return out
+
+
+CHECK_CODES = {"min_area", "min_width", "door_width"}
+
+
+def check_all(plan: dict) -> list[dict]:
+    return check(plan) + check_doors(plan)
+
+
+def refresh_warnings(plan: dict) -> dict:
+    """Replace the plan's size and door warnings with ones computed from its current geometry."""
+    keep = [w for w in plan.get("warnings") or [] if isinstance(w, dict) and w.get("code") not in CHECK_CODES]
+    plan["warnings"] = keep + check_all(plan)
+    return plan

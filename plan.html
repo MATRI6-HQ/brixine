@@ -123,33 +123,53 @@
    <div class="ed-cta">
     <button class="btn btn-clay big-btn" id="confirmBtn" type="button">Confirm plan <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
     <span class="mono ed-note" id="confirmNote"></span>
+    <span class="mono ed-saved" id="draftNote" aria-live="polite"></span>
    </div>
   </div>
 
   <div class="ed-toolbar" role="toolbar" aria-label="Editing tools">
-   <div class="seg" id="tools">
-    <button type="button" data-tool="select" aria-pressed="true" title="Select and drag wall ends (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z"/></svg>Select</button>
-    <button type="button" data-tool="door" aria-pressed="false" title="Click a wall to add a door (D)"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 20V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v14M14 12h.5"/></svg>Add door</button>
-    <button type="button" data-tool="window" aria-pressed="false" title="Click a wall to add a window (W)"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg>Add window</button>
+   <div class="seg tools" id="tools">
+    <button type="button" data-tool="select" aria-pressed="true" title="Select, move and pan (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z"/></svg><span>Select</span></button>
+    <button type="button" data-tool="wall" aria-pressed="false" title="Draw walls: click each corner, double-click or Esc to stop (L)"><svg viewBox="0 0 24 24"><path d="M3 19h18M3 19V5h6v14M15 19V9h6v10"/></svg><span>Wall</span></button>
+    <button type="button" data-tool="room" aria-pressed="false" title="Outline a room: click its corners, then the first corner again (R)"><svg viewBox="0 0 24 24"><path d="M4 4h10v6h6v10H4z"/></svg><span>Room</span></button>
+    <button type="button" data-tool="door" aria-pressed="false" title="Click a wall to add a door (D)"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 20V4h9M6 4a12 12 0 0 1 12 12"/></svg><span>Door</span></button>
+    <button type="button" data-tool="window" aria-pressed="false" title="Click a wall to add a window (W)"><svg viewBox="0 0 24 24"><path d="M3 9h18v6H3zM3 12h18"/></svg><span>Window</span></button>
+    <button type="button" data-tool="measure" aria-pressed="false" title="Set the scale: click both ends of a length you know (M)"><svg viewBox="0 0 24 24"><path d="M3 15 15 3l6 6L9 21zM7 11l2 2M10 8l2 2M13 5l2 2"/></svg><span>Scale</span></button>
    </div>
    <div class="seg">
-    <button type="button" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
-    <button type="button" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H9a5 5 0 0 0 0 10h3"/></svg>Redo</button>
+    <button type="button" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span>Undo</span></button>
+    <button type="button" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H9a5 5 0 0 0 0 10h3"/></svg><span>Redo</span></button>
    </div>
-   <div class="seg view-seg" id="viewSeg">
-    <button type="button" data-view="vec" aria-pressed="true">Brixine's plan</button>
-    <button type="button" data-view="orig" aria-pressed="false">Your upload</button>
+   <div class="seg">
+    <button type="button" id="snapBtn" aria-pressed="true" title="Snap to corners, walls, straight lines and a 5 cm grid (hold Alt to place freely)"><svg viewBox="0 0 24 24"><path d="M6 3v8a6 6 0 0 0 12 0V3M6 7h4M14 7h4"/></svg><span>Snap</span></button>
+    <button type="button" id="dimsBtn" aria-pressed="true" title="Show wall lengths"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 8v8M21 8v8M7 12l-2-2m2 2-2 2M17 12l2-2m-2 2 2 2"/></svg><span>Sizes</span></button>
    </div>
-   <span class="hint mono" id="toolHint">Drag a wall end to move it. Click a room, wall, door or window to select it.</span>
+   <button type="button" class="btn btn-line sm" id="nextFlag" hidden title="Go to the next item the reader was unsure about">Check next <b id="flagN"></b></button>
+   <span class="hint mono" id="toolHint">Drag walls, corners, doors and windows to move them. Drag empty space to pan; scroll or pinch to zoom.</span>
   </div>
 
-  <div class="ed-grid" id="edGrid" data-view="vec">
-   <figure class="ed-pane ed-orig"><figcaption class="mono">Your upload</figcaption><div class="ed-frame"><img id="edImg" alt="Your original plan"></div></figure>
-   <figure class="ed-pane ed-vec"><figcaption class="mono">Brixine's plan <span id="flagCount"></span></figcaption><div class="ed-frame"><svg id="edSvg" role="img" aria-label="Editable floor plan"></svg></div></figure>
+  <div class="ed-grid" id="edGrid">
+   <figure class="ed-pane ed-vec">
+    <figcaption class="mono">Brixine's plan <span id="flagCount"></span></figcaption>
+    <div class="ed-canvas">
+     <svg id="edSvg" role="img" aria-label="Editable floor plan" data-tool="select"></svg>
+     <div class="ed-overlay mono"><label for="origOp">Your upload</label><input type="range" id="origOp" min="0" max="100" value="30" aria-label="Show your original upload under the plan"><span id="origOpV">30%</span></div>
+     <form class="ed-name" id="nameForm" hidden><label class="mono" for="nameIn">Room name</label><input id="nameIn" name="n" maxlength="80" autocomplete="off" enterkeyhint="done"><button class="btn btn-clay sm" type="submit">OK</button></form>
+     <div class="ed-zoom"><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out (-)">&minus;</button><button type="button" id="zoomFit" aria-label="Fit the plan" title="Fit (0)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in (+)">+</button></div>
+    </div>
+   </figure>
    <aside class="ed-side">
     <div class="side-sec" id="selBox" hidden>
      <div class="d-sec mono">Selected</div>
      <div id="selInfo"></div>
+    </div>
+    <div class="side-sec" id="measureBox" hidden>
+     <div class="d-sec mono">Set the scale</div>
+     <form id="measureForm" class="scale-form">
+      <label class="field"><span>The line you marked is</span><input name="len" placeholder="e.g. 3.6 m or 12'" autocomplete="off" inputmode="decimal"></label>
+      <button class="btn btn-clay sm" type="submit">Set scale</button>
+     </form>
+     <p class="wiz-msg mono" id="measureMsg"></p>
     </div>
     <div class="side-sec">
      <div class="d-sec mono">Scale</div>
@@ -177,6 +197,7 @@
     <h1>Plan <em>locked.</em></h1>
     <p class="lede" id="doneText"></p>
     <table class="spec mono" id="doneSpec"></table>
+    <div class="versions" id="versionsBox" hidden><div class="d-sec mono">All versions <span class="muted">· kept until you delete the project</span></div><ol class="mono" id="versionList"></ol></div>
     <div class="done-actions">
      <button class="btn btn-line" id="editAgain" type="button">Make changes (saves a new version)</button>
      <a class="btn btn-ghost" href="lab.html">Back to all projects</a>
@@ -212,6 +233,7 @@
 <script src="js/questions/questions.js"></script>
 <script src="js/plan-editor/geometry.js"></script>
 <script src="js/plan-editor/history.js"></script>
+<script src="js/plan-editor/checks.js"></script>
 <script src="js/plan-editor/editor.js"></script>
 <script src="js/plan.js"></script>
 </body>

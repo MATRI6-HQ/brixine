@@ -42,6 +42,10 @@ ALLOWED_ORIGIN_RE = re.compile(r"^(https://brixine\.matri6\.com|http://localhost
 CORS_HEADERS = "Authorization, Content-Type, X-File-Name, X-Project-Name, X-Brixine-Guest"
 
 
+def _no_constant(name: str):
+    raise ValueError(f"{name} is not allowed")
+
+
 def origin_allowed(origin: str | None) -> bool:
     pattern = LIVE_ORIGIN_RE if os.environ.get("RENDER") else ALLOWED_ORIGIN_RE
     return bool(origin) and bool(pattern.match(origin))
@@ -79,6 +83,7 @@ class Api:
         self._tokens: dict[str, tuple[str, float]] = {}
         self._lock = threading.Lock()
         self._reads = {}
+        self._writes = {}
         self.routes = [
             ("GET", r"/health", Api.health),
             ("GET", r"/api/health", Api.health),
@@ -86,6 +91,8 @@ class Api:
             ("POST", r"/api/leads", Api.lead),
             ("POST", rf"/api/projects/({UUID_RE})/files", Api.upload),
             ("POST", rf"/api/projects/({UUID_RE})/confirm", Api.confirm),
+            ("POST", rf"/api/projects/({UUID_RE})/draft", Api.draft),
+            ("POST", rf"/api/projects/({UUID_RE})/draft/discard", Api.discard_draft),
             ("POST", rf"/api/files/({UUID_RE})/ingest", Api.reingest),
             ("POST", rf"/api/files/({UUID_RE})/page", Api.page),
             ("POST", rf"/api/files/({UUID_RE})/extract", Api.extract),
@@ -161,7 +168,7 @@ class Api:
     def _json_body(self, req: Request) -> dict:
         raw = self._body(req, 8 * 1024 * 1024)
         try:
-            data = json.loads(raw or b"{}")
+            data = json.loads(raw or b"{}", parse_constant=_no_constant)   # no NaN / Infinity
         except (ValueError, RecursionError) as e:
             raise ApiError(400, "bad_json", "The request wasn't valid JSON.") from e
         if not isinstance(data, dict):
@@ -332,7 +339,35 @@ class Api:
             raise ApiError(400, "no_plan", "No plan was sent.")
         if body.get("extraction_id") is not None and not re.fullmatch(UUID_RE, str(body["extraction_id"])):
             raise ApiError(400, "bad_extraction", "Invalid plan source.")
-        return self.json(200, service.confirm(self.store_for(req), pid, body["plan"], body.get("extraction_id")))
+        store = self.store_for(req)
+        self._throttle(store, "confirm", 20)
+        return self.json(200, service.confirm(store, pid, body["plan"], body.get("extraction_id"), self.s.server_secret))
+
+    def _throttle(self, store, what: str, per_minute: int) -> None:
+        """Per-guest cap on how often a write can be repeated (autosave, confirm), on this worker."""
+        now = time.monotonic()
+        key = f"{what}:{store.owner}"
+        with self._lock:
+            if len(self._writes) >= 2048:
+                self._writes = {k: v for k, v in self._writes.items() if v and v[-1] > now - 60}
+            recent = [t for t in self._writes.get(key, []) if t > now - 60]
+            if len(recent) >= per_minute:
+                raise ApiError(429, "rate_limit", "Saving too often. Please wait a few seconds.", True)
+            self._writes[key] = recent + [now]
+
+    def draft(self, req: Request, pid: str) -> Response:
+        body = self._json_body(req)
+        if not isinstance(body.get("plan"), dict):
+            raise ApiError(400, "no_plan", "No plan was sent.")
+        ex = body.get("extraction_id")
+        if ex is not None and not re.fullmatch(UUID_RE, str(ex)):
+            raise ApiError(400, "bad_extraction", "Invalid plan source.")
+        store = self.store_for(req)
+        self._throttle(store, "draft", 40)
+        return self.json(200, service.save_draft(store, pid, body["plan"], ex, body.get("base_version")))
+
+    def discard_draft(self, req: Request, pid: str) -> Response:
+        return self.json(200, service.discard_draft(self.store_for(req), pid))
 
     def local_object(self, req: Request, path: str) -> Response:
         if self.s.store != "local":

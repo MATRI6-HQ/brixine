@@ -97,6 +97,50 @@ await tryq('claim with a wrong secret (must fail)', () => claim('w'.repeat(40), 
 await tryq('guest reads the counters (must fail)', () => as(A, 'authenticated', 'select * from private.usage'));
 await tryq('guest resets the counters (must fail)', () => as(A, 'authenticated', 'delete from private.usage'));
 
+// ---- step 03: drafts and confirmed versions (20261224000001, 20261224000002)
+for (const f of ['migrations/20261224000001_plan_drafts_and_versions.sql', 'migrations/20261224000001_plan_drafts_and_versions.sql'])
+  await db.exec(strip(readFileSync(R + f, 'utf8')));
+console.log('ran plan_drafts_and_versions twice');
+const exA = (await as(A, 'authenticated', `select id from public.plan_extractions where project_id=$1 limit 1`, [pidA])).rows[0].id;
+const H = c => c.repeat(64);
+await tryq('A saves a draft of own project', () => as(A, 'authenticated', `insert into public.plan_drafts (project_id, plan) values ($1, '{"a":1}') returning project_id`, [pidA]));
+await tryq('A updates own draft', () => as(A, 'authenticated', `update public.plan_drafts set plan='{"a":2}' where project_id=$1 returning updated_at is not null as ok`, [pidA]));
+await tryq('B saves a draft into A project (must fail)', () => as(B, 'authenticated', `insert into public.plan_drafts (project_id, plan) values ($1, '{"b":1}')`, [pidA]));
+const seen = await as(B, 'authenticated', `select count(*)::int n from public.plan_drafts`);
+if (seen.rows[0].n !== 0) failures++;
+console.log(seen.rows[0].n === 0 ? 'pass' : 'FAIL', 'B sees none of A drafts:', seen.rows[0].n);
+const chg = await as(B, 'authenticated', `update public.plan_drafts set plan='{"x":1}' returning 1`);
+if (chg.rows.length) failures++;
+console.log(!chg.rows.length ? 'pass' : 'FAIL', 'B changes A draft: 0 rows');
+await tryq('anon reads drafts (must fail)', () => as(A, 'anon', `select * from public.plan_drafts`));
+await tryq('draft over 256 KB (must fail)', () => as(A, 'authenticated', `update public.plan_drafts set plan=jsonb_build_object('x', (select string_agg(md5(g::text), '') from generate_series(1, 20000) g)) where project_id=$1 returning 1`, [pidA]));
+const save = (uid, proj, hash, ex = null, s = secret) => as(uid, 'authenticated', `select public.brixine_save_version($1, $2, '{"k":1}'::jsonb, $3, $4) r`, [s, proj, hash, ex]);
+const r1 = (await save(A, pidA, H('a'), exA)).rows[0].r, r1b = (await save(A, pidA, H('a'))).rows[0].r, r2 = (await save(A, pidA, H('b'))).rows[0].r;
+const okv = r1.version === 1 && r1.created === true && r1b.version === 1 && r1b.created === false && r2.version === 2 && r2.created === true;
+if (!okv) failures++;
+console.log(okv ? 'pass' : 'FAIL', 'versions: new=1, same plan keeps 1, changed=2 ->', r1.version, r1b.created, r2.version);
+await tryq('save version with a wrong secret (must fail)', () => save(A, pidA, H('c'), null, 'w'.repeat(40)));
+await tryq('B saves a version into A project (must fail)', () => save(B, pidA, H('d')));
+await tryq('A saves with B-project extraction mix (must fail)', () => save(A, pidA2, H('e'), exA));
+await tryq('save version with a bad hash (must fail)', () => save(A, pidA, 'nothex'));
+await tryq('A changes a confirmed version (must fail)', async () => { const r = await as(A, 'authenticated', `update public.plan_versions set plan='{}' where project_id=$1 returning 1`, [pidA]); if (!r.rows.length) throw new Error('0 rows'); return r; });
+await db.query(`insert into private.settings values ('max_versions_per_user','3')`);
+await tryq('A version #3 within the cap', () => save(A, pidA, H('f')));
+await tryq('A version #4 over the cap (must fail)', () => save(A, pidA, H('9')));
+await tryq('direct version insert before lock (old API)', () => as(A, 'authenticated', `insert into public.plan_versions (project_id, version, plan, plan_hash) values ($1, 50, '{}', $2) returning version`, [pidA2, H('1')]));
+await db.exec(strip(readFileSync(R + 'migrations/20261224000002_lock_versions.sql', 'utf8'))); console.log('ran lock_versions');
+await tryq('direct version insert after lock (must fail)', () => as(A, 'authenticated', `insert into public.plan_versions (project_id, version, plan, plan_hash) values ($1, 51, '{}', $2)`, [pidA2, H('2')]));
+await db.query(`delete from private.settings where key='max_versions_per_user'`);
+await tryq('save via function after lock', () => save(A, pidA2, H('3')));
+await tryq('A still reads own versions', async () => { const r = await as(A, 'authenticated', `select count(*)::int n from public.plan_versions`); if (r.rows[0].n < 4) throw new Error('n=' + r.rows[0].n); return r; });
+const bv = await as(B, 'authenticated', `select count(*)::int n from public.plan_versions`);
+if (bv.rows[0].n !== 0) failures++;
+console.log(bv.rows[0].n === 0 ? 'pass' : 'FAIL', 'B sees none of A versions:', bv.rows[0].n);
+await as(A, 'authenticated', `delete from public.projects where id=$1`, [pidA]);
+const gone = (await db.query(`select (select count(*) from public.plan_versions where project_id=$1)::int v, (select count(*) from public.plan_drafts where project_id=$1)::int d`, [pidA])).rows[0];
+if (gone.v || gone.d) failures++;
+console.log(!gone.v && !gone.d ? 'pass' : 'FAIL', 'deleting the project removes its versions and draft', JSON.stringify(gone));
+
 const lead = (await db.query(`select privacy_version from public.leads where email='t@example.com'`)).rows[0];
 assert.equal(lead.privacy_version, '2026-12-23');
 console.log(failures ? failures + ' check(s) FAILED' : 'all database checks passed');

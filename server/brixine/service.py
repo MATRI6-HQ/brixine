@@ -12,7 +12,7 @@ from .config import Settings
 from .extract import ExtractionError, run_extraction
 from .extract.providers.base import VisionProvider, VisionRequest
 from .ingest import IngestError, check_upload, ext_of, sandbox
-from .plans.versions import make_snapshot
+from .plans.versions import SnapshotError, make_snapshot, plan_hash, prepare, prepare_draft
 from .questions.apply import apply_answer
 from .questions.select import candidates, select_questions
 from .read import read_page
@@ -70,6 +70,8 @@ def project_state(store: Store, pid: str, name: str | None = None, file_id: str 
     versions = store.select("plan_versions", order="version", desc=True, project_id=pid,
                             columns="id,version,plan_hash,created_at")
     latest = store.get("plan_versions", versions[0]["id"]) if versions else None
+    d = store.get_draft(pid)
+    draft = {k: d.get(k) for k in ("plan", "base_extraction_id", "base_version", "updated_at")} if d else None
     return {
         "project": {k: p.get(k) for k in ("id", "name", "status", "step", "property_type", "location", "created_at")},
         "files": [file_view(store, f) if f is active else file_view(store, {**f, "pages": []}) for f in files],
@@ -78,6 +80,7 @@ def project_state(store: Store, pid: str, name: str | None = None, file_id: str 
         "questions": questions or [],
         "versions": [{k: v[k] for k in ("id", "version", "plan_hash", "created_at")} for v in versions],
         "latest_version": latest,
+        "draft": draft,
     }
 
 
@@ -242,17 +245,49 @@ def answer(store: Store, s: Settings, qid: str, ans: dict) -> dict:
 
 
 # ----------------------------------------------------------------------------- phase 3
-def confirm(store: Store, pid: str, plan: dict, extraction_id: str | None) -> dict:
-    _project(store, pid)
+def _own_extraction(store: Store, pid: str, extraction_id: str | None) -> None:
     if extraction_id is not None:
         ex = store.get("plan_extractions", extraction_id) if isinstance(extraction_id, str) else None
         if not ex or ex["project_id"] != pid or ex["status"] != "ok":
             raise NotFound("Extraction")
-    existing = store.select("plan_versions", project_id=pid, order="version", desc=True, limit=1)
-    row, created = make_snapshot(existing, plan, project_id=pid, owner=store.owner, extraction_id=extraction_id)
-    if created:
-        row = store.insert("plan_versions", row)
+
+
+def save_draft(store: Store, pid: str, plan: dict, extraction_id: str | None, base_version: int | None) -> dict:
+    """Autosave: the working copy of the plan, one per project. Validated like a version."""
+    _project(store, pid)
+    _own_extraction(store, pid, extraction_id)
+    if base_version is not None and (type(base_version) is not int or base_version < 1):
+        raise SnapshotError("Invalid base version.")
+    row = store.put_draft(pid, {"plan": prepare_draft(plan), "base_extraction_id": extraction_id, "base_version": base_version})
+    return {"draft": {"updated_at": row.get("updated_at"), "base_extraction_id": extraction_id, "base_version": base_version}}
+
+
+def discard_draft(store: Store, pid: str) -> dict:
+    _project(store, pid)
+    store.delete_draft(pid)
+    return {"ok": True}
+
+
+def confirm(store: Store, pid: str, plan: dict, extraction_id: str | None, secret: str = "") -> dict:
+    """Save a new, never-overwritten version. The plan is validated and its areas and checks recomputed here."""
+    _project(store, pid)
+    _own_extraction(store, pid, extraction_id)
+    clean = prepare(plan)
+    try:
+        row, created = store.save_version(secret, pid, clean, plan_hash(clean), extraction_id)
+    except StoreError as e:
+        if e.code != "rpc_missing":
+            raise
+        # database function not installed yet (before migration 20261224000001): the old insert path
+        existing = store.select("plan_versions", project_id=pid, order="version", desc=True, limit=1)
+        row, created = make_snapshot(existing, clean, project_id=pid, owner=store.owner, extraction_id=extraction_id)
+        if created:
+            row = store.insert("plan_versions", row)
     _set_project(store, pid, "plan_confirmed", 4, current_plan_version=row["version"])
+    try:
+        store.delete_draft(pid)
+    except StoreError:
+        pass                      # the version is saved; a leftover draft is harmless
     return {"version": row, "created": created}
 
 
@@ -260,5 +295,6 @@ def _set_project(store: Store, pid: str, status: str, step: int, **extra) -> Non
     store.update("projects", pid, {"status": status, "step": step, **extra})
 
 
-__all__ = ["project_state", "upload_file", "ingest_file", "select_page", "extract", "answer", "confirm", "ext_of",
+__all__ = ["project_state", "upload_file", "ingest_file", "select_page", "extract", "answer", "confirm", "save_draft",
+           "discard_draft", "ext_of",
            "ExtractionError", "IngestError", "StoreError"]

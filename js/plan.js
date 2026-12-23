@@ -60,9 +60,18 @@
   function route(st) {
     S.file = st.files.find(f => f.id === st.active_file_id) || st.files[0] || null;
     S.extraction = st.extraction && st.extraction.status === 'ok' ? st.extraction : null;
+    S.serverDraft = st.draft || null; S.versions = st.versions || [];
     const open = (st.questions || []).filter(q => q.status === 'open');
-    if (st.project.status === 'plan_confirmed' && st.latest_version &&
-        (!st.latest_version.source_extraction_id || st.latest_version.source_extraction_id === S.extraction?.id)) return showDone(st.latest_version, false);
+    const lv = st.latest_version;
+    if (st.project.status === 'plan_confirmed' && lv &&
+        (!lv.source_extraction_id || lv.source_extraction_id === S.extraction?.id)) {
+      S.version = lv;
+      if (S.serverDraft && S.serverDraft.base_version === lv.version) {      // was editing a new version: carry on
+        if (!S.extraction) S.extraction = { id: null, page: lv.plan.image.page, plan: lv.plan };
+        return showEditor(lv.plan, { extractionId: S.extraction.id, version: lv.version });
+      }
+      return showDone(lv, false);
+    }
     if (S.extraction && open.length) { S.questions = open; S.asked = st.questions.length; return showQuestions(); }
     if (S.extraction) return showEditor();
     showUpload();
@@ -172,7 +181,7 @@
     try {
       const res = await API.extract(S.file.id, S.file.selected_page);
       S.extraction = res.extraction; S.questions = res.questions; S.asked = res.questions.length;
-      clearDraft();
+      clearDraft(); API.discardDraft(S.pid).catch(() => {});
       if (S.questions.length) showQuestions(); else showClear();
     } catch (e) {
       showUpload(); if (S.file) showFile(S.file);
@@ -232,50 +241,125 @@
   }
 
   /* ---------------------------------------------------------------- phase 3: confirm the 2D plan */
-  const draftKey = () => 'brixine-draft-' + (S.extraction && S.extraction.id);
-  const clearDraft = () => { try { localStorage.removeItem(draftKey()); } catch {} };
+  // The working copy is autosaved to the server (one draft per project, only you can see it) and to
+  // this device as a fallback. Confirm saves a new numbered version that is never overwritten.
+  const C = window.PlanChecks;
+  const localKey = () => 'brixine-draft-' + S.pid;
+  const clearDraft = () => { try { localStorage.removeItem(localKey()); } catch {} S.serverDraft = null; };
+  const sameBase = (a, b) => (a.version || null) === (b.version || null) && (a.version ? true : (a.extractionId || null) === (b.extractionId || null));
+  const fmtTime = t => new Date(t).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  function draftNote(text, cls) { const n = $('#draftNote'); n.textContent = text; n.className = 'mono ed-saved ' + (cls || ''); }
 
-  function showEditor(planOverride) {
+  function showEditor(planOverride, base) {
     stage('sEditor', 3);
-    const page = S.file?.pages?.find(p => p.index === S.extraction.page) || S.file?.pages?.[0];
-    if (page) $('#edImg').src = page.url;
+    S.base = base || { extractionId: S.extraction && S.extraction.id, version: null };
+    const page = S.file?.pages?.find(p => p.index === (S.extraction?.page ?? 0)) || S.file?.pages?.[0];
     if (!S.editor) {
-      S.editor = new PlanEditor($('#edSvg'), { onChange: onPlanChange, onSelect: renderSelection, onEditRoom: id => {
-        const inp = $(`#roomList input[data-id="${id}"]`); if (inp) { inp.focus(); inp.select(); }
-      } });
+      S.editor = new PlanEditor($('#edSvg'), {
+        change: onPlanChange, select: renderSelection, measure: onMeasure, tool: setToolButtons,
+        editRoom: id => nameRoom(id),
+      });
     }
-    let plan = planOverride || S.extraction.plan, restored = false;
-    if (!planOverride) {
-      try { const d = JSON.parse(localStorage.getItem(draftKey()) || 'null'); if (d) { plan = d; restored = true; } } catch {}
-    }
+    let plan = planOverride || S.extraction.plan, restored = null;
+    // newest matching draft wins: the server's (any device) or this device's
+    const cands = [];
+    const sd = S.serverDraft;
+    if (sd && sd.plan && sameBase({ extractionId: sd.base_extraction_id, version: sd.base_version }, S.base)) cands.push({ plan: sd.plan, at: Date.parse(sd.updated_at) || 0, where: 'server' });
+    try {
+      const ld = JSON.parse(localStorage.getItem(localKey()) || 'null');
+      if (ld && ld.plan && sameBase(ld.base || {}, S.base)) cands.push({ plan: ld.plan, at: ld.at || 0, where: 'device' });
+    } catch {}
+    if (cands.length) { const best = cands.sort((a, b) => b.at - a.at)[0]; plan = best.plan; restored = best; }
     S.editor.locked = false;
     S.editor.load(plan);
-    S.editor.setTool('select'); setToolButtons('select');
-    $('#confirmNote').textContent = restored ? 'Restored your unsaved edits.' : '';
+    S.editor.setOverlay(page ? page.url : null);
+    S.editor.setOverlayOpacity($('#origOp').value / 100);
+    S.editor.setTool('select');
+    $('#confirmNote').textContent = '';
+    draftNote(restored ? `Restored your draft from ${fmtTime(restored.at)}${restored.where === 'device' ? ' (this device)' : ''}.` : 'Changes are saved as a draft as you go.');
+    $('#measureBox').hidden = true;
     renderSelection(null);
   }
 
+  // ---- naming a room: a small box on the plan itself, so the page doesn't jump (phones especially)
+  function nameRoom(id) {
+    const r = S.editor.plan.rooms.find(r => r.id === id); if (!r) return;
+    const f = $('#nameForm'); f.dataset.id = id; f.hidden = false; f.n.value = r.name || '';
+    // after the pointer event ends, or the browser moves focus back to the page
+    setTimeout(() => { f.n.focus({ preventScroll: true }); f.n.select(); }, 60);
+  }
+  function closeName(save) {
+    const f = $('#nameForm'); if (f.hidden) return;
+    if (save && f.n.value.trim()) S.editor.renameRoom(f.dataset.id, f.n.value.trim());
+    f.hidden = true;
+  }
+  $('#nameForm').onsubmit = e => { e.preventDefault(); closeName(true); };
+  $('#nameForm').n.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeName(false); } });
+  $('#nameForm').n.addEventListener('blur', () => setTimeout(() => closeName(true), 120));
+
+  // ---- autosave
+  let saveTimer = null, saving = null, dirty = false;
+  function scheduleSave(plan) {
+    try { localStorage.setItem(localKey(), JSON.stringify({ plan, base: S.base, at: Date.now() })); } catch {}
+    dirty = true; draftNote('Unsaved changes…');
+    clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 1500);
+  }
+  async function saveNow() {
+    if (!dirty || !S.editor || $('#sEditor').hidden) return;
+    if (saving) { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 800); return; }
+    dirty = false; draftNote('Saving draft…');
+    const plan = S.editor.plan;
+    saving = API.saveDraft(S.pid, plan, S.base.extractionId, S.base.version)
+      .then(r => { S.serverDraft = { plan, base_extraction_id: S.base.extractionId || null, base_version: S.base.version || null, updated_at: r.draft.updated_at }; if (!dirty) draftNote(`Draft saved · ${fmtTime(Date.now())}`, 'good'); })
+      .catch(e => {
+        if (e.code === 'rate_limit' || e.retryable || e.code === 'offline') { dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 6000); }
+        draftNote(e.code === 'invalid_plan' ? 'Draft not saved: ' + (e.details?.[0] || e.message) : 'Saved on this device only. We will retry.', 'warn');
+      })
+      .finally(() => { saving = null; });
+  }
+  addEventListener('beforeunload', e => { if (dirty) { saveNow(); e.preventDefault(); } });
+
   function onPlanChange(plan, info) {
     $('#undoBtn').disabled = !info.canUndo; $('#redoBtn').disabled = !info.canRedo;
-    const flagged = ['walls', 'rooms', 'openings'].reduce((n, k) => n + plan[k].filter(x => x.flag).length, 0);
+    const flagged = S.editor.flagged().length;
     $('#flagCount').textContent = flagged ? `· ${flagged} to check` : '';
+    $('#nextFlag').hidden = !flagged; $('#flagN').textContent = flagged;
     const gaps = count(plan, 'opening');
     $('#edSummary').textContent = `${plan.rooms.length} rooms · ${plan.walls.length} walls · ${count(plan, 'door')} doors · ${count(plan, 'window')} windows` +
-      (gaps ? ` · ${gaps} gaps to identify` : '') + (flagged ? ` · dashed amber items were unclear, please check them` : '');
-    renderChecks(plan);
+      (gaps ? ` · ${gaps} gaps to identify` : '') + (flagged ? ' · dashed amber items were unclear, please check them' : '');
     renderScale(plan);
-    if (!info.live) { renderRooms(plan); try { localStorage.setItem(draftKey(), JSON.stringify(plan)); } catch {} }
+    if (!info.live) { renderRooms(plan); renderChecks(plan); scheduleSave(plan); }
     else updateAreas(plan);
+    if (S.editor.sel) renderSelection(S.editor.sel, true);
   }
 
-  // reader notes and building-code checks: advice only, never blocking
+  // reader notes, plus room-size and door-width checks recomputed from the current plan (advice only)
   function renderChecks(plan) {
     const box = $('#edChecks'); if (!box) return;
-    const items = [...(plan.notes || []).map(t => ({ text: t })), ...(plan.warnings || [])];
+    const items = [...(plan.notes || []).map(t => ({ text: t })), ...C.refresh(plan)];
     box.hidden = !items.length;
-    box.innerHTML = items.length ? '<h3>Checks</h3><ul>' + items.map(w => `<li>${esc(w.text)}` +
-      (w.verified === false ? ` <span class="muted">(${esc(w.source || '')}: ${esc(w.note || 'not verified')})</span>` : '') + '</li>').join('') + '</ul>' : '';
+    if (!items.length) { box.innerHTML = ''; return; }
+    // each source is written once, under the list; every line says whether its rule is verified
+    const srcs = [];
+    const ref = w => { if (!w.source) return 0; const k = w.source + '|' + (w.note || ''); let i = srcs.findIndex(x => x.k === k); if (i < 0) { srcs.push({ k, w }); i = srcs.length - 1; } return i + 1; };
+    const SHOW = 4, open = S.checksOpen || items.length <= SHOW + 1;
+    const li = (w, i) => { const n = ref(w);
+      return `<li${w.target ? ` data-k="${esc(w.target.type)}" data-id="${esc(w.target.id)}" tabindex="0" class="go"` : ''}${!open && i >= SHOW ? ' hidden' : ''}>` +
+        `<span>${esc(w.text)}</span>` + (n ? `<sup class="mono">${n}</sup>` : '') +
+        (w.verified === false ? ' <span class="tag">unverified</span>' : '') + '</li>'; };
+    const list = items.map(li).join('');
+    box.innerHTML = `<h3>Checks <span class="muted">· ${items.length} · advice only, nothing is blocked</span></h3><ul>${list}</ul>` +
+      (items.length > SHOW + 1 ? `<button type="button" class="linkish mono" id="checksMore">${open ? 'Show fewer' : `Show all ${items.length}`}</button>` : '') +
+      (srcs.length ? '<p class="srcs">' + srcs.map((x, i) => `<sup class="mono">${i + 1}</sup> ${esc(x.w.source)}${x.w.verified === false ? ` — ${esc(x.w.note || 'not verified')}` : ''}.`).join('<br>') + '</p>' : '');
   }
+  $('#edChecks').addEventListener('click', e => {
+    if (e.target.id === 'checksMore') { S.checksOpen = !S.checksOpen; renderChecks(S.editor.plan); return; }
+  });
+  $('#edChecks').addEventListener('click', e => {
+    const li = e.target.closest('li.go'); if (!li || !S.editor) return;
+    const s = { kind: li.dataset.k, id: li.dataset.id }; S.editor.select(s); S.editor.zoomTo(s);
+    $('#edSvg').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
 
   function areaText(r, plan) {
     const a = r.area_override ?? r.area;
@@ -284,9 +368,11 @@
   function renderRooms(plan) {
     const total = plan.rooms.reduce((s, r) => s + (r.area_override ?? r.area ?? 0), 0);
     $('#totalArea').textContent = total ? `· ${total.toFixed(1)} ${plan.area_unit || ''}` : '';
+    const focused = document.activeElement && document.activeElement.closest('#roomList') ? document.activeElement.dataset.id : null;
     $('#roomList').innerHTML = plan.rooms.map(r => `<li class="${r.flag ? 'flag' : ''}" data-id="${esc(r.id)}">
       <input data-id="${esc(r.id)}" value="${esc(r.name)}" maxlength="80" aria-label="Room name" placeholder="Name this room">
-      <span class="mono">${areaText(r, plan)}</span></li>`).join('') || '<li class="empty-li mono">No rooms found</li>';
+      <span class="mono">${areaText(r, plan)}</span></li>`).join('') || '<li class="empty-li mono">No rooms yet. Use the Room tool to outline one.</li>';
+    if (focused) { const i = $(`#roomList input[data-id="${focused}"]`); i && i.focus(); }
   }
   function updateAreas(plan) {
     for (const r of plan.rooms) { const li = $(`#roomList li[data-id="${r.id}"] span`); if (li) li.textContent = areaText(r, plan); }
@@ -295,12 +381,13 @@
   $('#roomList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
   $('#roomList').addEventListener('pointerover', e => { const li = e.target.closest('li[data-id]'); S.editor.highlightRoom(li ? li.dataset.id : null); });
   $('#roomList').addEventListener('pointerleave', () => S.editor.highlightRoom(null));
+  $('#roomList').addEventListener('focusin', e => { const li = e.target.closest('li[data-id]'); if (li) S.editor.select({ kind: 'room', id: li.dataset.id }); });
 
   function renderScale(plan) {
     const s = plan.scale;
     $('#scaleNow').innerHTML = s.px_per_unit && plan.units
-      ? `Scale <b>${esc(scaleSource(s.source))}</b>${s.confidence < 0.7 ? ' · low confidence' : ''}`
-      : '<b class="warn-t">No scale yet.</b> Select a wall and type its real length.';
+      ? `Scale <b>${esc(scaleSource(s.source))}</b>${s.confidence < 0.7 ? ' · <span class="warn-t">low confidence, please check</span>' : ''}`
+      : '<b class="warn-t">No scale yet.</b> Use the Scale tool to mark a length you know, or select a wall and type its length.';
     $('#unitsSel').value = plan.units || '';
   }
   $('#scaleForm').onsubmit = e => {
@@ -312,29 +399,48 @@
   };
   $('#unitsSel').onchange = e => S.editor.setUnits(e.target.value);
 
-  function renderSelection(sel) {
+  function onMeasure(px, len) {
+    $('#measureBox').hidden = false; $('#measureMsg').textContent = len ? `It measures ${len} at the current scale.` : '';
+    $('#measureMsg').classList.remove('good');
+    const i = $('#measureForm').len; i.value = ''; i.focus({ preventScroll: true });
+    $('#measureBox').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  $('#measureForm').onsubmit = e => {
+    e.preventDefault();
+    const err = S.editor.setScaleFromMeasure(e.target.len.value), msg = $('#measureMsg');
+    msg.textContent = err || 'Scale set. All sizes were recalculated.'; msg.classList.toggle('good', !err);
+    if (!err) { e.target.reset(); setTimeout(() => { $('#measureBox').hidden = true; }, 2200); S.editor.setTool('select'); }
+  };
+
+  function renderSelection(sel, keepInputs) {
     const box = $('#selBox'), info = $('#selInfo');
     if (sel && sel.kind === 'hint') { $('#toolHint').textContent = sel.text; return; }
     const p = S.editor.plan, x = sel && ({ wall: p.walls, opening: p.openings, room: p.rooms }[sel.kind] || []).find(i => i.id === sel.id);
     if (!x) { box.hidden = true; return; }
+    if (keepInputs && info.contains(document.activeElement)) return;
     box.hidden = false;
-    const conf = `<span class="conf mono">AI confidence ${Math.round((x.name_confidence ?? x.confidence) * 100)}%</span>`;
+    const conf = `<span class="conf mono">${x.flag || (x.confidence ?? 1) < 1 ? 'Reader confidence ' + Math.round((x.name_confidence ?? x.confidence) * 100) + '%' : 'Checked'}</span>`;
     const checked = x.flag ? '<button class="btn btn-line sm" data-act="ok">Looks right</button>' : '';
+    const scaled = !!(p.scale.px_per_unit && p.units);
+    const field = (name, label, val, ph) => `<form class="sel-field" data-f="${name}"><label class="field"><span>${label}</span><input name="v" value="${esc(val || '')}" placeholder="${esc(ph)}" autocomplete="off"${scaled ? '' : ' disabled'}></label><button class="btn btn-line sm" type="submit"${scaled ? '' : ' disabled'}>Set</button></form>`;
     if (sel.kind === 'wall') {
-      const len = G.fmtLength(G.dist(x.a, x.b), p);
+      const len = G.fmtLength(G.dist(x.a, x.b), p), th = G.fmtLength(x.thickness, p);
       info.innerHTML = `<div><b>${x.exterior ? 'Outer wall' : 'Wall'}</b>${len ? ' · ' + esc(len) : ''}</div>${conf}
-        <div class="sel-act">${checked}<button class="btn btn-ghost danger" data-act="del">Delete wall</button></div>`;
+        ${field('len', 'Length', '', len ? 'now ' + len : 'set the scale first')}${field('thick', 'Thickness', '', th ? 'now ' + th : '')}
+        <div class="sel-act">${checked}<button class="btn btn-line sm" data-act="ext">${x.exterior ? 'Mark as inner wall' : 'Mark as outer wall'}</button><button class="btn btn-ghost danger" data-act="del">Delete wall</button></div>`;
       $('#scaleForm').len.placeholder = len ? `now ${len}` : 'e.g. 4.2 m';
     } else if (sel.kind === 'opening') {
-      const gap = x.kind !== 'door' && x.kind !== 'window';
-      info.innerHTML = `<div><b>${x.kind === 'door' ? 'Door' : x.kind === 'window' ? 'Window' : 'Gap in the wall: door or window?'}</b></div>${conf}
+      const gap = x.kind !== 'door' && x.kind !== 'window', wd = G.fmtLength(x.width, p);
+      info.innerHTML = `<div><b>${x.kind === 'door' ? 'Door' : x.kind === 'window' ? 'Window' : 'Gap in the wall: door or window?'}</b>${wd ? ' · ' + esc(wd) + ' wide' : ''}</div>${conf}
+        ${field('width', 'Width', '', wd ? 'now ' + wd : '')}
         <div class="sel-act">${gap ? '<button class="btn btn-line sm" data-act="mkdoor">It is a door</button><button class="btn btn-line sm" data-act="mkwin">It is a window</button>'
           : `<button class="btn btn-line sm" data-act="kind">Make it a ${x.kind === 'door' ? 'window' : 'door'}</button>`}
         ${x.kind === 'door' ? '<button class="btn btn-line sm" data-act="flip">Flip swing</button>' : ''}${checked}
-        <button class="btn btn-ghost danger" data-act="del">Delete</button></div>`;
+        <button class="btn btn-ghost danger" data-act="del">Delete</button></div><p class="mono sel-tip">Drag it along the wall to move it.</p>`;
     } else {
       info.innerHTML = `<div><b>${esc(x.name || 'Unnamed room')}</b> · ${areaText(x, p)}</div>${conf}
-        <div class="sel-act"><button class="btn btn-line sm" data-act="rename">Rename</button>${checked}<button class="btn btn-ghost danger" data-act="del">Delete room</button></div>`;
+        <div class="sel-act"><button class="btn btn-line sm" data-act="rename">Rename</button>${checked}<button class="btn btn-ghost danger" data-act="del">Delete room</button></div>
+        <p class="mono sel-tip">Drag the room to move it, or its square corners to reshape it.</p>`;
     }
   }
   $('#selInfo').addEventListener('click', e => {
@@ -343,36 +449,59 @@
     if (act === 'del') ed.deleteSelected();
     if (act === 'ok') ed.markChecked();
     if (act === 'flip') ed.flipSwing();
+    if (act === 'ext') ed.toggleExterior();
     if (act === 'mkdoor' || act === 'mkwin') ed.setOpeningKind(act === 'mkdoor' ? 'door' : 'window');
     if (act === 'kind') { const o = ed.plan.openings.find(o => o.id === sel.id); ed.setOpeningKind(o.kind === 'door' ? 'window' : 'door'); }
-    if (act === 'rename') { const inp = $(`#roomList input[data-id="${sel.id}"]`); inp && (inp.focus(), inp.select()); }
+    if (act === 'rename') { nameRoom(sel.id); return; }
     renderSelection(ed.sel);
   });
-
-  function setToolButtons(t) { $$('#tools button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t)); }
-  const HINTS = { select: 'Drag a wall end to move it. Click a room, wall, door or window to select it.',
-                  door: 'Click on a wall to add a door there.', window: 'Click on a wall to add a window there.' };
-  $('#tools').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    S.editor.setTool(b.dataset.tool); setToolButtons(b.dataset.tool); $('#toolHint').textContent = HINTS[b.dataset.tool];
+  $('#selInfo').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target.closest('.sel-field'); if (!f) return;
+    const ed = S.editor, v = f.v.value, fn = { len: 'setWallLength', thick: 'setWallThickness', width: 'setOpeningWidth' }[f.dataset.f];
+    const err = ed[fn](v);
+    renderSelection(ed.sel);
+    if (err) { const m = document.createElement('p'); m.className = 'wiz-msg mono'; m.textContent = err; $('#selInfo').append(m); }
   });
+
+  const HINTS = {
+    select: 'Drag walls, corners, doors and windows to move them. Drag empty space to pan; scroll or pinch to zoom.',
+    wall: 'Click where the wall starts, then each corner. Double-click, Enter or Esc to stop. Hold Alt to place freely.',
+    room: 'Click each corner of the room, then the first corner again to close it.',
+    door: 'Click on a wall to add a door there.', window: 'Click on a wall to add a window there.',
+    measure: 'Click both ends of a length you know (a dimension line or a wall), then type its real length.',
+  };
+  function setToolButtons(t) {
+    $$('#tools button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
+    $('#toolHint').textContent = HINTS[t] || '';
+  }
+  $('#tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) S.editor.setTool(b.dataset.tool); });
   $('#undoBtn').onclick = () => S.editor.undo();
   $('#redoBtn').onclick = () => S.editor.redo();
-  $('#viewSeg').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    $('#edGrid').dataset.view = b.dataset.view;
-    $$('#viewSeg button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  });
+  $('#snapBtn').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); S.editor.setSnap(on); };
+  $('#dimsBtn').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); S.editor.setDims(on); };
+  $('#nextFlag').onclick = () => S.editor.nextFlagged();
+  $('#zoomIn').onclick = () => S.editor.zoom(1.4);
+  $('#zoomOut').onclick = () => S.editor.zoom(1 / 1.4);
+  $('#zoomFit').onclick = () => S.editor.fit();
+  $('#origOp').oninput = e => { $('#origOpV').textContent = e.target.value + '%'; S.editor && S.editor.setOverlayOpacity(e.target.value / 100); };
 
+  const KEYS = { v: 'select', l: 'wall', r: 'room', d: 'door', w: 'window', m: 'measure' };
   addEventListener('keydown', e => {
     if ($('#sEditor').hidden || !S.editor || e.target.matches('input,select,textarea')) return;
-    const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
-    if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? S.editor.redo() : S.editor.undo(); }
-    else if (mod && k === 'y') { e.preventDefault(); S.editor.redo(); }
-    else if (k === 'delete' || k === 'backspace') { e.preventDefault(); S.editor.deleteSelected(); }
-    else if (k === 'escape') { S.editor.select(null); }
-    else if (!mod && ({ v: 'select', d: 'door', w: 'window' })[k]) { const t = ({ v: 'select', d: 'door', w: 'window' })[k]; S.editor.setTool(t); setToolButtons(t); $('#toolHint').textContent = HINTS[t]; }
+    const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, ed = S.editor;
+    if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? ed.redo() : ed.undo(); }
+    else if (mod && k === 'y') { e.preventDefault(); ed.redo(); }
+    else if (k === 'delete' || k === 'backspace') { e.preventDefault(); ed.deleteSelected(); }
+    else if (k === 'escape') { if (ed.draw) ed.finishDraw(); else if (ed.measureLine) ed.cancelDraw(); else ed.select(null); }
+    else if (k === 'enter' && ed.draw) { e.preventDefault(); ed.finishDraw(); }
+    else if (k === '+' || k === '=') ed.zoom(1.4);
+    else if (k === '-') ed.zoom(1 / 1.4);
+    else if (k === '0') ed.fit();
+    else if (k === ' ') { e.preventDefault(); ed._space = true; }
+    else if (!mod && KEYS[k]) ed.setTool(KEYS[k]);
   });
+  addEventListener('keyup', e => { if (e.key === ' ' && S.editor) S.editor._space = false; });
 
   $('#confirmBtn').onclick = async () => {
     const b = $('#confirmBtn'); if (b.disabled) return;
@@ -384,9 +513,11 @@
       }
     }
     delete b.dataset.armed; b.disabled = true; $('#confirmNote').textContent = 'Saving…'; hideAlert();
+    clearTimeout(saveTimer); dirty = false;
     try {
       const res = await API.confirm(S.pid, plan, S.extraction && S.extraction.id);
       clearDraft();
+      if (res.created) S.versions = [{ id: res.version.id, version: res.version.version, plan_hash: res.version.plan_hash, created_at: res.version.created_at }, ...(S.versions || [])];
       showDone(res.version, !res.created);
     } catch (e) {
       $('#confirmNote').textContent = '';
@@ -400,20 +531,25 @@
     const p = v.plan, total = p.rooms.reduce((s, r) => s + (r.area_override ?? r.area ?? 0), 0);
     $('#doneStamp').textContent = `Plan confirmed · v${v.version}`;
     $('#doneText').textContent = (unchanged ? 'Nothing changed since the last version, so it was kept as is. ' : '') +
-      'This version is now locked. The 3D model and everything after it will be built from it.';
+      'This version is saved and locked: it is never overwritten, and only you can open it. The 3D model will be built from it.';
+    const warns = (p.warnings || []).filter(w => w.code === 'min_area' || w.code === 'min_width' || w.code === 'door_width');
     $('#doneSpec').innerHTML = [
       ['Version', 'v' + v.version + ' · ' + new Date(v.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })],
-      ['Rooms', p.rooms.map(r => `${esc(r.name || 'Unnamed')} <i>${areaText(r, p)}</i>`).join('<br>')],
+      ['Rooms', p.rooms.map(r => `${esc(r.name || 'Unnamed')} <i>${areaText(r, p)}</i>`).join('<br>') || '—'],
       ['Total area', total ? `${total.toFixed(1)} ${esc(p.area_unit)}` : 'Unknown (no scale)'],
       ['Openings', `${count(p, 'door')} doors · ${count(p, 'window')} windows`],
       ['Scale', p.scale.px_per_unit ? scaleSource(p.scale.source) : 'Not set'],
+      ['Checks', warns.length ? warns.map(w => esc(w.text)).join('<br>') + '<br><i>Advice only, rules not verified</i>' : 'No size or door warnings'],
       ['Fingerprint', v.plan_hash.slice(0, 12)],
     ].map(([k, val]) => `<tr><th>${k}</th><td>${val}</td></tr>`).join('');
+    const vs = S.versions || [];
+    $('#versionsBox').hidden = vs.length < 2;
+    $('#versionList').innerHTML = vs.map(x => `<li${x.version === v.version ? ' class="on"' : ''}>v${x.version} · ${new Date(x.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} · ${esc(x.plan_hash.slice(0, 8))}</li>`).join('');
     stage('sDone', 4);
   }
   $('#editAgain').onclick = () => {
     if (!S.extraction) S.extraction = { id: null, page: S.version.plan.image.page, plan: S.version.plan };
-    showEditor(S.version.plan);
+    showEditor(S.version.plan, { extractionId: S.extraction.id, version: S.version.version });
   };
 
   /* ---------------------------------------------------------------- background grid (same as the Lab) */

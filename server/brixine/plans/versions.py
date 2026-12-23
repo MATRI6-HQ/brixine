@@ -42,18 +42,37 @@ def plan_hash(plan: dict) -> str:
     return hashlib.sha256(canonical_json(plan).encode("utf-8")).hexdigest()
 
 
-def prepare(plan: dict) -> dict:
-    """Validate and clean a plan sent by the editor. Areas are recomputed here, never trusted."""
+MAX_PLAN_BYTES = 250 * 1024     # the database refuses plans over 256 KB
+
+
+def _checked(plan, what: str) -> dict:
+    """Schema check first (so the geometry code only sees well-formed data), then areas from the geometry."""
+    if not isinstance(plan, dict):
+        raise SnapshotError("No plan was sent.")
+    errs = validate_plan(plan)
+    if errs:
+        raise SnapshotError(f"The plan has a problem and can't be {what} yet.", errs)
     try:
         plan = recompute_areas(copy.deepcopy(plan))
     except (TypeError, ValueError, KeyError, AttributeError, IndexError, ArithmeticError) as e:
         raise SnapshotError("The plan geometry is invalid.") from e
-    errs = validate_plan(plan)
-    if errs:
-        raise SnapshotError("The plan has a problem and can't be confirmed yet.", errs)
+    if len(json.dumps(plan, ensure_ascii=False).encode("utf-8")) > MAX_PLAN_BYTES:
+        raise SnapshotError("This plan is too large to save. Remove some items and try again.")
+    return plan
+
+
+def prepare_draft(plan: dict) -> dict:
+    """A working copy: same validation as a version, but it may be empty."""
+    return _checked(plan, "saved")
+
+
+def prepare(plan: dict) -> dict:
+    """Validate and clean a plan sent by the editor. Areas and checks are recomputed here, never trusted."""
+    plan = _checked(plan, "confirmed")
     if not plan["rooms"] and not plan["walls"]:
         raise SnapshotError("The plan is empty. Add at least one wall or room before confirming.")
-    return plan
+    from ..read.standards import refresh_warnings
+    return refresh_warnings(plan)
 
 
 def make_snapshot(existing: list[dict], plan: dict, *, project_id: str, owner: str,

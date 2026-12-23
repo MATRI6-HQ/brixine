@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 from typing import Any
 
 from jsonschema import Draft202012Validator
@@ -22,6 +23,8 @@ _conf = {"type": "number", "minimum": 0, "maximum": 1}
 _pt = {"type": "array", "items": _num, "minItems": 2, "maxItems": 2}
 _id = {"type": "string", "minLength": 1, "maxLength": 40}
 _seg = {"x1": _num, "y1": _num, "x2": _num, "y2": _num}
+# Caps for plans sent by the editor (a home has tens of each; these only stop abuse).
+MAX_WALLS, MAX_ROOMS, MAX_OPENINGS = 2000, 300, 1500
 
 
 def _obj(props: dict, required: list[str] | None = None) -> dict:
@@ -81,7 +84,7 @@ PLAN_SCHEMA: dict = {
     "type": "object",
     "properties": {
         "schema_version": {"const": PLAN_SCHEMA_VERSION},
-        "image": _obj({"width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+        "image": _obj({"width": {"type": "integer", "minimum": 1, "maximum": 20000}, "height": {"type": "integer", "minimum": 1, "maximum": 20000},
                        "page": {"type": "integer", "minimum": 0}}),
         "is_floor_plan": {"type": "boolean"},
         "units": _nullable({"enum": ["m", "mm", "ft"]}),
@@ -92,32 +95,32 @@ PLAN_SCHEMA: dict = {
                 "px_per_unit": _nullable({"type": "number", "exclusiveMinimum": 0}),
                 "source": _nullable({"enum": ["model", "dimensions", "dxf", "user"]}),
                 "confidence": _conf,
-                "basis": {"type": "string"},
-                "candidates": {"type": "array", "items": {"type": "object"}},
+                "basis": {"type": "string", "maxLength": 300},
+                "candidates": {"type": "array", "items": {"type": "object"}, "maxItems": 60},
             },
             "required": ["px_per_unit", "source", "confidence"],
             "additionalProperties": False,
         },
         "north": _obj({"angle_deg": _nullable(_num), "confidence": _conf}),
-        "walls": {"type": "array", "items": {
+        "walls": {"type": "array", "maxItems": MAX_WALLS, "items": {
             "type": "object",
             "properties": {"id": _id, "a": _pt, "b": _pt, "thickness": {"type": "number", "minimum": 0},
                            "exterior": {"type": "boolean"}, "confidence": _conf, "flag": {"type": "boolean"}},
             "required": ["id", "a", "b", "thickness", "confidence"], "additionalProperties": False}},
-        "rooms": {"type": "array", "items": {
+        "rooms": {"type": "array", "maxItems": MAX_ROOMS, "items": {
             "type": "object",
             "properties": {"id": _id, "name": {"type": "string", "maxLength": 80},
-                           "name_alternatives": {"type": "array", "items": {"type": "string"}},
-                           "polygon": {"type": "array", "items": _pt, "minItems": 3},
+                           "name_alternatives": {"type": "array", "items": {"type": "string", "maxLength": 80}, "maxItems": 10},
+                           "polygon": {"type": "array", "items": _pt, "minItems": 3, "maxItems": 400},
                            "label_area": _nullable(_num), "area": _nullable(_num),
                            "area_override": _nullable(_num),
                            "confidence": _conf, "name_confidence": _conf, "flag": {"type": "boolean"}},
             "required": ["id", "name", "polygon", "confidence"], "additionalProperties": False}},
-        "openings": {"type": "array", "items": _opening},
-        "dimensions": {"type": "array", "items": {"type": "object"}},
-        "notes": {"type": "array", "items": {"type": "string"}},
-        "answers": {"type": "array", "items": {"type": "object"}},
-        "warnings": {"type": "array", "items": {"type": "object"}},   # standards checks etc.: advice only
+        "openings": {"type": "array", "items": _opening, "maxItems": MAX_OPENINGS},
+        "dimensions": {"type": "array", "items": {"type": "object"}, "maxItems": 600},
+        "notes": {"type": "array", "items": {"type": "string", "maxLength": 1000}, "maxItems": 40},
+        "answers": {"type": "array", "items": {"type": "object"}, "maxItems": 100},
+        "warnings": {"type": "array", "items": {"type": "object"}, "maxItems": 400},   # standards checks etc.: advice only
         "reader": {"type": "object"},                                   # which reader/prompt produced the plan
     },
     "required": ["schema_version", "image", "units", "scale", "walls", "rooms", "openings"],
@@ -181,10 +184,36 @@ def _semantic_errors(d: dict) -> list[str]:
     return errs
 
 
+def _bad_numbers(node: Any, path: str = "") -> str | None:
+    """First number that isn't finite or is absurdly large (coordinates are page pixels)."""
+    if isinstance(node, bool) or node is None or isinstance(node, str):
+        return None
+    if isinstance(node, (int, float)):
+        return None if math.isfinite(node) and abs(node) <= 1e7 else (path or "(root)")
+    items = node.items() if isinstance(node, dict) else enumerate(node) if isinstance(node, list) else ()
+    for k, v in items:
+        bad = _bad_numbers(v, f"{path}/{k}" if path else str(k))
+        if bad:
+            return bad
+    return None
+
+
 def validate_plan(plan: Any) -> list[str]:
     errs = _errors(_plan_validator, plan)
     if errs:
         return errs
+    bad = _bad_numbers(plan)
+    if bad:
+        return [f"{bad}: number out of range"]
     ids = [x["id"] for k in ("walls", "rooms", "openings") for x in plan[k]]
-    dupes = {i for i in ids if ids.count(i) > 1}
-    return [f"duplicate id {i!r}" for i in sorted(dupes)]
+    seen, dupes = set(), set()
+    for i in ids:
+        (dupes if i in seen else seen).add(i)
+    errs = [f"duplicate id {i!r}" for i in sorted(dupes)]
+    walls = {w["id"] for w in plan["walls"]}
+    for o in plan["openings"]:
+        if o.get("wall_id") and o["wall_id"] not in walls:
+            errs.append(f"opening {o['id']!r} is on a wall that doesn't exist")
+        elif not o.get("wall_id") and not (o.get("a") and o.get("b")):
+            errs.append(f"opening {o['id']!r} has no position")
+    return errs[:8]

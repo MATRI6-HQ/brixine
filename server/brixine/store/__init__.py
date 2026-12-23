@@ -40,6 +40,13 @@ class Store(Protocol):
     def get_object(self, path: str) -> bytes: ...
     def object_url(self, path: str) -> str: ...
     def claim(self, secret: str, kind: str, limits: list[dict]) -> str: ...
+    def get_draft(self, project_id: str) -> dict | None: ...
+    def put_draft(self, project_id: str, fields: dict) -> dict: ...
+    def delete_draft(self, project_id: str) -> None: ...
+    def save_version(self, secret: str, project_id: str, plan: dict, plan_hash: str, extraction_id: str | None) -> tuple[dict, bool]: ...
+
+
+MAX_VERSIONS_PER_USER = 100   # same default as private.setting_int('max_versions_per_user', 100)
 
 
 def today_india() -> str:
@@ -136,6 +143,53 @@ class LocalStore:
 
     def submit_lead(self, secret: str, lead: dict) -> None:
         self.insert("leads", {"id": str(uuid.uuid4()), **lead})
+
+    # drafts: one per project, keyed by project id
+    def get_draft(self, project_id: str) -> dict | None:
+        row = self._load().get("plan_drafts", {}).get(project_id)
+        return row if row and row["owner"] == self.owner else None
+
+    def put_draft(self, project_id: str, fields: dict) -> dict:
+        with self._lock:
+            db = self._load()
+            p = db.get("projects", {}).get(project_id)
+            if not p or p["owner"] != self.owner:
+                raise StoreError("You don't have access to this project.", 403, "forbidden")
+            t = db.setdefault("plan_drafts", {})
+            row = {**fields, "project_id": project_id, "owner": self.owner, "updated_at": now()}
+            t[project_id] = row
+            self._save(db)
+            return row
+
+    def delete_draft(self, project_id: str) -> None:
+        with self._lock:
+            db = self._load()
+            t = db.get("plan_drafts", {})
+            if project_id in t and t[project_id]["owner"] == self.owner:
+                del t[project_id]
+                self._save(db)
+
+    def save_version(self, secret: str, project_id: str, plan: dict, plan_hash: str, extraction_id: str | None) -> tuple[dict, bool]:
+        """Same rules as public.brixine_save_version in Postgres."""
+        with self._lock:
+            db = self._load()
+            p = db.get("projects", {}).get(project_id)
+            if not p or p["owner"] != self.owner:
+                raise StoreError("You don't have access to this project.", 403, "forbidden")
+            t = db.setdefault("plan_versions", {})
+            mine = [v for v in t.values() if v["project_id"] == project_id]
+            latest = max(mine, key=lambda v: v["version"], default=None)
+            if latest and latest["plan_hash"] == plan_hash:
+                return latest, False
+            if sum(1 for v in t.values() if v["owner"] == self.owner) >= MAX_VERSIONS_PER_USER:
+                raise StoreError(f"This account has reached {MAX_VERSIONS_PER_USER} saved plan versions. "
+                                 "Delete an old project to save more.", 429, "limit")
+            row = {"id": str(uuid.uuid4()), "created_at": now(), "project_id": project_id, "owner": self.owner,
+                   "version": (latest["version"] + 1) if latest else 1, "plan": plan, "plan_hash": plan_hash,
+                   "source_extraction_id": extraction_id}
+            t[row["id"]] = row
+            self._save(db)
+            return row, True
 
     def claim(self, secret: str, kind: str, limits: list[dict]) -> str:
         """Same rules as public.brixine_claim in Postgres, for local runs and tests."""
@@ -239,6 +293,40 @@ class SupabaseStore:
             return r.json()
         # Function missing (migration not run) or secret rejected: callers fail closed.
         raise StoreError("Daily limits are not set up on the server.", 503, "limits_unavailable")
+
+    def get_draft(self, project_id: str) -> dict | None:
+        try:
+            rows = self.select("plan_drafts", project_id=project_id)
+        except StoreError as e:
+            if e.code == "schema_missing":      # migration 20261224000001 not run yet: no drafts
+                return None
+            raise
+        return rows[0] if rows else None
+
+    def put_draft(self, project_id: str, fields: dict) -> dict:
+        r = self._check(self.http.post(f"{self.url}/rest/v1/plan_drafts", params={"on_conflict": "project_id"},
+                                       json={**fields, "project_id": project_id, "owner": self.owner},
+                                       headers={"Prefer": "resolution=merge-duplicates,return=representation"}))
+        return r.json()[0]
+
+    def delete_draft(self, project_id: str) -> None:
+        r = self.http.delete(f"{self.url}/rest/v1/plan_drafts", params={"project_id": f"eq.{project_id}"})
+        if r.status_code >= 300 and r.status_code != 404:
+            try:
+                self._check(r)
+            except StoreError as e:
+                if e.code != "schema_missing":
+                    raise
+
+    def save_version(self, secret: str, project_id: str, plan: dict, plan_hash: str, extraction_id: str | None) -> tuple[dict, bool]:
+        r = self.http.post(f"{self.url}/rest/v1/rpc/brixine_save_version",
+                           json={"p_secret": secret, "p_project": project_id, "p_plan": plan, "p_hash": plan_hash,
+                                 "p_extraction": extraction_id})
+        if r.status_code == 404 and "PGRST202" in r.text:
+            raise StoreError("Version saving function missing.", 503, "rpc_missing")
+        row = self._check(r).json()
+        created = bool(row.pop("created", False))
+        return row, created
 
     def object_url(self, path: str) -> str:
         r = self._check(self.http.post(f"{self.url}/storage/v1/object/sign/{self.bucket}/{self._opath(path)}", json={"expiresIn": 3600}))

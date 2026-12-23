@@ -87,5 +87,7 @@
     extract: (id, page) => post(`/api/files/${id}/extract`, page == null ? {} : { page }),
     answer: (qid, body) => post(`/api/questions/${qid}/answer`, body),
     confirm: (pid, plan, extractionId) => post(`/api/projects/${pid}/confirm`, { plan, extraction_id: extractionId }),
+    saveDraft: (pid, plan, extractionId, baseVersion) => post(`/api/projects/${pid}/draft`, { plan, extraction_id: extractionId || null, base_version: baseVersion || null }),
+    discardDraft: pid => post(`/api/projects/${pid}/draft/discard`),
   };
 })();
