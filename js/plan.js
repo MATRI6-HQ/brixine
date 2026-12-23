@@ -259,11 +259,22 @@
     $('#undoBtn').disabled = !info.canUndo; $('#redoBtn').disabled = !info.canRedo;
     const flagged = ['walls', 'rooms', 'openings'].reduce((n, k) => n + plan[k].filter(x => x.flag).length, 0);
     $('#flagCount').textContent = flagged ? `· ${flagged} to check` : '';
+    const gaps = count(plan, 'opening');
     $('#edSummary').textContent = `${plan.rooms.length} rooms · ${plan.walls.length} walls · ${count(plan, 'door')} doors · ${count(plan, 'window')} windows` +
-      (flagged ? ` · dashed amber items were unclear, please check them` : '');
+      (gaps ? ` · ${gaps} gaps to identify` : '') + (flagged ? ` · dashed amber items were unclear, please check them` : '');
+    renderChecks(plan);
     renderScale(plan);
     if (!info.live) { renderRooms(plan); try { localStorage.setItem(draftKey(), JSON.stringify(plan)); } catch {} }
     else updateAreas(plan);
+  }
+
+  // reader notes and building-code checks: advice only, never blocking
+  function renderChecks(plan) {
+    const box = $('#edChecks'); if (!box) return;
+    const items = [...(plan.notes || []).map(t => ({ text: t })), ...(plan.warnings || [])];
+    box.hidden = !items.length;
+    box.innerHTML = items.length ? '<h3>Checks</h3><ul>' + items.map(w => `<li>${esc(w.text)}` +
+      (w.verified === false ? ` <span class="muted">(${esc(w.source || '')}: ${esc(w.note || 'not verified')})</span>` : '') + '</li>').join('') + '</ul>' : '';
   }
 
   function areaText(r, plan) {
@@ -315,8 +326,10 @@
         <div class="sel-act">${checked}<button class="btn btn-ghost danger" data-act="del">Delete wall</button></div>`;
       $('#scaleForm').len.placeholder = len ? `now ${len}` : 'e.g. 4.2 m';
     } else if (sel.kind === 'opening') {
-      info.innerHTML = `<div><b>${x.kind === 'door' ? 'Door' : 'Window'}</b></div>${conf}
-        <div class="sel-act"><button class="btn btn-line sm" data-act="kind">Make it a ${x.kind === 'door' ? 'window' : 'door'}</button>
+      const gap = x.kind !== 'door' && x.kind !== 'window';
+      info.innerHTML = `<div><b>${x.kind === 'door' ? 'Door' : x.kind === 'window' ? 'Window' : 'Gap in the wall: door or window?'}</b></div>${conf}
+        <div class="sel-act">${gap ? '<button class="btn btn-line sm" data-act="mkdoor">It is a door</button><button class="btn btn-line sm" data-act="mkwin">It is a window</button>'
+          : `<button class="btn btn-line sm" data-act="kind">Make it a ${x.kind === 'door' ? 'window' : 'door'}</button>`}
         ${x.kind === 'door' ? '<button class="btn btn-line sm" data-act="flip">Flip swing</button>' : ''}${checked}
         <button class="btn btn-ghost danger" data-act="del">Delete</button></div>`;
     } else {
@@ -330,6 +343,7 @@
     if (act === 'del') ed.deleteSelected();
     if (act === 'ok') ed.markChecked();
     if (act === 'flip') ed.flipSwing();
+    if (act === 'mkdoor' || act === 'mkwin') ed.setOpeningKind(act === 'mkdoor' ? 'door' : 'window');
     if (act === 'kind') { const o = ed.plan.openings.find(o => o.id === sel.id); ed.setOpeningKind(o.kind === 'door' ? 'window' : 'door'); }
     if (act === 'rename') { const inp = $(`#roomList input[data-id="${sel.id}"]`); inp && (inp.focus(), inp.select()); }
     renderSelection(ed.sel);

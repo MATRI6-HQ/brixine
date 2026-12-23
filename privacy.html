@@ -60,7 +60,7 @@
  <table>
   <tr><th>Service</th><th>What it does</th><th>Where</th></tr>
   <tr><td>Supabase</td><td>Database and file storage for leads, guest accounts, projects and plan files.</td><td><span class="todo">[DWEEP TO CONFIRM: your Supabase project's region]</span></td></tr>
-  <tr><td>Groq</td><td>The AI that reads your plan. When you ask the Lab to read a plan, we send Groq an image of the page and any text found in the file (room names, dimensions).</td><td>USA <span class="todo">[DWEEP TO CONFIRM: Groq's current retention and training terms for API data]</span></td></tr>
+  <tr><td>Groq</td><td>The AI that reads your plan. When you ask the Lab to read a plan, and the file is an image or a scanned page, we send Groq an image of the page so it can read the printed words (room names, dimensions). Our own code measures the walls and rooms. CAD files (DXF/DWG) and PDFs that contain their text are read without sending anything to Groq.</td><td>USA <span class="todo">[DWEEP TO CONFIRM: Groq's current retention and training terms for API data]</span></td></tr>
   <tr><td>Render</td><td>Runs our plan server, which prepares your files and talks to Groq. Files are processed in temporary storage and deleted straight after.</td><td>USA (Oregon)</td></tr>
   <tr><td>Netlify</td><td>Hosts this website.</td><td><span class="todo">[DWEEP TO CONFIRM]</span></td></tr>
   <tr><td>Cloudflare Turnstile</td><td>The security check on guest sign-in and the early-access form, when it is switched on.</td><td>Global</td></tr>

@@ -221,7 +221,7 @@
         g += `<path class="swing-hit" d="M${hinge[0]},${hinge[1]} L${free[0]},${free[1]} A${L},${L} 0 0 ${sweep} ${leaf[0]},${leaf[1]} Z"/>`;
         g += `<line class="leaf" x1="${hinge[0]}" y1="${hinge[1]}" x2="${leaf[0]}" y2="${leaf[1]}"/>`;
         g += `<path class="swing" d="M${free[0]},${free[1]} A${L},${L} 0 0 ${sweep} ${leaf[0]},${leaf[1]}"/>`;
-      } else {
+      } else if (o.kind === 'window') {
         for (const k of [-0.3, 0.3]) g += `<line class="pane" x1="${a[0] + nx * th * k}" y1="${a[1] + ny * th * k}" x2="${b[0] + nx * th * k}" y2="${b[1] + ny * th * k}"/>`;
       }
       return g + `<line class="hit" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" style="stroke-width:${Math.max(16 * u, th + 8)}"/></g>`;

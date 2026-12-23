@@ -203,3 +203,10 @@ body.plan{--amber:#d08a1a}
 }
 .mode.wait i{background:var(--glow,#f6c97f);box-shadow:0 0 0 3px #f6c97f2b;animation:breathe 1.6s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.35}}
+
+.ed-checks{margin:.5rem 0 1rem;padding:.75rem 1rem;border:1px solid var(--line, #ddd);border-radius:8px;font-size:.9rem}
+.ed-checks h3{margin:0 0 .4rem;font-size:.95rem}
+.ed-checks ul{margin:0;padding-left:1.1rem}
+.ed-checks li{margin:.2rem 0}
+.ed-checks .muted{opacity:.7;font-size:.85em}
+#edSvg .op.opening .gap{stroke:var(--amber);stroke-opacity:.35}
