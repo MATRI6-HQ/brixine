@@ -18,6 +18,26 @@ class AnthropicProvider:
         self.client = anthropic.Anthropic(api_key=api_key, timeout=timeout, max_retries=2)
         self._schema = api_schema()
 
+    def complete(self, system: str, user: str, image_png: bytes, *, max_tokens: int = 900, **_ignored) -> str:
+        """One small vision call with our own prompt (reader v2: text labels only)."""
+        content = [{"type": "image", "source": {"type": "base64", "media_type": "image/png",
+                                                "data": base64.standard_b64encode(image_png).decode("ascii")}},
+                   {"type": "text", "text": user}]
+        try:
+            msg = self.client.messages.create(model=self.model, max_tokens=max(max_tokens, 1024), system=system,
+                                              messages=[{"role": "user", "content": content}])
+        except anthropic.AuthenticationError as e:
+            raise ProviderError("The AI model key is invalid. Check ANTHROPIC_API_KEY on the server.", retryable=False) from e
+        except anthropic.RateLimitError as e:
+            raise ProviderError("The AI model is busy right now. Wait a minute and try again.") from e
+        except anthropic.APIStatusError as e:
+            raise ProviderError(f"The AI model had an error ({e.status_code}). Try again in a moment.") from e
+        except anthropic.APIConnectionError as e:
+            raise ProviderError("Couldn't reach the AI model. Check the server's internet connection.") from e
+        if msg.stop_reason == "refusal":
+            raise ProviderError("The AI model declined to read this image.", retryable=False)
+        return "".join(b.text for b in msg.content if b.type == "text")
+
     def extract(self, req: VisionRequest) -> str:
         content = [
             {"type": "image", "source": {"type": "base64", "media_type": "image/png",

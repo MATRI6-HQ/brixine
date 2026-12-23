@@ -104,16 +104,32 @@ class OpenAICompatProvider:
     MAX_WAIT = 30   # s; wait out a short per-minute limit once instead of failing the read
 
     def extract(self, req: VisionRequest) -> str:
+        return self._send(lambda: self._body(req))
+
+    def complete(self, system: str, user: str, image_png: bytes, *, max_tokens: int = 900, **_ignored) -> str:
+        """One small vision call with our own prompt (reader v2: text labels only)."""
+        def body() -> dict:
+            b = {"model": self.model, "temperature": 0, "max_tokens": max_tokens,
+                 "messages": [{"role": "system", "content": system},
+                              {"role": "user", "content": [
+                                  {"type": "image_url", "image_url": {"url": encode_image(image_png)}},
+                                  {"type": "text", "text": user}]}]}
+            if self.json_mode:
+                b["response_format"] = {"type": "json_object"}
+            return b
+        return self._send(body)
+
+    def _send(self, body) -> str:
         try:
-            r = self.client.post(f"{self.base_url}/chat/completions", json=self._body(req))
+            r = self.client.post(f"{self.base_url}/chat/completions", json=body())
             if r.status_code == 400 and self.json_mode and "response_format" in r.text:
                 self.json_mode = False   # this model has no JSON mode: rely on the prompt + validator
-                r = self.client.post(f"{self.base_url}/chat/completions", json=self._body(req))
+                r = self.client.post(f"{self.base_url}/chat/completions", json=body())
             wait = self._retry_after(r) if r.status_code == 429 else None
             if wait is not None and wait <= self.MAX_WAIT:
                 logging.warning("%s per-minute limit: waiting %.0f s, then retrying once", self.label, wait)
                 time.sleep(wait + 0.5)
-                r = self.client.post(f"{self.base_url}/chat/completions", json=self._body(req))
+                r = self.client.post(f"{self.base_url}/chat/completions", json=body())
         except httpx.TimeoutException as e:
             raise ProviderError(f"{self.label} took too long to answer. Try again in a moment.") from e
         except httpx.HTTPError as e:
