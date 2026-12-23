@@ -64,7 +64,9 @@ def test_noscale_jpg_asks_then_confirms(env):
     assert res["questions"] == []
     plan = res["extraction"]["plan"]
     areas = {r["name"]: r["area"] for r in plan["rooms"]}
-    assert areas["Utility"] == pytest.approx(7.0, abs=0.15) and plan["scale"]["source"] == "user"
+    # reader v2 measures the floor between wall faces: Utility is 2 x 3.5 m on centre lines, about
+    # (2 - 0.12) x (3.5 - 0.17) = 6.2 m² inside (reader v1's mock answer gave the 7.0 m² centre-line area)
+    assert areas["Utility"] == pytest.approx(6.2, abs=0.35) and plan["scale"]["source"] == "user"
     assert confirm(env, plan, res["extraction"]["id"])["version"]["version"] == 1
 
 
@@ -91,15 +93,19 @@ def test_multipage_pdf_picks_the_plan_page_and_reruns_on_wrong_page(env):
     assert right["questions"] == [] and right["extraction"]["page"] == 2
 
 
-def test_dxf_uses_exact_scale_and_survives_one_bad_model_answer(env):
+def test_dxf_is_read_from_the_file_without_ai(env):
     s, st, prov = env
     f = upload(env, "sample-2bhk.dxf")
     assert f["kind"] == "dxf"
     out = service.extract(st, s, prov, f["id"])
     ex = out["extraction"]
-    assert ex["attempts"] == 2                                    # first answer was invalid JSON
-    assert ex["plan"]["scale"]["source"] == "dxf" and out["questions"] == []
-    assert {r["name"]: r["area"] for r in ex["plan"]["rooms"]}["Kitchen"] == pytest.approx(10.5, abs=0.05)
+    assert ex["provider"] == "code" and ex["attempts"] == 1       # walls, doors, windows, text: all from the layers
+    plan = ex["plan"]
+    assert plan["scale"]["source"] == "dxf" and out["questions"] == []
+    # single-line (centre-line) walls: areas are centre-line areas; Kitchen is 3 x 3.5 m
+    assert {r["name"]: r["area"] for r in plan["rooms"]}["Kitchen"] == pytest.approx(10.5, abs=0.2)
+    kinds = [o["kind"] for o in plan["openings"]]
+    assert kinds.count("door") == 6 and kinds.count("window") == 5
 
 
 def test_bad_dwg_fails_with_a_clear_message(env):

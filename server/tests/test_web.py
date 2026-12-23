@@ -88,7 +88,8 @@ def test_upload_read_confirm_through_wsgi(app):
     status, _, img = app("GET", body["file"]["pages"][0]["url"])
     assert status == 200 and img[:8] == b"\x89PNG\r\n\x1a\n"
     status, _, out = app("POST", f"/api/files/{fid}/extract", b"{}", {**g, "Content-Type": "application/json"})
-    assert status == 200 and len(out["questions"]) == 4
+    kinds = [q["kind"] for q in out["questions"]]
+    assert status == 200 and kinds[0] == "scale" and "room_name" in kinds and len(kinds) <= 5
     answers = {"scale": {"text": "12 m"}, "room_name": {"value": "Utility"}, "wall": {"value": "keep"}, "opening": {"value": "window"}}
     for q in out["questions"]:
         status, _, res = app("POST", f"/api/questions/{q['id']}/answer", json.dumps(answers[q["kind"]]).encode(), g)

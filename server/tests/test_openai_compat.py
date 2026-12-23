@@ -143,7 +143,7 @@ def test_full_pipeline_through_a_fake_host(tmp_path):
         assert "rejected by the validator" in json.loads(r.content)["messages"][1]["content"][1]["text"]
         return reply("<think>Reading the plan.</think>\n```json\n" + answer + "\n```")
 
-    s = Settings(data_dir=tmp_path, dwg_kind=None, dwg_path=None)
+    s = Settings(data_dir=tmp_path, dwg_kind=None, dwg_path=None, reader="v1")   # the v1 (all-AI) reader, kept for rollback
     st = LocalStore(tmp_path, "guest-1234abcd")
     pid = str(uuid.uuid4())
     f = service.upload_file(st, s, pid, "sample-2bhk.pdf", (FIXTURES / "sample-2bhk.pdf").read_bytes(), "Test")
