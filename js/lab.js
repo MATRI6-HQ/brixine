@@ -343,6 +343,7 @@
   }
 
   const submitted = new Set();
+  let leadP = null;   // the Lab's early-access contact; 'Open project' waits for it (CAPTCHA + API take a moment)
   async function createAndUpload() {
     busy = true; wiz.classList.add('busy');
     const next = $('#nextBtn'), back = $('#backBtn'); next.disabled = back.disabled = true;
@@ -360,8 +361,8 @@
       // Only contact details go to leads. Deduplicate within this tab.
       if (!submitted.has(data.contact_email)) {
         submitted.add(data.contact_email);
-        B.submitLead({ name: data.contact_name, email: data.contact_email, phone: data.contact_phone, role: data.role, consent: true }, 'lab')
-          .catch(() => submitted.delete(data.contact_email));
+        leadP = B.submitLead({ name: data.contact_name, email: data.contact_email, phone: data.contact_phone, role: data.role, consent: true }, 'lab')
+          .catch(e => { console.warn('Lab contact not saved:', e); submitted.delete(data.contact_email); });
       }
       const ul = $('#fileList');
       for (const x of picked.filter(p => p.state !== 'ok')) {
@@ -390,8 +391,9 @@
   }
   $('#anotherBtn').onclick = openWizard;
   const planUrl = p => Store.mode === 'live' ? 'plan.html?project=' + encodeURIComponent(p.id) : `plan.html?project=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.name || '')}`;
-  $('#openBtn').onclick = () => {
+  $('#openBtn').onclick = async () => {
     if (!created) return;
+    if (leadP) { $('#openBtn').disabled = true; await Promise.race([leadP, new Promise(r => setTimeout(r, 8000))]); $('#openBtn').disabled = false; }
     if (planApi) { location.href = planUrl(created); return; }
     const id = created.id; closeWizard(); setTimeout(() => openDrawer(id), 250);
   };
