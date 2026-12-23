@@ -22,11 +22,11 @@ def sharpness(img: Image.Image) -> float:
     return float(lap.var())
 
 
-def ingest_image(data: bytes, long_edge: int) -> IngestResult:
+def ingest_image(data: bytes, long_edge: int, max_pixels: int = 25_000_000) -> IngestResult:
     try:
         img = Image.open(io.BytesIO(data))
-        if img.width * img.height > 25_000_000:
-            raise IngestError("too_many_pixels", "Please resize the scan to 25 megapixels or less.")
+        if img.width * img.height > max_pixels:
+            raise IngestError("too_many_pixels", f"Please resize the scan to {max_pixels / 1e6:g} megapixels or less.")
         img.draft("RGB", (long_edge, long_edge))
         img.load()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as e:

@@ -18,7 +18,10 @@ def _load_dotenv(path: Path) -> None:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip().strip('"').strip("'")
+        key, value = key.strip(), value.strip()
+        if value[:1] not in ("'", '"') and " #" in value:
+            value = value.split(" #", 1)[0].rstrip()
+        value = value.strip('"').strip("'")
         if key and key not in os.environ:
             os.environ[key] = value
 
@@ -71,6 +74,11 @@ class Settings:
     max_questions: int = 5
     max_file_mb: float = 25
     max_pdf_pages: int = 12
+    max_image_pixels: int = 25_000_000
+    max_dxf_entities: int = 200_000  # after expanding blocks
+    ingest_timeout: float = 60      # s; a decoder running longer is killed
+    ingest_memory_mb: int = 768     # address-space limit per decoder process (Linux)
+    ingest_concurrency: int = 2     # decoders running at once per server process
     page_long_edge: int = 1568      # px; page images are sent to the model at this size
     dwg_kind: str | None = None
     dwg_path: str | None = None
@@ -98,5 +106,11 @@ def load_settings() -> Settings:
     s.confidence_threshold = _float("BRIXINE_CONFIDENCE_THRESHOLD", 0.7)
     s.max_questions = int(_float("BRIXINE_MAX_QUESTIONS", 5))
     s.max_file_mb = _float("BRIXINE_MAX_FILE_MB", 25)
+    s.max_pdf_pages = int(_float("BRIXINE_MAX_PDF_PAGES", 12))
+    s.max_image_pixels = int(_float("BRIXINE_MAX_IMAGE_MEGAPIXELS", 25) * 1_000_000)
+    s.max_dxf_entities = int(_float("BRIXINE_MAX_DXF_ENTITIES", 200_000))
+    s.ingest_timeout = _float("BRIXINE_INGEST_TIMEOUT_S", 60)
+    s.ingest_memory_mb = int(_float("BRIXINE_INGEST_MEMORY_MB", 768))
+    s.ingest_concurrency = int(_float("BRIXINE_INGEST_CONCURRENCY", 2))
     s.dwg_kind, s.dwg_path = find_dwg_converter()
     return s

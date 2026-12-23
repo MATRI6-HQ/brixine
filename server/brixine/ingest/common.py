@@ -12,9 +12,9 @@ SUPPORTED = {"dwg", "dxf", "pdf", "jpg", "jpeg", "png"}
 class IngestError(Exception):
     """A problem we can explain to the user. `code` is stable for the UI and tests."""
 
-    def __init__(self, code: str, message: str, retryable: bool = False):
+    def __init__(self, code: str, message: str, retryable: bool = False, status: int = 422):
         super().__init__(message)
-        self.code, self.message, self.retryable = code, message, retryable
+        self.code, self.message, self.retryable, self.status = code, message, retryable, status
 
 
 @dataclass

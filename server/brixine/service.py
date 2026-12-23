@@ -6,19 +6,16 @@ the store (row level security on Supabase, an owner check locally).
 from __future__ import annotations
 
 import hashlib
-import threading
 import uuid
 
 from .config import Settings
 from .extract import ExtractionError, run_extraction
 from .extract.providers.base import VisionProvider, VisionRequest
-from .ingest import IngestError, check_upload, ext_of, ingest
+from .ingest import IngestError, check_upload, ext_of, sandbox
 from .plans.versions import make_snapshot
 from .questions.apply import apply_answer
 from .questions.select import candidates, select_questions
 from .store import Store, StoreError
-
-_ingest_lock = threading.Lock()  # Serialize memory-heavy decoders on each worker.
 
 CONTENT_TYPES = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg", "dxf": "application/dxf",
                  "dwg": "application/acad"}
@@ -107,10 +104,15 @@ def ingest_file(store: Store, s: Settings, fid: str, data: bytes | None = None) 
     try:
         if data is None:
             data = store.get_object(f["path"])
-        with _ingest_lock:
-            res = ingest(data, f["file_name"], max_bytes=s.max_file_bytes, long_edge=s.page_long_edge,
-                         max_pages=s.max_pdf_pages, dwg_kind=s.dwg_kind, dwg_tool=s.dwg_path)
+        # Decoders run in a separate, time- and memory-limited process (ingest/sandbox.py).
+        res = sandbox.run(data, f["file_name"], max_bytes=s.max_file_bytes, long_edge=s.page_long_edge,
+                          max_pages=s.max_pdf_pages, dwg_kind=s.dwg_kind, dwg_tool=s.dwg_path,
+                          max_pixels=s.max_image_pixels, max_entities=s.max_dxf_entities, timeout=s.ingest_timeout,
+                          memory_mb=s.ingest_memory_mb, concurrency=s.ingest_concurrency)
     except IngestError as e:
+        if e.code == "busy":   # not the file's fault: leave it ready to retry
+            store.update("plan_files", fid, {"status": "uploaded"})
+            raise
         f = store.update("plan_files", fid, {"status": "failed", "error": e.message, "error_code": e.code})
         return file_view(store, f)
     pages = []

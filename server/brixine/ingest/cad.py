@@ -7,7 +7,9 @@ DWG: a closed format. We convert it to DXF with ODA File Converter or LibreDWG's
 """
 from __future__ import annotations
 
+import logging
 import math
+import os
 import shutil
 import subprocess
 import tempfile
@@ -42,14 +44,17 @@ def dwg_to_dxf(data: bytes, kind: str | None, tool: str | None, timeout: int = 9
         else:
             out = out_dir / "plan.dxf"
             cmd = [tool, "-y", "-o", str(out), str(src)]
+        env = {k: os.environ[k] for k in ("PATH", "LD_LIBRARY_PATH", "SYSTEMROOT", "TEMP", "TMP") if k in os.environ}
         try:
-            proc = subprocess.run(cmd, capture_output=True, timeout=timeout)
+            # No secrets in the converter's environment: it parses untrusted files.
+            proc = subprocess.run(cmd, capture_output=True, timeout=timeout, env=env)
         except subprocess.TimeoutExpired as e:
             raise IngestError("dwg_failed", "Converting the DWG took too long. " + EXPORT_HINT, retryable=True) from e
         if not out.exists() or out.stat().st_size == 0:
             detail = (proc.stderr or proc.stdout or b"").decode("utf-8", "replace").strip().splitlines()[-1:] or [""]
+            logging.warning("DWG conversion failed (exit %s): %s", proc.returncode, detail[0][:200])
             raise IngestError("dwg_failed", "We couldn't convert this DWG (it may be damaged or a very new version). "
-                              + EXPORT_HINT + (f" [{detail[0][:120]}]" if detail[0] else ""))
+                              + EXPORT_HINT)
         return out.read_bytes()
 
 
@@ -58,12 +63,23 @@ def converter_available(kind: str | None, tool: str | None) -> bool:
 
 
 # ----------------------------------------------------------------------------- DXF
-def _flatten(entities, depth=0):
+MAX_ENTITIES = 200_000   # after expanding blocks; a few KB of nested blocks can otherwise expand to millions
+TOO_COMPLEX = ("This drawing is too complex for us to read (it expands to more than {n:,} lines and shapes). "
+               "Delete extra layers or blocks, or export only the floor plan, and upload it again.")
+
+
+def _flatten(entities, depth=0, budget=None):
+    budget = budget if budget is not None else [MAX_ENTITIES]
     for e in entities:
+        budget[0] -= 1
+        if budget[0] < 0:
+            raise IngestError("too_complex", TOO_COMPLEX.format(n=MAX_ENTITIES))
         t = e.dxftype()
         if t in ("INSERT", "DIMENSION") and depth < 6:
             try:
-                yield from _flatten(e.virtual_entities(), depth + 1)
+                yield from _flatten(e.virtual_entities(), depth + 1, budget)
+            except IngestError:
+                raise
             except Exception:
                 continue
             if t == "DIMENSION":
@@ -109,7 +125,7 @@ def _text(e) -> str:
     return ""
 
 
-def ingest_dxf(data: bytes, long_edge: int, kind: str = "dxf") -> IngestResult:
+def ingest_dxf(data: bytes, long_edge: int, kind: str = "dxf", max_entities: int = MAX_ENTITIES) -> IngestResult:
     with tempfile.NamedTemporaryFile(suffix=".dxf", delete=False) as f:
         f.write(data)
         path = f.name
@@ -121,7 +137,7 @@ def ingest_dxf(data: bytes, long_edge: int, kind: str = "dxf") -> IngestResult:
         Path(path).unlink(missing_ok=True)
 
     msp = doc.modelspace()
-    ents = [e for e in _flatten(msp) if e.dxftype() != "DIMENSION"]
+    ents = [e for e in _flatten(msp, budget=[max_entities]) if e.dxftype() != "DIMENSION"]
     dims = [e for e in msp if e.dxftype() == "DIMENSION"]
     geo = [(e, _points(e)) for e in ents]
     pts = [p for _, ps in geo for p in ps if _.dxftype() not in ("TEXT", "MTEXT")]

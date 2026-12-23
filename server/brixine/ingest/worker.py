@@ -1,0 +1,60 @@
+"""Child process for ingest.sandbox. Usage: python -E -P worker.py <work dir>
+
+Reads <work>/input.bin and <work>/job.json, writes <work>/result.json + page PNGs,
+or <work>/error.json for a problem we can explain to the user.
+"""
+import json
+import sys
+from pathlib import Path
+
+
+def _limit(memory_mb: int, cpu_seconds: int) -> None:
+    """Hard limits for this process and anything it starts (Linux / macOS; Windows has none)."""
+    try:
+        import resource
+    except ImportError:
+        return
+    mb = 1024 * 1024
+    for which, value in ((resource.RLIMIT_AS, memory_mb * mb), (resource.RLIMIT_CPU, cpu_seconds),
+                         (resource.RLIMIT_FSIZE, 512 * mb), (resource.RLIMIT_CORE, 0)):
+        try:
+            resource.setrlimit(which, (value, value))
+        except (ValueError, OSError):
+            pass
+
+
+def main(work: Path) -> int:
+    job = json.loads((work / "job.json").read_text(encoding="utf-8"))
+    _limit(job["memory_mb"], job["cpu_seconds"])  # before the big libraries are loaded
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the server/ folder
+    from brixine.ingest import IngestError, ingest
+    from brixine.ingest import cad
+
+    cad_timeout = job.get("dwg_timeout", 50)
+    original = cad.dwg_to_dxf
+    cad.dwg_to_dxf = lambda data, kind, tool, timeout=cad_timeout: original(data, kind, tool, timeout)
+    try:
+        res = ingest((work / "input.bin").read_bytes(), job["name"], max_bytes=job["max_bytes"], long_edge=job["long_edge"],
+                     max_pages=job["max_pages"], dwg_kind=job["dwg_kind"], dwg_tool=job["dwg_tool"],
+                     max_pixels=job["max_pixels"], max_entities=job["max_entities"])
+    except IngestError as e:
+        (work / "error.json").write_text(json.dumps({"code": e.code, "message": e.message, "retryable": e.retryable}), encoding="utf-8")
+        return 0
+    except MemoryError:
+        (work / "error.json").write_text(json.dumps({"code": "too_complex", "message": (
+            "This file needs more memory to prepare than we allow. Export only the floor plan page or layer, "
+            "or a smaller image, and upload it again.")}), encoding="utf-8")
+        return 0
+    pages = []
+    for pg in res.pages:
+        f = f"page-{pg.index}.png"
+        (work / f).write_bytes(pg.png)
+        pages.append({"index": pg.index, "width": pg.width, "height": pg.height, "score": pg.score, "file": f})
+    (work / "result.json").write_text(json.dumps({
+        "kind": res.kind, "pages": pages, "hints": res.hints, "warnings": res.warnings,
+        "selected_page": res.selected_page, "page_count": res.page_count}, ensure_ascii=False), encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(Path(sys.argv[1])))

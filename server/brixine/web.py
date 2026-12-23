@@ -113,7 +113,7 @@ class Api:
         except ApiError as e:
             res = self._err(e.status, e.code, e.message, e.retryable, e.details)
         except IngestError as e:
-            res = self._err(422, e.code, e.message, e.retryable)
+            res = self._err(getattr(e, "status", 422), e.code, e.message, e.retryable)
         except ExtractionError as e:
             res = self._err(502 if e.code == "model_failed" else 422, e.code, e.message, e.retryable, e.details)
         except SnapshotError as e:

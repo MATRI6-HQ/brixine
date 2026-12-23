@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from .cad import dwg_to_dxf, ingest_dxf
 from .common import SUPPORTED, IngestError, IngestResult, Page
+from . import sandbox  # noqa: E402,F401  (re-exported for the service)
 from .raster import ingest_image, ingest_pdf
 
 __all__ = ["ingest", "check_upload", "IngestError", "IngestResult", "Page", "SUPPORTED"]
@@ -34,17 +35,19 @@ def check_upload(name: str, size: int, max_bytes: int) -> str:
 
 
 def ingest(data: bytes, name: str, *, max_bytes: int, long_edge: int = 1568, max_pages: int = 12,
-           dwg_kind: str | None = None, dwg_tool: str | None = None) -> IngestResult:
+           dwg_kind: str | None = None, dwg_tool: str | None = None, max_pixels: int = 25_000_000,
+           max_entities: int = 200_000) -> IngestResult:
+    """Decode a plan in THIS process. The API calls it through ingest.sandbox, never directly."""
     ext = check_upload(name, len(data), max_bytes)
     if not _MAGIC[ext](data):
         raise IngestError("corrupt", f"“{name}” doesn't look like a real {ext.upper()} file. It may be damaged or renamed.")
     if ext == "pdf":
         return ingest_pdf(data, long_edge, max_pages)
     if ext in ("png", "jpg"):
-        return ingest_image(data, long_edge)
+        return ingest_image(data, long_edge, max_pixels)
     if ext == "dxf":
-        return ingest_dxf(data, long_edge)
+        return ingest_dxf(data, long_edge, max_entities=max_entities)
     dxf = dwg_to_dxf(data, dwg_kind, dwg_tool)
-    res = ingest_dxf(dxf, long_edge, kind="dwg")
+    res = ingest_dxf(dxf, long_edge, kind="dwg", max_entities=max_entities)
     res.warnings.insert(0, "Converted from DWG to DXF on the server.")
     return res
