@@ -113,3 +113,8 @@ img{max-width:100%;display:block}
 
 /* Cloudflare Turnstile: only visible when Cloudflare asks for a click */
 body > .captcha-box{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999}
+
+/* Privacy consent before upload (Lab and plan page) */
+.consent-row{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0;font-size:13px;line-height:1.5;color:var(--text-2);cursor:pointer}
+.consent-row input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--clay);cursor:pointer}
+.consent-row a{color:inherit;text-decoration:underline;text-underline-offset:2px}

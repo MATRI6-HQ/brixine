@@ -1,7 +1,7 @@
 // Plan workspace: phase 1 (upload + ingest) -> phase 2 (AI reads, asks only if needed) -> phase 3 (confirm).
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const API = window.BrixineAPI, ING = window.PlanIngest, Q = window.PlanQuestions, G = window.PlanGeo;
+  const B = window.Brixine, API = window.BrixineAPI, ING = window.PlanIngest, Q = window.PlanQuestions, G = window.PlanGeo;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
   const params = new URLSearchParams(location.search);
@@ -43,6 +43,9 @@
     catch (e) { stage('sUpload', 1); alertBox("Couldn't open this project.", e.message, boot); return; }
     hideAlert();
     S.name = st.project.name; $('#pName').textContent = S.name; document.title = 'Brixine Lab | ' + S.name;
+    // Projects made before the privacy notice existed ask once, before the next upload.
+    S.consented = S.health.store !== 'supabase' || !!st.project.privacy_version;
+    $('#upConsent').hidden = S.consented;
     route(st);
   }
   const HOSTS = { groq: 'Groq', openrouter: 'OpenRouter', xai: 'xAI', ollama: 'Ollama (local)', openai_compat: '' };
@@ -81,6 +84,12 @@
     hideAlert();
     const err = ING.check(file, S.health?.max_file_mb || 25);
     if (err) { alertBox("That file can't be used.", err); return; }
+    if (!S.consented) {
+      if (!$('#upConsentBox').checked) { alertBox('Please agree to the privacy notice first.', 'Tick the box under the upload area, then add your plan again.'); $('#upConsentBox').focus(); return; }
+      const { error } = await B.client.from('projects').update({ privacy_version: B.PRIVACY_VERSION }).eq('id', S.pid);
+      if (error) { alertBox("Couldn't save your consent.", B.explain(error)); return; }
+      S.consented = true; $('#upConsent').hidden = true;
+    }
     S.busy = true; S.extraction = null;
     const ext = ING.extOf(file.name), pv = $('#preview');
     pv.classList.add('busy'); pv.classList.remove('ready', 'failed');

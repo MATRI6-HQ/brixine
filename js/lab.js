@@ -56,7 +56,7 @@
     },
 
     async create(p) {
-      const row = { id: uuid(), name: p.name, property_type: p.property_type || null, location: p.location || null, contact_name: p.contact_name, contact_email: p.contact_email, contact_phone: p.contact_phone || null, role: p.role || null, status: 'uploaded', step: 1 };
+      const row = { id: uuid(), name: p.name, property_type: p.property_type || null, location: p.location || null, contact_name: p.contact_name, contact_email: p.contact_email, contact_phone: p.contact_phone || null, role: p.role || null, status: 'uploaded', step: 1, privacy_version: B.PRIVACY_VERSION };
       if (this.mode === 'demo') {
         const list = this._local(); const item = { ...row, created_at: new Date().toISOString(), plan_files: [] };
         list.unshift(item); this._save(list); return item;
@@ -273,6 +273,7 @@
       if (!B.emailOk(form.contact_email.value.trim())) bad.push(['contact_email', 'Please add a valid email so we can send you results.']);
     }
     if (n === 2 && !picked.length) { say(msg, 'Add at least one floor plan file.'); return false; }
+    if (n === 2 && !form.consent.checked) { say(msg, 'Please tick the box to agree to the privacy notice before uploading.'); form.consent.focus(); return false; }
     bad.forEach(([f]) => form[f].closest('.field').classList.add('bad'));
     if (bad.length) { say(msg, bad[0][1]); form[bad[0][0]].focus(); return false; }
     return true;
@@ -359,7 +360,7 @@
       // Only contact details go to leads. Deduplicate within this tab.
       if (!submitted.has(data.contact_email)) {
         submitted.add(data.contact_email);
-        B.submitLead({ name: data.contact_name, email: data.contact_email, phone: data.contact_phone, role: data.role }, 'lab')
+        B.submitLead({ name: data.contact_name, email: data.contact_email, phone: data.contact_phone, role: data.role, consent: true }, 'lab')
           .catch(() => submitted.delete(data.contact_email));
       }
       const ul = $('#fileList');
