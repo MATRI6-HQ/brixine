@@ -66,10 +66,8 @@
     let { data: { session } } = await client.auth.getSession();
     if (session) return session;
     let options;
-    if (apiBase) {
-      const h = await apiHealth().catch(() => null);   // no API answer: try without; Supabase says if a token is needed
-      if (h?.turnstile_site_key) options = { captchaToken: await captchaToken(h.turnstile_site_key) };
-    }
+    const h = await apiHealth().catch(() => null);   // no API answer: try without; Supabase says if a token is needed
+    if (h?.turnstile_site_key) options = { captchaToken: await captchaToken(h.turnstile_site_key) };
     const { data, error } = await client.auth.signInAnonymously(options ? { options } : undefined);
     if (error) throw Object.assign(error, { stage: 'auth' });
     return data.session;
@@ -85,9 +83,11 @@
       page: location.pathname.split('/').pop() || 'index.html',
       referrer: document.referrer ? clean(new URL(document.referrer).origin, 300) : null
     };
-    // Live site: through the API (CAPTCHA check + per-network limit). Leads can't be written directly.
-    if (apiBase) {
-      const h = await apiHealth().catch(() => { throw new Error("Couldn't reach Brixine. Check your connection and try again in a minute."); });
+    // Through the API whenever there is one (CAPTCHA check + per-network limit); on the live
+    // site leads can't be written directly. A static local preview without the API falls back.
+    const h = await apiHealth().catch(() => null);
+    if (!h && apiBase) throw new Error("Couldn't reach Brixine. Check your connection and try again in a minute.");
+    if (h) {
       const body = { ...row, consent: !!data.consent, website: data.website || '' };
       if (h.turnstile_site_key) body.captcha_token = await captchaToken(h.turnstile_site_key, data.captchaHost);
       const res = await fetch(apiBase + '/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
