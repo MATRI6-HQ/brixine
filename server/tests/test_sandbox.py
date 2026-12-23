@@ -122,6 +122,9 @@ def test_decoder_gets_no_secrets(monkeypatch):
 
 @pytest.mark.skipif(os.name != "posix", reason="memory limits use setrlimit (Linux, as on Render)")
 def test_memory_limit_stops_a_greedy_decoder():
+    # The budget is on top of the loaded libraries; 2 MB can't hold a decoded 2000x1500 scan.
     with pytest.raises(IngestError) as e:
-        sandbox.run((FIXTURES / "sample-2bhk.pdf").read_bytes(), "plan.pdf", **LIMITS, memory_mb=40)
+        sandbox.run((FIXTURES / "sample-2bhk-noscale.jpg").read_bytes(), "scan.jpg", **LIMITS, memory_mb=2)
     assert e.value.code in ("too_complex", "ingest_failed")
+    # ...while the default budget prepares the same file.
+    assert sandbox.run((FIXTURES / "sample-2bhk-noscale.jpg").read_bytes(), "scan.jpg", **LIMITS, memory_mb=256).pages

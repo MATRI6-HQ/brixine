@@ -8,15 +8,35 @@ import sys
 from pathlib import Path
 
 
+def _vm_bytes() -> int:
+    """This process's current virtual size (Linux), so the limit is a budget on top of it."""
+    try:
+        with open("/proc/self/status", encoding="ascii") as f:
+            for line in f:
+                if line.startswith("VmSize:"):
+                    return int(line.split()[1]) * 1024
+    except OSError:
+        pass
+    return 0
+
+
 def _limit(memory_mb: int, cpu_seconds: int) -> None:
-    """Hard limits for this process and anything it starts (Linux / macOS; Windows has none)."""
+    """Hard limits for this process and anything it starts (Linux / macOS; Windows has none).
+
+    Called after the decoding libraries are imported: the address-space limit is the current
+    size plus `memory_mb`, so library code and reserved-but-unused mappings never count
+    against the budget, only what decoding the file adds.
+    """
     try:
         import resource
     except ImportError:
         return
     mb = 1024 * 1024
-    for which, value in ((resource.RLIMIT_AS, memory_mb * mb), (resource.RLIMIT_CPU, cpu_seconds),
-                         (resource.RLIMIT_FSIZE, 512 * mb), (resource.RLIMIT_CORE, 0)):
+    limits = [(resource.RLIMIT_CPU, cpu_seconds), (resource.RLIMIT_FSIZE, 512 * mb), (resource.RLIMIT_CORE, 0)]
+    base = _vm_bytes()
+    if base:
+        limits.append((resource.RLIMIT_AS, base + memory_mb * mb))
+    for which, value in limits:
         try:
             resource.setrlimit(which, (value, value))
         except (ValueError, OSError):
@@ -25,10 +45,10 @@ def _limit(memory_mb: int, cpu_seconds: int) -> None:
 
 def main(work: Path) -> int:
     job = json.loads((work / "job.json").read_text(encoding="utf-8"))
-    _limit(job["memory_mb"], job["cpu_seconds"])  # before the big libraries are loaded
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the server/ folder
     from brixine.ingest import IngestError, ingest
-    from brixine.ingest import cad
+    from brixine.ingest import cad, raster  # noqa: F401  (load PyMuPDF, Pillow, ezdxf, numpy first)
+    _limit(job["memory_mb"], job["cpu_seconds"])  # then cap what decoding THIS file may add
 
     cad_timeout = job.get("dwg_timeout", 50)
     original = cad.dwg_to_dxf
