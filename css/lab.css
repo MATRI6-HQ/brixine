@@ -192,3 +192,5 @@ body.lab{min-height:100vh;background:radial-gradient(ellipse at 70% 0%,var(--sta
  .wizard{padding:0}.wiz-sheet{max-height:100vh;height:100%}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+#stages li.wait small{animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.4}}

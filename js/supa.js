@@ -16,11 +16,25 @@
   let healthP = null;
   function apiHealth() {
     if (!healthP) {
-      healthP = fetch(apiBase + '/api/health', { signal: AbortSignal.timeout(90000) })
+      healthP = fetch(apiBase + '/api/health', { signal: AbortSignal.timeout(60000), cache: 'no-store' })
         .then(r => (r.ok ? r.json() : Promise.reject(new Error('health ' + r.status))))
         .catch(e => { healthP = null; throw e; });
     }
     return healthP;
+  }
+
+  // Keep trying while the free server wakes up (it sleeps when idle; waking takes up to a
+  // minute or two). onSlow runs once if it isn't answering after 3 s, to show "getting ready".
+  async function wakeApi(onSlow, tries = 4) {
+    const slow = setTimeout(() => onSlow && onSlow(), 3000);
+    try {
+      for (let i = 0; ; i++) {
+        try { return await apiHealth(); } catch (e) {
+          if (i >= tries - 1) throw e;
+          await new Promise(r => setTimeout(r, 2000 * (i + 1)));
+        }
+      }
+    } finally { clearTimeout(slow); }
   }
 
   // Cloudflare Turnstile: a one-time token proving a person is here. Usually invisible;
@@ -119,5 +133,5 @@
       return JSON.parse(sessionStorage.getItem('brixine-contact') || 'null');
     } catch { return null; }
   }
-  window.Brixine = { contact, client, ready, cfg, submitLead, emailOk, clean, explain, apiHealth, captchaToken, guestSession, PRIVACY_VERSION };
+  window.Brixine = { contact, client, ready, cfg, submitLead, emailOk, clean, explain, apiHealth, wakeApi, captchaToken, guestSession, PRIVACY_VERSION };
 })();

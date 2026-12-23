@@ -157,13 +157,13 @@
   function setMode() {
     const m = $('#mode');
     m.className = 'mode mono ' + Store.mode;
-    m.querySelector('b').textContent = Store.mode === 'live' ? 'Connected' : 'Demo mode';
+    m.querySelector('b').textContent = Store.mode === 'live' ? 'Connected' : cfg.apiBase ? 'Offline' : 'Demo mode';
     const who = B.contact();
     $('#whoami').textContent = who?.email || (Store.mode === 'live' ? 'Guest session' : 'Guest');
     const ban = $('#banner');
     if (Store.mode === 'demo' && cfg.apiBase) {
       ban.hidden = false;
-      ban.textContent = 'Storage is unavailable. Project creation and uploads are paused. Check your connection and reload.';
+      ban.textContent = (/security check/i.test(Store.reason || '') ? Store.reason : 'Storage is unavailable. Project creation and uploads are paused. Check your connection and reload.');
     } else if (Store.mode === 'demo') { ban.hidden = false; ban.innerHTML = '<b>Demo mode.</b> ' + Store.reason; } else ban.hidden = true;
   }
 
@@ -541,14 +541,15 @@
   renderStages($('#stages'));
   const ready = Store.init();
   // A cold start may finish while the project drawer or wizard is open.
+  // Opening the Lab wakes the plan server (the free plan sleeps when idle) and keeps
+  // trying, showing "Getting ready" instead of looking broken while it starts.
+  const setReader = (cls, note) => { STAGES[1] = ['AI reads your plan', cls, note]; STAGES[2] = ['Confirm the plan', cls, note]; renderStages($('#stages')); };
   async function checkReader() {
     try {
-      const res = await fetch((cfg.apiBase || '').replace(/\/$/, '') + '/api/health', { signal: AbortSignal.timeout(90000) });
-      if (!res.ok) return;
-      const health = await res.json();
+      const health = await B.wakeApi(() => { if (!planApi) setReader('next wait', 'Getting ready…'); });
       await ready;
-      if (!health.ok || (health.store === 'supabase' && Store.mode !== 'live')) return;
-    } catch { return; }
+      if (!health.ok || (health.store === 'supabase' && Store.mode !== 'live')) { setReader('next', 'Building now'); return; }
+    } catch { setReader('next', 'Building now'); return; }
     planApi = true;
     STAGES[1] = ['AI reads your plan', 'live', 'Live now']; STAGES[2] = ['Confirm the plan', 'live', 'Live now'];
     renderStages($('#stages'));

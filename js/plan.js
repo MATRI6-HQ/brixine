@@ -32,7 +32,7 @@
 
   /* ---------------------------------------------------------------- boot */
   async function boot() {
-    try { S.health = await API.health(); }
+    try { S.health = await API.health(() => setBadge('wait', 'Getting things ready…')); }
     catch (e) { setBadge('down', 'Server offline'); stage('sUpload', 1); alertBox("Can't reach the plan server.", e.message, boot); return; }
     const h = S.health;
     $$('.maxMb').forEach(x => { x.textContent = h.max_file_mb; });

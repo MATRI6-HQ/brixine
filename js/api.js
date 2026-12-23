@@ -18,7 +18,7 @@
 
   // In Supabase mode the server needs the visitor's own sign-in token (row level security).
   async function auth() {
-    if (!health) health = await get('/api/health', false);
+    if (!health) health = await B.wakeApi().catch(e => { throw wrap(e); });
     if (health.store !== 'supabase') return { 'X-Brixine-Guest': guestId() };
     if (!B.client) throw new ApiError('The plan server uses Supabase, but this page has no Supabase keys (js/config.js).', { retryable: false });
     let s;
@@ -74,7 +74,7 @@
 
   window.BrixineAPI = {
     ApiError,
-    health: async () => (health = await get('/api/health', false)),
+    health: async onSlow => (health = await B.wakeApi(onSlow).catch(e => { throw wrap(e); })),
     project(id, name, file) {
       const query = new URLSearchParams();
       if (file) query.set('file', file);

@@ -201,3 +201,5 @@ body.plan{--amber:#d08a1a}
  .flow{gap:3px}.flow span{gap:4px}.flow span:not(.on) b~*{display:none}
  .q-free{flex-direction:column;align-items:stretch}
 }
+.mode.wait i{background:var(--glow,#f6c97f);box-shadow:0 0 0 3px #f6c97f2b;animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.35}}
