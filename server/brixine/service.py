@@ -137,7 +137,7 @@ def select_page(store: Store, fid: str, page: int) -> dict:
 
 
 # ----------------------------------------------------------------------------- phase 2
-def extract(store: Store, s: Settings, provider: VisionProvider, fid: str, page: int | None = None) -> dict:
+def extract(store: Store, s: Settings, provider: VisionProvider, fid: str, page: int | None = None, claim=None) -> dict:
     f = _file(store, fid)
     if f.get("status") != "ingested":
         raise StoreError("This file hasn't been prepared yet. Upload it again or retry the preparation step.", 409, "not_ingested")
@@ -147,6 +147,8 @@ def extract(store: Store, s: Settings, provider: VisionProvider, fid: str, page:
         raise StoreError("That page doesn't exist in this file.", 400, "bad_page")
     if page != f.get("selected_page"):
         f = store.update("plan_files", fid, {"selected_page": page})
+    if claim:
+        claim()   # daily AI limits; raises before anything is sent to the model
     hints = (f.get("hints") or {}).get(str(page), {})
     req = VisionRequest(store.get_object(pg["path"]), pg["width"], pg["height"], hints, f.get("sha256") or "", page=page)
     base = {"project_id": f["project_id"], "file_id": fid, "page": page, "provider": provider.name, "model": provider.model}

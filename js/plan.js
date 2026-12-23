@@ -167,7 +167,8 @@
       if (S.questions.length) showQuestions(); else showClear();
     } catch (e) {
       showUpload(); if (S.file) showFile(S.file);
-      const title = e.code === 'bad_output' ? "The AI's answer didn't make sense." : e.code === 'model_failed' ? "The AI couldn't read the plan." : 'Reading failed.';
+      const title = e.code === 'ai_limit' ? 'Daily limit reached.' : e.code === 'ai_paused' ? 'AI reading is paused.'
+        : e.code === 'bad_output' ? "The AI's answer didn't make sense." : e.code === 'model_failed' ? "The AI couldn't read the plan." : 'Reading failed.';
       alertBox(title, e.message, e.retryable ? read : null);
     } finally { S.busy = false; clearInterval(S.timer); }
   }

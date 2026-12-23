@@ -9,6 +9,7 @@ use it:
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import mimetypes
 import re
@@ -55,6 +56,7 @@ class Request:
     content_length: int
     read: Callable[[int], bytes]              # read n bytes of the body
     store: SupabaseStore | None = None
+    remote_addr: str = ""
 
 
 @dataclass
@@ -245,7 +247,39 @@ class Api:
                 if len(recent) >= 6:
                     raise ApiError(429, "rate_limit", "Please wait a minute before reading another plan.", True)
                 self._reads[store.owner] = recent + [now]
-        return self.json(200, service.extract(store, self.s, self.provider, fid, page))
+        return self.json(200, service.extract(store, self.s, self.provider, fid, page, claim=lambda: self.claim_ai(req, store)))
+
+    # ------------------------------------------------------------------ daily limits
+    AI_LIMIT_MESSAGES = {
+        "user": "You've used today's {n} AI plan reads. Your plan is saved here: come back tomorrow to read it.",
+        "ip": "Today's AI plan-read limit for your network has been reached. Your plan is saved: please try again tomorrow.",
+        "global": "Brixine has reached today's limit for AI plan reading. Your plan is saved: please try again tomorrow.",
+    }
+
+    def client_ip(self, req: Request) -> str:
+        ip = (req.headers(self.s.client_ip_header) or "").strip()
+        if not ip:
+            ip = (req.headers("X-Forwarded-For") or "").split(",")[0].strip()
+        return (ip or req.remote_addr or "unknown")[:64]
+
+    def ip_key(self, req: Request) -> str:
+        """IP addresses are stored only as a keyed hash."""
+        return hmac.new((self.s.server_secret or "local").encode(), self.client_ip(req).encode(), hashlib.sha256).hexdigest()[:32]
+
+    def claim_ai(self, req: Request, store) -> None:
+        if store.kind == "supabase" and len(self.s.server_secret) < 32:
+            logging.error("BRIXINE_SERVER_SECRET is missing or too short: AI reads are paused (fail closed).")
+            raise ApiError(503, "ai_paused", "AI plan reading is paused for maintenance. Your plan is saved: please try again later.")
+        limits = [{"scope": "user", "key": store.owner, "limit": self.s.ai_per_user_day},
+                  {"scope": "ip", "key": self.ip_key(req), "limit": self.s.ai_per_ip_day},
+                  {"scope": "global", "key": "all", "limit": self.s.ai_global_day}]
+        try:
+            hit = store.claim(self.s.server_secret, "ai_read", limits)
+        except StoreError as e:
+            logging.error("Daily AI limits unavailable (%s): AI reads are paused (fail closed).", e.code)
+            raise ApiError(503, "ai_paused", "AI plan reading is paused for maintenance. Your plan is saved: please try again later.")
+        if hit != "ok":
+            raise ApiError(429, "ai_limit", self.AI_LIMIT_MESSAGES.get(hit, self.AI_LIMIT_MESSAGES["global"]).format(n=self.s.ai_per_user_day))
 
     def answer(self, req: Request, qid: str) -> Response:
         return self.json(200, service.answer(self.store_for(req), self.s, qid, self._json_body(req)))

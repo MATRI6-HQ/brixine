@@ -48,7 +48,8 @@ class Handler(BaseHTTPRequestHandler):
                 n = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 n = 0
-            req = Request(self.command, url.path, url.query, self.headers.get, n, self.rfile.read)
+            req = Request(self.command, url.path, url.query, self.headers.get, n, self.rfile.read,
+                          remote_addr=self.client_address[0])
             res = API.handle(req)
             try:
                 self._send(res.status, res.body, res.headers)

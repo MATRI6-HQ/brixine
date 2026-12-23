@@ -45,7 +45,8 @@ def application(environ, start_response):
         except ValueError:
             n = 0
         stream = environ["wsgi.input"]
-        req = Request(method, path, environ.get("QUERY_STRING", ""), _headers(environ), n, stream.read)
+        req = Request(method, path, environ.get("QUERY_STRING", ""), _headers(environ), n, stream.read,
+                      remote_addr=environ.get("REMOTE_ADDR", ""))
         res = API.handle(req)
         res_status, body, headers = res.status, res.body, res.headers
     headers = headers + [("Content-Length", str(len(body))), ("X-Content-Type-Options", "nosniff")]

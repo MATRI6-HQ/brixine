@@ -39,6 +39,12 @@ class Store(Protocol):
     def put_object(self, path: str, data: bytes, content_type: str) -> None: ...
     def get_object(self, path: str) -> bytes: ...
     def object_url(self, path: str) -> str: ...
+    def claim(self, secret: str, kind: str, limits: list[dict]) -> str: ...
+
+
+def today_india() -> str:
+    from datetime import timedelta
+    return (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).date().isoformat()
 
 
 # ----------------------------------------------------------------------------- local
@@ -128,6 +134,21 @@ class LocalStore:
     def object_url(self, path: str) -> str:
         return "/api/objects/" + quote(path)
 
+    def claim(self, secret: str, kind: str, limits: list[dict]) -> str:
+        """Same rules as public.brixine_claim in Postgres, for local runs and tests."""
+        with self._lock:
+            db = self._load()
+            usage = db.setdefault("_usage", {})
+            day = today_india()
+            keys = [f"{day}|{kind}:{x['scope']}|{x['key']}" for x in limits]
+            for k, x in zip(keys, limits):
+                if usage.get(k, 0) >= x["limit"]:
+                    return x["scope"]
+            for k in keys:
+                usage[k] = usage.get(k, 0) + 1
+            self._save(db)
+            return "ok"
+
 
 # ----------------------------------------------------------------------------- supabase
 class SupabaseStore:
@@ -149,6 +170,8 @@ class SupabaseStore:
         code = str(body.get("code", ""))
         if code in ("PGRST205", "42P01") or "does not exist" in msg:
             raise StoreError("The database is missing the plan tables. Run the migration in supabase/migrations.", 500, "schema_missing")
+        if code == "P0001":   # a limit enforced by the database (e.g. projects or files per guest)
+            raise StoreError(msg[:300], 429, "limit")
         if r.status_code in (401, 403) or code == "42501":
             raise StoreError("You don't have access to this project.", 403, "forbidden")
         if r.status_code == 409 or code == "23505":
@@ -196,6 +219,13 @@ class SupabaseStore:
 
     def get_object(self, path: str) -> bytes:
         return self._check(self.http.get(f"{self.url}/storage/v1/object/authenticated/{self.bucket}/{self._opath(path)}")).content
+
+    def claim(self, secret: str, kind: str, limits: list[dict]) -> str:
+        r = self.http.post(f"{self.url}/rest/v1/rpc/brixine_claim", json={"p_secret": secret, "p_kind": kind, "p_limits": limits})
+        if r.status_code == 200:
+            return r.json()
+        # Function missing (migration not run) or secret rejected: callers fail closed.
+        raise StoreError("Daily limits are not set up on the server.", 503, "limits_unavailable")
 
     def object_url(self, path: str) -> str:
         r = self._check(self.http.post(f"{self.url}/storage/v1/object/sign/{self.bucket}/{self._opath(path)}", json={"expiresIn": 3600}))

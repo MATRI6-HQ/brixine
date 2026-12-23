@@ -80,6 +80,12 @@ class Settings:
     ingest_memory_mb: int = 768     # address-space limit per decoder process (Linux)
     ingest_concurrency: int = 2     # decoders running at once per server process
     page_long_edge: int = 1568      # px; page images are sent to the model at this size
+    # Daily AI plan-read limits (India time). Kept in the database (supabase mode) or server/.data (local).
+    server_secret: str = ""         # BRIXINE_SERVER_SECRET: lets the API update the counters; never sent to browsers
+    ai_per_user_day: int = 10
+    ai_per_ip_day: int = 30
+    ai_global_day: int = 150
+    client_ip_header: str = "CF-Connecting-IP"   # set by Cloudflare in front of Render; X-Forwarded-For is the fallback
     dwg_kind: str | None = None
     dwg_path: str | None = None
 
@@ -112,5 +118,10 @@ def load_settings() -> Settings:
     s.ingest_timeout = _float("BRIXINE_INGEST_TIMEOUT_S", 60)
     s.ingest_memory_mb = int(_float("BRIXINE_INGEST_MEMORY_MB", 768))
     s.ingest_concurrency = int(_float("BRIXINE_INGEST_CONCURRENCY", 2))
+    s.server_secret = os.environ.get("BRIXINE_SERVER_SECRET", "")
+    s.ai_per_user_day = int(_float("BRIXINE_AI_READS_PER_USER_DAY", 10))
+    s.ai_per_ip_day = int(_float("BRIXINE_AI_READS_PER_IP_DAY", 30))
+    s.ai_global_day = int(_float("BRIXINE_AI_READS_GLOBAL_DAY", 150))
+    s.client_ip_header = os.environ.get("BRIXINE_CLIENT_IP_HEADER", s.client_ip_header)
     s.dwg_kind, s.dwg_path = find_dwg_converter()
     return s
