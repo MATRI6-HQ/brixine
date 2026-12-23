@@ -83,8 +83,8 @@ class Settings:
     # Daily AI plan-read limits (India time). Kept in the database (supabase mode) or server/.data (local).
     server_secret: str = ""         # BRIXINE_SERVER_SECRET: lets the API update the counters; never sent to browsers
     ai_per_user_day: int = 10
-    ai_per_ip_day: int = 30
-    ai_global_day: int = 150
+    ai_per_ip_day: int = 20
+    ai_global_day: int = 40         # Groq free tier: 100 requests a day, and a read can take 2
     client_ip_header: str = "CF-Connecting-IP"   # set by Cloudflare in front of Render; X-Forwarded-For is the fallback
     dwg_kind: str | None = None
     dwg_path: str | None = None
@@ -120,8 +120,8 @@ def load_settings() -> Settings:
     s.ingest_concurrency = int(_float("BRIXINE_INGEST_CONCURRENCY", 2))
     s.server_secret = os.environ.get("BRIXINE_SERVER_SECRET", "")
     s.ai_per_user_day = int(_float("BRIXINE_AI_READS_PER_USER_DAY", 10))
-    s.ai_per_ip_day = int(_float("BRIXINE_AI_READS_PER_IP_DAY", 30))
-    s.ai_global_day = int(_float("BRIXINE_AI_READS_GLOBAL_DAY", 150))
+    s.ai_per_ip_day = int(_float("BRIXINE_AI_READS_PER_IP_DAY", 20))
+    s.ai_global_day = int(_float("BRIXINE_AI_READS_GLOBAL_DAY", 40))
     s.client_ip_header = os.environ.get("BRIXINE_CLIENT_IP_HEADER", s.client_ip_header)
     s.dwg_kind, s.dwg_path = find_dwg_converter()
     return s

@@ -102,7 +102,7 @@ def test_invalid_json_from_groq_goes_to_the_validator_retry():
 
 @pytest.mark.parametrize("status,retryable,words", [
     (401, False, "API key"), (403, False, "API key"), (404, False, "BRIXINE_VISION_MODEL"),
-    (413, False, "too large"), (429, True, "free-tier limit"), (503, True, "server error"), (422, False, "rejected"),
+    (413, False, "too large"), (429, True, "busy right now"), (503, True, "server error"), (422, False, "rejected"),
 ])
 def test_http_errors_are_human_readable(status, retryable, words):
     p = provider(lambda r: httpx.Response(status, json={"error": {"message": "nope"}}))
@@ -174,3 +174,26 @@ def test_provider_is_picked_from_the_keys_set(monkeypatch):
     monkeypatch.setenv("BRIXINE_VISION_PROVIDER", "ollama")
     p = make_provider(load_settings())                     # local: no key needed
     assert p.name == "ollama" and p.model == "meta-llama/llama-3.2-90b-vision-instruct:free"
+
+
+def test_short_per_minute_limit_is_waited_out_once(monkeypatch):
+    """Groq free tier: 8,000 tokens a minute. A read plus its validator retry can hit it."""
+    monkeypatch.setattr("brixine.extract.providers.openai_compat.time.sleep", lambda s: None)
+    calls = []
+
+    def handler(r):
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(429, headers={"x-ratelimit-reset-tokens": "7.66s"},
+                                  json={"error": {"message": "Rate limit reached ... tokens per minute (TPM): Limit 8000"}})
+        return reply('{"walls": []}')
+    assert provider(handler).extract(req()) == '{"walls": []}' and len(calls) == 2
+
+
+def test_long_waits_and_daily_limits_are_not_waited_out(monkeypatch):
+    monkeypatch.setattr("brixine.extract.providers.openai_compat.time.sleep", lambda s: pytest.fail("should not wait"))
+    p = provider(lambda r: httpx.Response(429, headers={"retry-after": "600"},
+                                          json={"error": {"message": "Rate limit reached ... requests per day (RPD): Limit 100"}}))
+    with pytest.raises(ProviderError) as e:
+        p.extract(req())
+    assert e.value.retryable is False and "today's limit" in e.value.message and "saved" in e.value.message

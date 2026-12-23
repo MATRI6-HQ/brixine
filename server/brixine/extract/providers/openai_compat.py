@@ -16,7 +16,9 @@ from __future__ import annotations
 import base64
 import io
 import json
+import logging
 import re
+import time
 
 import httpx
 
@@ -99,11 +101,18 @@ class OpenAICompatProvider:
             body["response_format"] = {"type": "json_object"}
         return body
 
+    MAX_WAIT = 30   # s; wait out a short per-minute limit once instead of failing the read
+
     def extract(self, req: VisionRequest) -> str:
         try:
             r = self.client.post(f"{self.base_url}/chat/completions", json=self._body(req))
             if r.status_code == 400 and self.json_mode and "response_format" in r.text:
                 self.json_mode = False   # this model has no JSON mode: rely on the prompt + validator
+                r = self.client.post(f"{self.base_url}/chat/completions", json=self._body(req))
+            wait = self._retry_after(r) if r.status_code == 429 else None
+            if wait is not None and wait <= self.MAX_WAIT:
+                logging.warning("%s per-minute limit: waiting %.0f s, then retrying once", self.label, wait)
+                time.sleep(wait + 0.5)
                 r = self.client.post(f"{self.base_url}/chat/completions", json=self._body(req))
         except httpx.TimeoutException as e:
             raise ProviderError(f"{self.label} took too long to answer. Try again in a moment.") from e
@@ -111,6 +120,18 @@ class OpenAICompatProvider:
             hint = " Is Ollama running (ollama serve)?" if self.name == "ollama" else " Check the server's internet connection."
             raise ProviderError(f"Couldn't reach {self.label}.{hint}") from e
         return self._read(r)
+
+    @staticmethod
+    def _retry_after(r: httpx.Response) -> float | None:
+        """Seconds until the host accepts requests again (Retry-After, or Groq's token reset like '27.3s' / '1m2s')."""
+        v = r.headers.get("retry-after")
+        try:
+            if v is not None:
+                return float(v)
+        except ValueError:
+            pass
+        m = re.fullmatch(r"(?:(\d+)m)?([\d.]+)s", r.headers.get("x-ratelimit-reset-tokens", "").strip())
+        return int(m.group(1) or 0) * 60 + float(m.group(2)) if m else None
 
     def _read(self, r: httpx.Response) -> str:
         try:
@@ -130,7 +151,12 @@ class OpenAICompatProvider:
         if s == 413:
             raise ProviderError("This page is too large for the AI host. Try a smaller image or a PDF.", retryable=False)
         if s == 429:
-            raise ProviderError(f"{self.label}'s free-tier limit was reached. Wait a minute and try again.")
+            reason = str((err or {}).get("message", "") if isinstance(err, dict) else "")
+            logging.warning("%s 429: %s", self.label, re.sub(r"org_[A-Za-z0-9]+", "org_…", reason)[:300])
+            if re.search(r"per day|\(RPD\)|\(TPD\)", reason):
+                raise ProviderError("The AI service has reached today's limit. Your plan is saved: please try again tomorrow.",
+                                    retryable=False)
+            raise ProviderError(f"{self.label} is busy right now. Wait a minute and try again; your plan is saved.")
         if s >= 500:
             raise ProviderError(f"{self.label} had a server error ({s}). Try again in a moment.")
         if s >= 400:

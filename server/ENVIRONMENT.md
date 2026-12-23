@@ -6,8 +6,8 @@ Never commit real values. Secrets go only in Render's dashboard.
 |---|---|---|---|
 | `BRIXINE_SERVER_SECRET` | none | 48+ random chars | Lets the API update the daily counters in Supabase. **Required in production**: without it AI reads are paused (fail closed). Store only its SHA-256 in `private.settings` (see below). |
 | `BRIXINE_AI_READS_PER_USER_DAY` | 10 | 10 | AI plan reads per guest per day (India time). |
-| `BRIXINE_AI_READS_PER_IP_DAY` | 30 | 20 | Per network per day; stops one person making many guests. |
-| `BRIXINE_AI_READS_GLOBAL_DAY` | 150 | 150 | Whole app per day. Keep it under your Groq daily allowance. |
+| `BRIXINE_AI_READS_PER_IP_DAY` | 20 | 20 | Per network per day; stops one person making many guests. |
+| `BRIXINE_AI_READS_GLOBAL_DAY` | 40 | 40 | Whole app per day. Each read is 1–2 Groq requests; the current Groq free tier for this model allows 100 requests a day and 8,000 tokens a minute (seen in Groq's response headers, 23 Dec 2026). Raise it only with a paid Groq plan. |
 | `BRIXINE_CLIENT_IP_HEADER` | `CF-Connecting-IP` | keep | Header holding the visitor's IP; first `X-Forwarded-For` entry is the fallback. |
 | `BRIXINE_INGEST_TIMEOUT_S` | 60 | 60 | A file taking longer to prepare is stopped. |
 | `BRIXINE_INGEST_MEMORY_MB` | 768 | 384 on the 512 MB free plan | Memory limit per file-preparing process. |
