@@ -177,7 +177,7 @@ def _geometry(store: Store, s: Settings, f: dict, pg: dict, page: int, hints: di
     if hints.get("geometry") and hints["geometry"].get("reader") == "v2":
         return hints["geometry"]
     geo = sandbox.run_geometry(png, pg["width"], pg["height"], hints, timeout=s.geometry_timeout,
-                               memory_mb=s.ingest_memory_mb, concurrency=s.ingest_concurrency,
+                               memory_mb=s.geometry_memory_mb, concurrency=s.ingest_concurrency,
                                max_pixels=s.max_image_pixels)
     geo["reader"] = "v2"
     all_hints = dict(f.get("hints") or {})

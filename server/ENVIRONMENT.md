@@ -15,6 +15,9 @@ Never commit real values. Secrets go only in Render's dashboard.
 | `BRIXINE_CONTACT_EMAIL` | none | [DWEEP TO CONFIRM] | Shown in some error messages when set. |
 | `BRIXINE_CLIENT_IP_HEADER` | `CF-Connecting-IP` | keep | Header holding the visitor's IP; first `X-Forwarded-For` entry is the fallback. |
 | `BRIXINE_INGEST_TIMEOUT_S` | 60 | 60 | A file taking longer to prepare is stopped. |
+| `BRIXINE_READER` | v2 | v2 | Plan reader. `v2`: our code measures walls, rooms, doors and windows; the AI only reads the printed text (images and scans only). `v1`: the old reader, where the AI drew the whole plan. Set `v1` to roll back without a deploy. |
+| `BRIXINE_GEOMETRY_TIMEOUT_S` | 120 | 120 | Reader v2 measuring is stopped after this long. About 4 CPU-seconds per plan on a laptop; Render's free tier has 0.1 CPU. |
+| `BRIXINE_GEOMETRY_MEMORY_MB` | 768 | 768 | Memory cap for the measuring process (Linux). |
 | `BRIXINE_INGEST_MEMORY_MB` | 768 | 384 on the 512 MB free plan | Memory limit per file-preparing process. |
 | `BRIXINE_INGEST_CONCURRENCY` | 2 | 1 on the free plan | Files prepared at once. |
 | `BRIXINE_MAX_DXF_ENTITIES` | 200000 | 200000 | Lines/shapes after expanding blocks. |
