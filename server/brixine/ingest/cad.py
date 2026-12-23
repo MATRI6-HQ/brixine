@@ -24,6 +24,8 @@ from .common import IngestError, IngestResult, Page, classify_text, to_png
 # $INSUNITS code -> (our unit, how many drawing units make one of our units)
 INSUNITS = {1: ("ft", 12), 2: ("ft", 1), 4: ("mm", 1), 5: ("m", 100), 6: ("m", 1)}
 WALL_LAYER_WORDS = ("wall", "a-wall", "walls", "mur")
+DOOR_LAYER_WORDS = ("door", "a-door", "dr")
+WINDOW_LAYER_WORDS = ("glaz", "window", "win", "wndw")
 EXPORT_HINT = "In AutoCAD (or any CAD app) use Save As → DXF, or Plot → PDF, and upload that file instead."
 
 
@@ -160,6 +162,7 @@ def ingest_dxf(data: bytes, long_edge: int, kind: str = "dxf", max_entities: int
     except OSError:
         font = ImageFont.load_default()
     texts, layers, wall_segments = [], {}, []
+    window_segments, door_arcs, door_lines = [], [], []
     for e, ps in geo:
         layer = getattr(e.dxf, "layer", "0")
         layers[layer] = layers.get(layer, 0) + 1
@@ -172,11 +175,23 @@ def ingest_dxf(data: bytes, long_edge: int, kind: str = "dxf", max_entities: int
                 texts.append({"text": s[:80], "x": round(x, 1), "y": round(y, 1), "kind": classify_text(s), "layer": layer})
             continue
         if len(ps) >= 2:
-            is_wall = any(w in layer.lower() for w in WALL_LAYER_WORDS)
+            low = layer.lower()
+            is_wall = any(w in low for w in WALL_LAYER_WORDS)
             g.line([tx(p) for p in ps], fill="black", width=3 if is_wall else 1)
-            if is_wall and t == "LINE":
-                (x1, y1), (x2, y2) = tx(ps[0]), tx(ps[1])
-                wall_segments.append([round(x1, 1), round(y1, 1), round(x2, 1), round(y2, 1)])
+            segs = [(tx(a), tx(b)) for a, b in zip(ps, ps[1:])] if t in ("LINE", "LWPOLYLINE", "POLYLINE") else []
+            if is_wall:
+                for (x1, y1), (x2, y2) in segs:
+                    wall_segments.append([round(x1, 1), round(y1, 1), round(x2, 1), round(y2, 1)])
+            elif any(w in low for w in WINDOW_LAYER_WORDS):
+                for (x1, y1), (x2, y2) in segs:
+                    window_segments.append([round(x1, 1), round(y1, 1), round(x2, 1), round(y2, 1)])
+            elif any(w in low for w in DOOR_LAYER_WORDS):
+                if t == "ARC":
+                    c = tx((e.dxf.center.x, e.dxf.center.y))
+                    door_arcs.append({"c": [round(c[0], 1), round(c[1], 1)], "r": round(e.dxf.radius * k, 1),
+                                      "a0": round(e.dxf.start_angle, 2), "a1": round(e.dxf.end_angle, 2)})
+                for (x1, y1), (x2, y2) in segs:
+                    door_lines.append([round(x1, 1), round(y1, 1), round(x2, 1), round(y2, 1)])
 
     dim_hints = []
     for d in dims:
@@ -189,7 +204,8 @@ def ingest_dxf(data: bytes, long_edge: int, kind: str = "dxf", max_entities: int
     units_code = doc.header.get("$INSUNITS", 0)
     unit, per = INSUNITS.get(units_code, (None, None))
     hints = {"texts": texts[:300], "dimensions": dim_hints[:100], "layers": layers,
-             "wall_segments": wall_segments[:400], "source": "dxf",
+             "wall_segments": wall_segments[:2000], "window_segments": window_segments[:400],
+             "door_arcs": door_arcs[:200], "door_lines": door_lines[:400], "source": "dxf",
              # image px = (x - origin_x) * k, (origin_y - y) * k: lets later phases map back to CAD coordinates
              "transform": {"origin_x": minx - pad, "origin_y": maxy + pad, "px_per_drawing_unit": k}}
     warnings = []
