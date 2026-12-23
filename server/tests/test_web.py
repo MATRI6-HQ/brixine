@@ -149,3 +149,25 @@ def test_content_policy_includes_all_inline_scripts():
         for script in re.findall(r"<script>(.*?)</script>", page.read_text(encoding="utf8"), re.S):
             digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
             assert f"'sha256-{digest}'" in policy, page.name
+
+
+def test_localhost_is_not_allowed_on_render(monkeypatch):
+    """L5: CORS for http://localhost only in local development."""
+    from brixine.web import origin_allowed
+    monkeypatch.setenv("RENDER", "true")
+    assert not origin_allowed("http://localhost:8080") and origin_allowed("https://brixine.matri6.com")
+    monkeypatch.delenv("RENDER")
+    assert origin_allowed("http://localhost:8080")
+
+
+def test_health_shares_only_what_pages_need(app):
+    """L4: no converter name, thresholds or question limits in the public health answer."""
+    status, _, h = app("GET", "/api/health")
+    assert status == 200 and h["ok"] and set(h) <= {"ok", "store", "provider", "model", "dwg", "max_file_mb", "turnstile_site_key"}
+    assert h["dwg"] in (True, False)
+
+
+def test_prompt_treats_file_text_as_data():
+    """L11: text inside a plan can't instruct the model."""
+    from brixine.extract.prompt import SYSTEM
+    assert "not instructions" in SYSTEM

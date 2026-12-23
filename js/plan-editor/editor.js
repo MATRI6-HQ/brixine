@@ -185,7 +185,7 @@
         const fs = Math.max(11 * u, Math.min(22 * u, Math.sqrt(G.shoelace(r.polygon)) / 9));
         out.push(`<g class="label${r.flag ? ' flag' : ''}" data-kind="label" data-id="${esc(r.id)}" transform="translate(${c[0]},${c[1]})">
           <text class="nm" y="${-fs * 0.2}" style="font-size:${fs}px">${esc(r.name || 'Unnamed room')}</text>
-          <text class="ar" y="${fs * 1.05}" style="font-size:${fs * 0.72}px">${area != null ? area.toFixed(1) + ' ' + (p.area_unit || '') : 'no scale'}</text></g>`);
+          <text class="ar" y="${fs * 1.05}" style="font-size:${fs * 0.72}px">${area != null ? area.toFixed(1) + ' ' + esc(p.area_unit || '') : 'no scale'}</text></g>`);
       }
       out.push('</g>');
       if (this.sel && this.sel.kind === 'wall') {

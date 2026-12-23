@@ -16,6 +16,7 @@ import re
 import threading
 import time
 import logging
+import os
 from dataclasses import dataclass, field
 from typing import Callable
 from urllib.parse import parse_qs, unquote
@@ -35,12 +36,15 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
 PRIVACY_VERSION = "2026-12-23"   # bump with privacy.html; stored with each consent
 UUID_RE = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 # Browsers on these origins may call the API. Locked: the live site and local development only.
+# Locked: the live site, plus localhost only when not running on Render (local development).
+LIVE_ORIGIN_RE = re.compile(r"^https://brixine\.matri6\.com$")
 ALLOWED_ORIGIN_RE = re.compile(r"^(https://brixine\.matri6\.com|http://localhost(:\d{1,5})?)$")
 CORS_HEADERS = "Authorization, Content-Type, X-File-Name, X-Project-Name, X-Brixine-Guest"
 
 
 def origin_allowed(origin: str | None) -> bool:
-    return bool(origin) and bool(ALLOWED_ORIGIN_RE.match(origin))
+    pattern = LIVE_ORIGIN_RE if os.environ.get("RENDER") else ALLOWED_ORIGIN_RE
+    return bool(origin) and bool(pattern.match(origin))
 
 
 class ApiError(Exception):
@@ -187,7 +191,7 @@ class Api:
             with self._lock:
                 if len(self._tokens) > 5000:
                     self._tokens.clear()
-                self._tokens[key] = (uid, time.time() + 300)
+                self._tokens[key] = (uid, time.time() + 60)   # a signed-out token stops working within a minute
             return uid, token
         guest = req.headers("X-Brixine-Guest") or ""
         return (guest if GUEST_RE.match(guest) else "local-guest"), None
@@ -202,9 +206,9 @@ class Api:
     # ------------------------------------------------------------------ routes
     def health(self, req: Request) -> Response:
         captcha = self.s.turnstile_site_key if (self.s.turnstile_site_key and self.s.turnstile_secret) else None
+        # Public: only what the pages need (no converter name, thresholds or internals).
         return self.json(200, {"ok": True, "store": self.s.store, "provider": self.provider.name, "model": self.provider.model,
-                               "dwg": self.s.dwg_kind, "threshold": self.s.confidence_threshold,
-                               "max_questions": self.s.max_questions, "max_file_mb": self.s.max_file_mb,
+                               "dwg": bool(self.s.dwg_kind), "max_file_mb": self.s.max_file_mb,
                                "turnstile_site_key": captcha})
 
     # ------------------------------------------------------------------ early-access form

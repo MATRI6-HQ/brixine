@@ -268,7 +268,7 @@
 
   function areaText(r, plan) {
     const a = r.area_override ?? r.area;
-    return a != null ? `${a.toFixed(1)} ${plan.area_unit || ''}` : '—';
+    return a != null ? `${a.toFixed(1)} ${esc(plan.area_unit || '')}` : '—';   // used in innerHTML
   }
   function renderRooms(plan) {
     const total = plan.rooms.reduce((s, r) => s + (r.area_override ?? r.area ?? 0), 0);
@@ -390,7 +390,7 @@
     $('#doneSpec').innerHTML = [
       ['Version', 'v' + v.version + ' · ' + new Date(v.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })],
       ['Rooms', p.rooms.map(r => `${esc(r.name || 'Unnamed')} <i>${areaText(r, p)}</i>`).join('<br>')],
-      ['Total area', total ? `${total.toFixed(1)} ${p.area_unit}` : 'Unknown (no scale)'],
+      ['Total area', total ? `${total.toFixed(1)} ${esc(p.area_unit)}` : 'Unknown (no scale)'],
       ['Openings', `${count(p, 'door')} doors · ${count(p, 'window')} windows`],
       ['Scale', p.scale.px_per_unit ? scaleSource(p.scale.source) : 'Not set'],
       ['Fingerprint', v.plan_hash.slice(0, 12)],
