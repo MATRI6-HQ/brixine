@@ -12,7 +12,7 @@ from .config import Settings
 from .extract import ExtractionError, run_extraction
 from .extract.providers.base import VisionProvider, VisionRequest
 from .ingest import IngestError, check_upload, ext_of, sandbox
-from .plans.versions import SnapshotError, make_snapshot, plan_hash, prepare, prepare_draft
+from .plans.versions import SnapshotError, plan_hash, prepare, prepare_draft
 from .questions.apply import apply_answer
 from .questions.select import candidates, select_questions
 from .read import read_page
@@ -278,11 +278,10 @@ def confirm(store: Store, pid: str, plan: dict, extraction_id: str | None, secre
     except StoreError as e:
         if e.code != "rpc_missing":
             raise
-        # database function not installed yet (before migration 20261224000001): the old insert path
-        existing = store.select("plan_versions", project_id=pid, order="version", desc=True, limit=1)
-        row, created = make_snapshot(existing, clean, project_id=pid, owner=store.owner, extraction_id=extraction_id)
-        if created:
-            row = store.insert("plan_versions", row)
+        # No other save path: clients can't insert versions directly (migration 20261224000002), and the
+        # database function from 20261224000001 is the only way a confirmed version is written.
+        raise StoreError("Saving confirmed plans isn't set up on the server yet. Your draft is kept; "
+                         "please try again later.", 503, "versions_unavailable") from e
     _set_project(store, pid, "plan_confirmed", 4, current_plan_version=row["version"])
     try:
         store.delete_draft(pid)

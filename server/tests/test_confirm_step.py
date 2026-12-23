@@ -264,10 +264,19 @@ def test_supabase_limit_and_access_errors_are_explained():
     assert e.value.status == 403
 
 
-def test_confirm_still_works_before_the_database_function_exists(app, read, monkeypatch):
+def test_confirm_without_the_database_function_refuses_clearly_and_keeps_the_draft(app, read, monkeypatch):
+    """No fallback insert: direct inserts are blocked in the database, so the only save path is the function."""
     def missing(*a, **k):
         raise store_mod.StoreError("missing", 503, "rpc_missing")
     monkeypatch.setattr(store_mod.LocalStore, "save_version", missing)
+    inserted = []
+    real_insert = store_mod.LocalStore.insert
+    monkeypatch.setattr(store_mod.LocalStore, "insert", lambda self, table, row: (inserted.append(table), real_insert(self, table, row))[1])
     pid, ex = read
+    st, r = app("POST", f"/api/projects/{pid}/draft", {"plan": ex["plan"], "extraction_id": ex["id"]})
+    assert st == 200
     st, r = app("POST", f"/api/projects/{pid}/confirm", {"plan": ex["plan"], "extraction_id": ex["id"]})
-    assert st == 200 and r["created"] and r["version"]["version"] == 1
+    assert st == 503 and r["error"]["code"] == "versions_unavailable" and r["error"]["retryable"]
+    assert "plan_versions" not in inserted
+    st, r = app("GET", f"/api/projects/{pid}")
+    assert r.get("draft") and not r.get("versions")
