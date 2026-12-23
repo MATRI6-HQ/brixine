@@ -3,7 +3,7 @@
 services:
   - type: web
     name: brixine-api
-    branch: mvp-phase-1-3
+    branch: main                      # was mvp-phase-1-3 (audit M5): fixes merged to main now deploy
     runtime: docker
     dockerfilePath: ./server/Dockerfile
     dockerContext: .
