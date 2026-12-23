@@ -112,3 +112,44 @@ def _read_result(work: Path, code: int, err: bytes) -> IngestResult:
     pages = [Page(p["index"], (work / p["file"]).read_bytes(), p["width"], p["height"], p["score"]) for p in d["pages"]]
     return IngestResult(d["kind"], pages, hints=d["hints"], warnings=d["warnings"], selected_page=d["selected_page"],
                         page_count=d["page_count"])
+
+
+GEO_TOO_SLOW = ("Measuring this plan took too long (more than {s} seconds), so we stopped. "
+                "Try a smaller or cleaner image of just the floor plan.")
+
+
+def run_geometry(png: bytes, width: int, height: int, hints: dict, *, timeout: float = 60, memory_mb: int = 768,
+                 concurrency: int = 2, queue_wait: float = 45, max_pixels: int = 40_000_000) -> dict:
+    """Reader v2 geometry for one page, in the same limited child process as the decoders."""
+    sem = _slot(concurrency)
+    if not sem.acquire(timeout=queue_wait):
+        raise IngestError("busy", BUSY, retryable=True, status=503)
+    try:
+        with tempfile.TemporaryDirectory(prefix="brixine-geo-") as tmp:
+            work = Path(tmp)
+            (work / "input.bin").write_bytes(png)
+            (work / "job.json").write_text(json.dumps({
+                "mode": "geometry", "width": width, "height": height, "max_pixels": max_pixels,
+                "hints": {k: hints.get(k) for k in ("source", "scale", "wall_segments", "window_segments",
+                                                    "door_arcs", "door_lines") if k in hints},
+                "memory_mb": memory_mb, "cpu_seconds": int(timeout) + 5}), encoding="utf-8")
+            proc = subprocess.Popen([sys.executable, "-E", "-P", str(WORKER), str(work)], env=_child_env(), cwd=tmp,
+                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                    start_new_session=(os.name == "posix"))
+            try:
+                _, err = proc.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                _kill(proc)
+                raise IngestError("too_slow", GEO_TOO_SLOW.format(s=int(timeout)), retryable=True)
+            r = work / "result.json"
+            if proc.returncode != 0 or not r.exists():
+                tail = (err or b"").decode("utf-8", "replace")[-300:]
+                import logging
+                logging.error("Geometry worker failed (exit %s): %s", proc.returncode, tail.strip().splitlines()[-1:] or "")
+                if "MemoryError" in tail or (proc.returncode or 0) < 0:
+                    raise IngestError("too_complex", TOO_BIG)
+                raise IngestError("geometry_failed", "We couldn't measure this plan. Try again, or upload a clearer file.",
+                                  retryable=True)
+            return json.loads(r.read_text(encoding="utf-8"))["geometry"]
+    finally:
+        sem.release()

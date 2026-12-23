@@ -15,6 +15,8 @@ from .ingest import IngestError, check_upload, ext_of, sandbox
 from .plans.versions import make_snapshot
 from .questions.apply import apply_answer
 from .questions.select import candidates, select_questions
+from .read import read_page
+from .read.labels import LabelsError
 from .store import Store, StoreError
 
 CONTENT_TYPES = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg", "dxf": "application/dxf",
@@ -147,9 +149,11 @@ def extract(store: Store, s: Settings, provider: VisionProvider, fid: str, page:
         raise StoreError("That page doesn't exist in this file.", 400, "bad_page")
     if page != f.get("selected_page"):
         f = store.update("plan_files", fid, {"selected_page": page})
+    hints = (f.get("hints") or {}).get(str(page), {})
+    if s.reader == "v2":
+        return _extract_v2(store, s, provider, f, pg, page, hints, claim)
     if claim:
         claim()   # daily AI limits; raises before anything is sent to the model
-    hints = (f.get("hints") or {}).get(str(page), {})
     req = VisionRequest(store.get_object(pg["path"]), pg["width"], pg["height"], hints, f.get("sha256") or "", page=page)
     base = {"project_id": f["project_id"], "file_id": fid, "page": page, "provider": provider.name, "model": provider.model}
     _set_project(store, f["project_id"], "extracting", 2)
@@ -162,6 +166,50 @@ def extract(store: Store, s: Settings, provider: VisionProvider, fid: str, page:
     qs = select_questions(ex.plan, s.confidence_threshold, s.max_questions)
     row = store.insert("plan_extractions", {**base, "status": "ok", "attempts": ex.attempts, "duration_ms": ex.duration_ms,
                                             "raw": ex.raw, "plan": ex.plan, "attempt_errors": ex.attempt_errors})
+    saved = store.insert_many("plan_questions", [{**q, "extraction_id": row["id"], "project_id": f["project_id"],
+                                                  "status": "open"} for q in qs])
+    _set_project(store, f["project_id"], "needs_answers" if saved else "review", 2 if saved else 3)
+    return {"extraction": _extraction_view(row), "questions": sorted(saved, key=lambda q: q["rank"])}
+
+
+def _geometry(store: Store, s: Settings, f: dict, pg: dict, page: int, hints: dict, png: bytes) -> dict:
+    """Measured geometry for a page, computed once in the sandbox and kept with the file's hints."""
+    if hints.get("geometry") and hints["geometry"].get("reader") == "v2":
+        return hints["geometry"]
+    geo = sandbox.run_geometry(png, pg["width"], pg["height"], hints, timeout=s.geometry_timeout,
+                               memory_mb=s.ingest_memory_mb, concurrency=s.ingest_concurrency,
+                               max_pixels=s.max_image_pixels)
+    geo["reader"] = "v2"
+    all_hints = dict(f.get("hints") or {})
+    all_hints[str(page)] = {**hints, "geometry": geo}
+    store.update("plan_files", f["id"], {"hints": all_hints})
+    return geo
+
+
+def _extract_v2(store: Store, s: Settings, provider: VisionProvider, f: dict, pg: dict, page: int, hints: dict, claim) -> dict:
+    fid = f["id"]
+    png = store.get_object(pg["path"])
+    _set_project(store, f["project_id"], "extracting", 2)
+    try:
+        geo = _geometry(store, s, f, pg, page, hints, png)
+    except IngestError:
+        _set_project(store, f["project_id"], "ingested", 1)
+        raise
+    needs_ai = not hints.get("texts") and hints.get("source") != "dxf"
+    if claim:
+        claim()   # daily read limits, counted for every read as before (they also cap the measuring work)
+    base = {"project_id": f["project_id"], "file_id": fid, "page": page,
+            "provider": provider.name if needs_ai else "code", "model": provider.model if needs_ai else "reader-v2"}
+    try:
+        rd = read_page(provider, image_png=png, width=pg["width"], height=pg["height"], hints=hints, geometry=geo,
+                       file_sha256=f.get("sha256") or "", page=page)
+    except LabelsError as e:
+        store.insert("plan_extractions", {**base, "status": "failed", "error": e.message[:500], "attempt_errors": e.details})
+        _set_project(store, f["project_id"], "ingested", 1)
+        raise ExtractionError(e.code, e.message, e.retryable, e.details) from e
+    qs = select_questions(rd.plan, s.confidence_threshold, s.max_questions)
+    row = store.insert("plan_extractions", {**base, "status": "ok", "attempts": rd.attempts, "duration_ms": rd.duration_ms,
+                                            "raw": rd.raw, "plan": rd.plan, "attempt_errors": rd.attempt_errors})
     saved = store.insert_many("plan_questions", [{**q, "extraction_id": row["id"], "project_id": f["project_id"],
                                                   "status": "open"} for q in qs])
     _set_project(store, f["project_id"], "needs_answers" if saved else "review", 2 if saved else 3)

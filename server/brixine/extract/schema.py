@@ -64,7 +64,7 @@ MODEL_OUTPUT_SCHEMA: dict = _obj({
 _opening = {
     "type": "object",
     "properties": {
-        "id": _id, "kind": {"enum": ["door", "window"]},
+        "id": _id, "kind": {"enum": ["door", "window", "opening"]},   # opening: a gap we couldn't identify
         "wall_id": _nullable({"type": "string"}),
         "t": _nullable({"type": "number", "minimum": 0, "maximum": 1}),
         "width": {"type": "number", "minimum": 0},
@@ -117,6 +117,8 @@ PLAN_SCHEMA: dict = {
         "dimensions": {"type": "array", "items": {"type": "object"}},
         "notes": {"type": "array", "items": {"type": "string"}},
         "answers": {"type": "array", "items": {"type": "object"}},
+        "warnings": {"type": "array", "items": {"type": "object"}},   # standards checks etc.: advice only
+        "reader": {"type": "object"},                                   # which reader/prompt produced the plan
     },
     "required": ["schema_version", "image", "units", "scale", "walls", "rooms", "openings"],
     "additionalProperties": False,

@@ -93,6 +93,8 @@ class Settings:
     client_ip_header: str = "CF-Connecting-IP"   # set by Cloudflare in front of Render; X-Forwarded-For is the fallback
     dwg_kind: str | None = None
     dwg_path: str | None = None
+    geometry_timeout: float = 120   # s; reader v2 measuring (Render's free tier has 0.1 CPU; ~4 CPU-s per plan)
+    reader: str = "v2"              # BRIXINE_READER: v2 = code measures, AI reads text only; v1 = old all-AI reader (rollback)
 
     @property
     def max_file_bytes(self) -> int:
@@ -116,6 +118,8 @@ def load_settings() -> Settings:
     s.vision_effort = os.environ.get("BRIXINE_VISION_EFFORT", s.vision_effort)
     s.confidence_threshold = _float("BRIXINE_CONFIDENCE_THRESHOLD", 0.7)
     s.max_questions = int(_float("BRIXINE_MAX_QUESTIONS", 5))
+    s.geometry_timeout = _float("BRIXINE_GEOMETRY_TIMEOUT_S", 120)
+    s.reader = "v1" if (os.environ.get("BRIXINE_READER") or "").strip().lower() == "v1" else "v2"
     s.max_file_mb = _float("BRIXINE_MAX_FILE_MB", 25)
     s.max_pdf_pages = int(_float("BRIXINE_MAX_PDF_PAGES", 12))
     s.max_image_pixels = int(_float("BRIXINE_MAX_IMAGE_MEGAPIXELS", 25) * 1_000_000)

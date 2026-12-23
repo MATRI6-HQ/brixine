@@ -143,7 +143,9 @@ def candidates(plan: dict, threshold: float = 0.7) -> list[dict]:
     for o in plan.get("openings", []):
         if o["confidence"] < threshold:
             seg = opening_segment(plan, o)
-            add("opening", f"Is the highlighted opening a door or a window? We read it as a {o['kind']}.",
+            read_as = (f"We read it as a {o['kind']}." if o["kind"] in ("door", "window")
+                       else "The drawing doesn't show which it is.")
+            add("opening", f"Is the highlighted opening a door or a window? {read_as}",
                 [{"label": "Door", "value": "door"}, {"label": "Window", "value": "window"},
                  {"label": "Neither, remove it", "value": "remove"}],
                 uncertainty=1.0 - o["confidence"], extent=0.4,

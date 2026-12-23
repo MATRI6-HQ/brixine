@@ -43,9 +43,30 @@ def _limit(memory_mb: int, cpu_seconds: int) -> None:
             pass
 
 
+def geometry_job(work: Path, job: dict) -> int:
+    """Reader v2: measure walls, rooms, doors and windows on one prepared page (our own PNG) or from CAD layers."""
+    import io
+    from PIL import Image
+    from brixine.read import geometry as G, vector
+    _limit(job["memory_mb"], job["cpu_seconds"])
+    hints = job.get("hints") or {}
+    if hints.get("source") == "dxf":
+        geo = vector.measure_cad(hints, job["width"], job["height"])
+    else:
+        Image.MAX_IMAGE_PIXELS = job.get("max_pixels") or 40_000_000
+        img = Image.open(io.BytesIO((work / "input.bin").read_bytes()))
+        geo = G.measure(img.convert("L"))
+    (work / "result.json").write_text(json.dumps({"geometry": G.strip_private(geo)}), encoding="utf-8")
+    return 0
+
+
 def main(work: Path) -> int:
     job = json.loads((work / "job.json").read_text(encoding="utf-8"))
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the server/ folder
+    if job.get("mode") == "geometry":
+        import numpy  # noqa: F401  (loaded before the memory limit, like the decoders)
+        from brixine.read import geometry  # noqa: F401
+        return geometry_job(work, job)
     from brixine.ingest import IngestError, ingest
     from brixine.ingest import cad, raster  # noqa: F401  (load PyMuPDF, Pillow, ezdxf, numpy first)
     _limit(job["memory_mb"], job["cpu_seconds"])  # then cap what decoding THIS file may add
