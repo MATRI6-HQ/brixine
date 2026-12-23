@@ -26,3 +26,22 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      # Security fixes (Dec 2026). See server/ENVIRONMENT.md.
+      - key: BRIXINE_SERVER_SECRET          # required: without it AI reads and the contact form pause
+        sync: false
+      - key: BRIXINE_TURNSTILE_SITE_KEY     # CAPTCHA is on only when both Turnstile keys are set
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: BRIXINE_AI_READS_PER_USER_DAY
+        value: "10"
+      - key: BRIXINE_AI_READS_PER_IP_DAY
+        value: "20"
+      - key: BRIXINE_AI_READS_GLOBAL_DAY    # Groq free tier: 100 requests a day; a read can take 2
+        value: "40"
+      - key: BRIXINE_INGEST_CONCURRENCY     # free plan has 512 MB: one file prepared at a time
+        value: "1"
+      - key: BRIXINE_INGEST_MEMORY_MB
+        value: "256"
+      - key: BRIXINE_INGEST_TIMEOUT_S
+        value: "60"
