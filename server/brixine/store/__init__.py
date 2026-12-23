@@ -134,6 +134,9 @@ class LocalStore:
     def object_url(self, path: str) -> str:
         return "/api/objects/" + quote(path)
 
+    def submit_lead(self, secret: str, lead: dict) -> None:
+        self.insert("leads", {"id": str(uuid.uuid4()), **lead})
+
     def claim(self, secret: str, kind: str, limits: list[dict]) -> str:
         """Same rules as public.brixine_claim in Postgres, for local runs and tests."""
         with self._lock:
@@ -156,7 +159,10 @@ class SupabaseStore:
 
     def __init__(self, url: str, key: str, token: str, owner: str, bucket: str = "plans"):
         self.url, self.bucket, self.owner = url, bucket, owner
-        self.http = httpx.Client(timeout=60, headers={"apikey": key, "Authorization": f"Bearer {token}"})
+        headers = {"apikey": key}
+        if token:   # without a user token the request runs as the public (anon) role
+            headers["Authorization"] = f"Bearer {token}"
+        self.http = httpx.Client(timeout=60, headers=headers)
 
     def _check(self, r: httpx.Response) -> httpx.Response:
         if r.status_code < 300:
@@ -219,6 +225,13 @@ class SupabaseStore:
 
     def get_object(self, path: str) -> bytes:
         return self._check(self.http.get(f"{self.url}/storage/v1/object/authenticated/{self.bucket}/{self._opath(path)}")).content
+
+    def submit_lead(self, secret: str, lead: dict) -> None:
+        r = self.http.post(f"{self.url}/rest/v1/rpc/brixine_submit_lead", json={"p_secret": secret, "p_lead": lead})
+        if r.status_code >= 300:
+            if r.status_code == 400 or "23514" in r.text:
+                raise StoreError("One of the fields is too long or not in the right format.", 400, "bad_lead")
+            raise StoreError("The contact form is unavailable right now. Please try again later.", 503, "leads_unavailable")
 
     def claim(self, secret: str, kind: str, limits: list[dict]) -> str:
         r = self.http.post(f"{self.url}/rest/v1/rpc/brixine_claim", json={"p_secret": secret, "p_kind": kind, "p_limits": limits})

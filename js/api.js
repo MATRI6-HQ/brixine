@@ -21,12 +21,8 @@
     if (!health) health = await get('/api/health', false);
     if (health.store !== 'supabase') return { 'X-Brixine-Guest': guestId() };
     if (!B.client) throw new ApiError('The plan server uses Supabase, but this page has no Supabase keys (js/config.js).', { retryable: false });
-    let { data: { session: s } } = await B.client.auth.getSession();
-    if (!s) {
-      const { data, error } = await B.client.auth.signInAnonymously();
-      if (error) throw new ApiError(B.explain(error), { retryable: false });
-      s = data.session;
-    }
+    let s;
+    try { s = await B.guestSession(); } catch (error) { throw new ApiError(B.explain(error), { retryable: false }); }
     return { Authorization: 'Bearer ' + s.access_token };
   }
 

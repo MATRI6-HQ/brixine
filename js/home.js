@@ -212,18 +212,23 @@
     }
     return contactClient;
   }
-  form.addEventListener('focusin', () => loadContact().catch(() => {}), { once: true });
+  // Focusing the form also wakes the API (free plan sleeps) so sending is quick.
+  form.addEventListener('focusin', () => loadContact().then(B => B.cfg.apiBase && B.apiHealth()).catch(() => {}), { once: true });
+  form.consent.addEventListener('change', () => form.consent.closest('.check').classList.remove('bad'));
   form.addEventListener('input', e => { e.target.closest('.field')?.classList.remove('bad'); if (msg.classList.contains('bad')) say(''); });
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(form));
     data.wants_demo = form.wants_demo.checked;
+    data.consent = form.consent.checked;
+    data.captchaHost = form.querySelector('.captcha-slot');
     if (data.website) return say('Thanks!', 'good'); // bot trap
     const bad = [];
     if (!data.name?.trim()) bad.push('name');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email?.trim() || '')) bad.push('email');
     bad.forEach(n => form[n].closest('.field').classList.add('bad'));
     if (bad.length) { say(bad.includes('email') ? 'Please add your name and a valid email.' : 'Please add your name.', 'bad'); form[bad[0]].focus(); return; }
+    if (!data.consent) { form.consent.closest('.check').classList.add('bad'); say('Please tick the box to agree to the privacy notice.', 'bad'); form.consent.focus(); return; }
     const btn = form.querySelector('button[type=submit]');
     btn.disabled = true; say('Sending…');
     try {
@@ -232,7 +237,7 @@
       form.classList.add('sent');
       say(r.demo ? 'Saved in demo mode (Supabase not connected yet).' : `Thanks, ${data.name.trim().split(' ')[0]}. We'll be in touch soon.`, 'good');
       form.querySelectorAll('input:not([type=checkbox]),textarea,select').forEach(el => el.value = '');
-      form.wants_demo.checked = false;
+      form.wants_demo.checked = false; form.consent.checked = false;
       Brixine.contact({ name: data.name, email: data.email, role: data.role, phone: data.phone });
     } catch (err) {
       console.error('Lead not saved:', err);

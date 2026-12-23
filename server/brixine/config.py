@@ -85,6 +85,11 @@ class Settings:
     ai_per_user_day: int = 10
     ai_per_ip_day: int = 20
     ai_global_day: int = 40         # Groq free tier: 100 requests a day, and a read can take 2
+    turnstile_site_key: str = ""    # public; sent to browsers via /api/health
+    turnstile_secret: str = ""      # TURNSTILE_SECRET_KEY; both set = CAPTCHA on for leads and guest sign-in
+    contact_email: str = ""         # BRIXINE_CONTACT_EMAIL; shown in some error messages
+    leads_per_ip_day: int = 5
+    leads_global_day: int = 200
     client_ip_header: str = "CF-Connecting-IP"   # set by Cloudflare in front of Render; X-Forwarded-For is the fallback
     dwg_kind: str | None = None
     dwg_path: str | None = None
@@ -123,5 +128,10 @@ def load_settings() -> Settings:
     s.ai_per_ip_day = int(_float("BRIXINE_AI_READS_PER_IP_DAY", 20))
     s.ai_global_day = int(_float("BRIXINE_AI_READS_GLOBAL_DAY", 40))
     s.client_ip_header = os.environ.get("BRIXINE_CLIENT_IP_HEADER", s.client_ip_header)
+    s.turnstile_site_key = os.environ.get("BRIXINE_TURNSTILE_SITE_KEY", "").strip()
+    s.turnstile_secret = os.environ.get("TURNSTILE_SECRET_KEY", "").strip()
+    s.contact_email = os.environ.get("BRIXINE_CONTACT_EMAIL", "").strip()
+    s.leads_per_ip_day = int(_float("BRIXINE_LEADS_PER_IP_DAY", 5))
+    s.leads_global_day = int(_float("BRIXINE_LEADS_GLOBAL_DAY", 200))
     s.dwg_kind, s.dwg_path = find_dwg_converter()
     return s

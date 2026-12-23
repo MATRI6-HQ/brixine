@@ -142,7 +142,10 @@ def test_supabase_paths_belong_to_session():
 def test_content_policy_includes_all_inline_scripts():
     import base64, hashlib, re
     policy = (ROOT / "_headers").read_text()
+    blocked = set(re.findall(r"^/(\S+\.html)\s+\S+\s+404!", (ROOT / "_redirects").read_text(), re.M))
     for page in ROOT.glob("*.html"):
+        if page.name in blocked:   # not served on the live site (e.g. check.html)
+            continue
         for script in re.findall(r"<script>(.*?)</script>", page.read_text(encoding="utf8"), re.S):
             digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
             assert f"'sha256-{digest}'" in policy, page.name

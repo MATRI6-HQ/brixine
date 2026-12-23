@@ -21,12 +21,7 @@
     async init() {
       if (!B.client) return this.demo('Supabase keys are missing in js/config.js, so projects are saved in this browser only.');
       try {
-        let { data: { session } } = await B.client.auth.getSession();
-        if (!session) {
-          const { data, error } = await B.client.auth.signInAnonymously();
-          if (error) throw Object.assign(error, { stage: 'auth' });
-          session = data.session;
-        }
+        const session = await B.guestSession();
         this.user = session.user;
         const { error } = await B.client.from('projects').select('id').limit(1);
         if (error) throw Object.assign(error, { stage: 'db' });
@@ -34,6 +29,7 @@
       } catch (e) {
         console.warn('Brixine Lab is in demo mode:', e);
         const m = String(e.message || e);
+        if (e.stage === 'auth' && /captcha|security check/i.test(m)) return this.demo('The security check did not finish. Reload the page to try again.');
         if (e.stage === 'auth' && /anonymous/i.test(m)) return this.demo('Turn on anonymous sign-ins in Supabase (Authentication → Sign In / Providers → Allow anonymous sign-ins). Until then, projects are saved in this browser only.');
         if (e.stage === 'db') return this.demo('Supabase is connected but the tables are missing. Run supabase/schema.sql in the Supabase SQL editor. Until then, projects are saved in this browser only.');
         return this.demo("Couldn't reach Supabase (" + esc(m).slice(0, 120) + '). Projects are saved in this browser only for now.');

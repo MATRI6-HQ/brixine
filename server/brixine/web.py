@@ -22,7 +22,7 @@ from urllib.parse import parse_qs, unquote
 
 import httpx
 
-from . import service
+from . import service, turnstile
 from .config import Settings
 from .extract import ExtractionError, make_provider
 from .ingest import IngestError
@@ -31,6 +31,8 @@ from .questions.apply import AnswerError
 from .store import LocalStore, StoreError, SupabaseStore
 
 GUEST_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
+PRIVACY_VERSION = "2026-12-23"   # bump with privacy.html; stored with each consent
 UUID_RE = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 # Browsers on these origins may call the API. Locked: the live site and local development only.
 ALLOWED_ORIGIN_RE = re.compile(r"^(https://brixine\.matri6\.com|http://localhost(:\d{1,5})?)$")
@@ -77,6 +79,7 @@ class Api:
             ("GET", r"/health", Api.health),
             ("GET", r"/api/health", Api.health),
             ("GET", rf"/api/projects/({UUID_RE})", Api.get_project),
+            ("POST", r"/api/leads", Api.lead),
             ("POST", rf"/api/projects/({UUID_RE})/files", Api.upload),
             ("POST", rf"/api/projects/({UUID_RE})/confirm", Api.confirm),
             ("POST", rf"/api/files/({UUID_RE})/ingest", Api.reingest),
@@ -198,9 +201,44 @@ class Api:
 
     # ------------------------------------------------------------------ routes
     def health(self, req: Request) -> Response:
+        captcha = self.s.turnstile_site_key if (self.s.turnstile_site_key and self.s.turnstile_secret) else None
         return self.json(200, {"ok": True, "store": self.s.store, "provider": self.provider.name, "model": self.provider.model,
                                "dwg": self.s.dwg_kind, "threshold": self.s.confidence_threshold,
-                               "max_questions": self.s.max_questions, "max_file_mb": self.s.max_file_mb})
+                               "max_questions": self.s.max_questions, "max_file_mb": self.s.max_file_mb,
+                               "turnstile_site_key": captcha})
+
+    # ------------------------------------------------------------------ early-access form
+    LEAD_FIELDS = {"name": 120, "email": 200, "phone": 40, "role": 80, "company": 160, "city": 120, "message": 2000,
+                   "page": 120, "referrer": 300}
+
+    def lead(self, req: Request) -> Response:
+        d = self._json_body(req)
+        if d.get("website"):                      # honeypot: pretend it worked
+            return self.json(200, {"ok": True})
+        row = {k: (str(d[k]).strip()[:n] or None) if d.get(k) is not None else None for k, n in self.LEAD_FIELDS.items()}
+        row["email"] = (row["email"] or "").lower() or None
+        if not row["name"] or not row["email"] or not EMAIL_RE.match(row["email"]):
+            raise ApiError(400, "bad_lead", "Please add your name and a valid email.")
+        if d.get("consent") is not True:
+            raise ApiError(400, "no_consent", "Please tick the box to agree to the privacy notice.")
+        row.update(wants_demo=bool(d.get("wants_demo")), source="lab" if d.get("source") == "lab" else "home",
+                   privacy_version=PRIVACY_VERSION)
+        if self.s.turnstile_secret and not turnstile.verify(self.s.turnstile_secret, d.get("captcha_token"), self.client_ip(req)):
+            raise ApiError(400, "captcha", "Please complete the quick check (the box above the button) and try again.", True)
+        if self.s.store == "supabase":
+            if len(self.s.server_secret) < 32:
+                raise ApiError(503, "leads_unavailable", "The contact form is unavailable right now. Please try again later.", True)
+            store = req.store = SupabaseStore(self.s.supabase_url, self.s.supabase_key, None, "public", self.s.plan_bucket)
+        else:
+            store = LocalStore(self.s.data_dir, "_leads")
+        hit = store.claim(self.s.server_secret, "lead", [
+            {"scope": "ip", "key": self.ip_key(req), "limit": self.s.leads_per_ip_day},
+            {"scope": "global", "key": "all", "limit": self.s.leads_global_day}])
+        if hit != "ok":
+            raise ApiError(429, "lead_limit", "We've received several messages from your network today. "
+                           "Please try again tomorrow" + (f" or email {self.s.contact_email}" if self.s.contact_email else "") + ".")
+        store.submit_lead(self.s.server_secret, row)
+        return self.json(201, {"ok": True})
 
     def get_project(self, req: Request, pid: str) -> Response:
         params = parse_qs(req.query)

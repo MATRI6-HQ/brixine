@@ -110,3 +110,6 @@ img{max-width:100%;display:block}
 .chips button[aria-pressed=true]{background:var(--cyan);color:var(--on-cyan);border-color:var(--cyan)}
 
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Cloudflare Turnstile: only visible when Cloudflare asks for a click */
+body > .captcha-box{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999}

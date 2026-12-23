@@ -8,6 +8,11 @@ Never commit real values. Secrets go only in Render's dashboard.
 | `BRIXINE_AI_READS_PER_USER_DAY` | 10 | 10 | AI plan reads per guest per day (India time). |
 | `BRIXINE_AI_READS_PER_IP_DAY` | 20 | 20 | Per network per day; stops one person making many guests. |
 | `BRIXINE_AI_READS_GLOBAL_DAY` | 40 | 40 | Whole app per day. Each read is 1–2 Groq requests; the current Groq free tier for this model allows 100 requests a day and 8,000 tokens a minute (seen in Groq's response headers, 23 Dec 2026). Raise it only with a paid Groq plan. |
+| `BRIXINE_TURNSTILE_SITE_KEY` | none | from Cloudflare | Public site key. CAPTCHA is on only when this **and** `TURNSTILE_SECRET_KEY` are set. |
+| `TURNSTILE_SECRET_KEY` | none | from Cloudflare | Secret key, used by the API to check tokens on the early-access form. The same secret goes into Supabase (Auth > Bot and Abuse Protection) for guest sign-in. |
+| `BRIXINE_LEADS_PER_IP_DAY` | 5 | 5 | Early-access messages per network per day. |
+| `BRIXINE_LEADS_GLOBAL_DAY` | 200 | 200 | Early-access messages per day, whole site. |
+| `BRIXINE_CONTACT_EMAIL` | none | [DWEEP TO CONFIRM] | Shown in some error messages when set. |
 | `BRIXINE_CLIENT_IP_HEADER` | `CF-Connecting-IP` | keep | Header holding the visitor's IP; first `X-Forwarded-For` entry is the fallback. |
 | `BRIXINE_INGEST_TIMEOUT_S` | 60 | 60 | A file taking longer to prepare is stopped. |
 | `BRIXINE_INGEST_MEMORY_MB` | 768 | 384 on the 512 MB free plan | Memory limit per file-preparing process. |
@@ -23,3 +28,9 @@ Never commit real values. Secrets go only in Render's dashboard.
 3. Supabase > SQL Editor:
    `insert into private.settings (key, value) values ('server_secret_sha256', '<hash>') on conflict (key) do update set value = excluded.value;`
 4. Put the secret itself in Render as `BRIXINE_SERVER_SECRET`.
+
+## Per-guest caps (database)
+
+Set in `private.settings` (defaults in brackets): `max_projects_per_user` (20), `max_files_per_project` (10),
+`max_files_per_user` (40), `max_upload_mb_per_user` (300). Storage objects per guest folder: 400 (in the
+"Plans: upload own" policy). Enforced by triggers and policies, not by the browser.
