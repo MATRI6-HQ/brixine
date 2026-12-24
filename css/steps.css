@@ -1,0 +1,101 @@
+/* Steps 04-08: 3D model, survey, inspiration, rooms, edit by typing. Builds on base, lab and plan css. */
+
+/* Flow bar: 8 steps, open ones can be clicked once a plan is confirmed */
+.flow span i{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flow span.go{cursor:pointer}
+.flow span.go:hover,.flow span.go:focus-visible{color:var(--text);border-color:var(--text-3)}
+@media (max-width:1100px){.flow span:not(.on) i{display:none}}
+
+.next-card.go{cursor:pointer;text-align:left;color:inherit;font:inherit;border-style:solid;transition:border-color .3s,transform .5s var(--ease)}
+.next-card.go:hover{border-color:var(--clay);transform:translateY(-3px)}
+.next-card.go .btn{justify-self:start;margin-top:6px}
+
+/* Shared step header */
+.st-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+.st-head .lede{margin-bottom:6px}
+.st-cta{display:grid;justify-items:end;gap:8px}
+.st-saved{font-size:11px;color:var(--text-3);min-height:14px}.st-saved.good{color:var(--ok)}.st-saved.warn{color:var(--amber)}
+.tag{display:inline-block;font:600 9.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--amber);border:1px solid currentColor;border-radius:999px;padding:3px 7px 2px;margin-left:6px;vertical-align:1px;font-style:normal}
+.tag.mine{color:var(--cyan)}
+.m-small{font-size:12px;color:var(--text-3);margin:0;line-height:1.5}
+.linkish{background:none;border:0;padding:4px 0;color:var(--clay);font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;justify-self:start}
+
+/* 04 3D model */
+.m-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.m-stage-wrap{position:relative;min-width:0}
+.m-views{position:absolute;z-index:3;left:12px;top:12px;background:var(--header-bg);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.m-stage{position:relative;height:clamp(380px,70vh,820px);border:1px solid var(--line-strong);background:var(--ink);overflow:hidden;line-height:0}
+.m3-canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none;outline:none;cursor:grab}
+.m3-canvas:active{cursor:grabbing}
+.m3-canvas[data-mode=walk],.m3-canvas[data-mode=room]{cursor:crosshair}
+.m3-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;line-height:1.2}
+.m3-labels span{position:absolute;left:0;top:0;padding:4px 9px;border-radius:999px;background:#101827cc;color:#f2eee6;font:500 12px/1.2 var(--sans);white-space:nowrap;transition:opacity .25s;letter-spacing:.01em}
+[data-theme=light] .m3-labels span{background:#fbf9f4e6;color:#101827;box-shadow:0 1px 6px #10182722}
+.m-hint{position:absolute;left:12px;bottom:10px;margin:0;font-size:11px;color:#f2eee6;background:#101827aa;padding:6px 10px;border-radius:999px;line-height:1.3;pointer-events:none;max-width:calc(100% - 24px)}
+.m-pad{position:absolute;right:14px;bottom:14px;z-index:3;display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:6px;line-height:1}
+.m-pad button{width:52px;height:52px;border-radius:14px;background:#101827bb;color:#f2eee6;font-size:20px;border:1px solid #ffffff33;touch-action:none;user-select:none;-webkit-user-select:none}
+.m-pad button:active{background:var(--clay)}
+.m-pad [data-mv=f]{grid-column:2;grid-row:1}.m-pad [data-mv=l]{grid-column:1;grid-row:2}.m-pad [data-mv=b]{grid-column:2;grid-row:2}.m-pad [data-mv=r]{grid-column:3;grid-row:2}
+.m-side{display:grid;gap:4px;position:sticky;top:90px}
+.m-side .d-sec{margin-top:0}
+.switch{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:14px}
+.switch input{position:absolute;opacity:0;width:0;height:0}
+.switch span{width:40px;height:22px;border-radius:999px;background:var(--rule);position:relative;flex-shrink:0;transition:background .25s}
+.switch span:after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--text);transition:transform .25s var(--ease)}
+.switch input:checked+span{background:var(--cyan)}.switch input:checked+span:after{transform:translateX(18px);background:var(--on-cyan)}
+.switch input:focus-visible+span{outline:2px solid var(--cyan);outline-offset:2px}
+.switch b{font-weight:500}
+.m-heights{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.m-heights .field{position:relative;gap:4px}
+.m-heights .field>span{font-size:10px;letter-spacing:1px;display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+.m-heights .field>span .tag{margin-left:0;font-size:8.5px;padding:2px 5px 1px}
+.m-heights input{font-size:16px;padding:6px 22px 8px 0}
+.m-heights em{position:absolute;right:0;bottom:9px;font:12px var(--mono);color:var(--text-3)}
+.m-rooms li{display:block;padding:0}
+.m-room{width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;text-align:left;color:var(--text);justify-content:stretch}
+.m-room b{font-weight:500;font-size:14px}.m-room span{font-size:12px;color:var(--text-2)}
+.m-room i{grid-column:1/-1;font:11px var(--mono);font-style:normal;color:var(--text-3);letter-spacing:.5px;transition:color .2s}
+.m-room:hover i,.m-room:focus-visible i{color:var(--clay)}
+.m-noscale{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:center;margin-top:10px}
+.m-noscale h2{font:500 clamp(28px,3vw,44px)/1.1 var(--serif);margin:0 0 12px;letter-spacing:-.02em}
+.m-ns-art{border:1px solid var(--line-strong);background:var(--surface);padding:14px}
+.m-scale{margin-bottom:10px}
+
+/* Plan drawings (SVG) */
+.psvg{width:100%;height:auto;display:block;font-family:var(--sans)}
+.psvg .p-room{fill:var(--tint);stroke:none}
+.psvg .p-wall{stroke:var(--text);stroke-linecap:square}
+.psvg .p-wall.hi{stroke:var(--clay);animation:pulseW 1.4s ease-in-out infinite}
+@keyframes pulseW{50%{stroke-opacity:.45}}
+.psvg .p-gap{stroke:var(--surface);stroke-linecap:butt}
+.psvg .p-win{stroke:var(--cyan)}
+.psvg .p-dot{cursor:pointer;outline:none}
+.psvg .p-dot .ring{fill:var(--clay);opacity:.22;transform-origin:center;animation:dotPulse 2s ease-out infinite}
+.psvg .p-dot .core{fill:var(--clay);stroke:var(--surface);stroke-width:3}
+.psvg .p-dot .cnt{fill:#fff;font:600 10px var(--mono);text-anchor:middle;pointer-events:none}
+.psvg .p-dot .lbl{fill:var(--text);font:600 11px var(--sans);text-anchor:middle;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.psvg .p-dot:hover .core,.psvg .p-dot:focus-visible .core,.psvg .p-dot.on .core{fill:var(--cyan)}
+.psvg .p-dot.on .ring{fill:var(--cyan)}
+.psvg .p-dot.done .core{fill:var(--ok)}
+@keyframes dotPulse{0%{transform:scale(.6);opacity:.4}100%{transform:scale(1.5);opacity:0}}
+
+@media (max-width:1100px){.m-grid{grid-template-columns:minmax(0,1fr) 260px}}
+@media (max-width:900px){
+ .m-grid,.m-noscale{grid-template-columns:1fr}
+ .m-side{position:static}
+ .m-stage{height:clamp(340px,62vh,600px)}
+ .st-cta{justify-items:start}
+}
+@media (max-width:640px){
+ .m-views button span{display:none}
+ .m-hint{display:none}
+ .m-heights{grid-template-columns:1fr 1fr}
+}
+
+/* Phones: keep the plan page header on one line */
+@media (max-width:640px){
+ body.plan .lab-status{gap:8px}
+ body.plan .lab-status .mode b{display:none}
+ body.plan .lab-status .btn.sm{padding:9px 12px}
+ body.plan .lab-brand .crumb{display:none}
+}

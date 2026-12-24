@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/lab.css">
 <link rel="stylesheet" href="css/plan.css">
+<link rel="stylesheet" href="css/steps.css">
 </head>
 <body class="lab plan">
 <div class="grain"></div>
@@ -31,7 +32,7 @@
 </header>
 
 <nav class="flow mono" id="flow" aria-label="Progress">
- <span data-s="1"><b>01</b>Upload</span><span data-s="2"><b>02</b>AI reads &amp; asks</span><span data-s="3"><b>03</b>Confirm plan</span><span data-s="4" class="soon"><b>04</b>3D model <em>Soon</em></span>
+ <span data-s="1"><b>01</b><i>Upload</i></span><span data-s="2"><b>02</b><i>AI reads &amp; asks</i></span><span data-s="3"><b>03</b><i>Confirm plan</i></span><span data-s="4"><b>04</b><i>3D model</i></span><span data-s="5"><b>05</b><i>Survey</i></span><span data-s="6"><b>06</b><i>Inspiration</i></span><span data-s="7"><b>07</b><i>Your rooms</i></span><span data-s="8"><b>08</b><i>Edit by typing</i></span>
 </nav>
 
 <main class="ws">
@@ -66,6 +67,7 @@
       <button type="button" data-f="sample-2bhk.dxf">CAD (DXF)</button>
       <button type="button" data-f="sample-2bhk.dwg">CAD (DWG)</button>
       <button type="button" data-f="sample-2bhk-blurry.jpg">Blurry photo</button>
+      <button type="button" data-f="sample-lshape.dxf">L-shaped (DXF)</button>
      </div>
     </div>
    </div>
@@ -203,15 +205,82 @@
      <a class="btn btn-ghost" href="lab.html">Back to all projects</a>
     </div>
    </div>
-   <div class="next-card">
-    <div class="eyebrow">Next · Step 04</div>
+   <button class="next-card go" id="toModel" type="button">
+    <span class="eyebrow">Next · Step 04</span>
     <h2>3D model</h2>
-    <p>Coming soon. Your confirmed plan is saved and will be the starting point.</p>
+    <p>Walls rise from this version of your plan, built in code. Walk through it in the browser.</p>
     <svg viewBox="0 0 200 140" aria-hidden="true"><path d="M30 95 100 125l70-30-70-30z"/><path d="M30 95V55l70-30 70 30v40M100 65v60M30 55l70 30 70-30"/></svg>
-   </div>
+    <span class="btn btn-clay">Open the 3D model <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></span>
+   </button>
   </div>
  </section>
 
+
+ <!-- 04 3D model -->
+ <section class="stage" id="sModel" hidden>
+  <div class="st-head">
+   <div>
+    <div class="eyebrow">Step 04 · 3D model</div>
+    <h1>Your plan, <em>in 3D.</em></h1>
+    <p class="lede" id="mLede">Built in code from your confirmed plan: walls, door and window openings, floors and room names.</p>
+   </div>
+   <div class="st-cta">
+    <button class="btn btn-clay" type="button" data-go="5">Next: short survey <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
+    <span class="mono st-saved" data-saved aria-live="polite"></span>
+   </div>
+  </div>
+  <div class="m-noscale" id="mNoScale" hidden>
+   <div class="m-ns-art" id="mNsArt"></div>
+   <div>
+    <h2>First, the <em>scale.</em></h2>
+    <p class="lede">This plan has no scale, so its real size is unknown and the 3D model can't be built yet. Type the real length of the highlighted wall (the longest one). It saves a new version of the plan.</p>
+    <form id="mScaleForm" class="scale-form m-scale">
+     <label class="field"><span>Highlighted wall is</span><input name="len" placeholder="e.g. 9 m or 29'6&quot;" autocomplete="off" required></label>
+     <button class="btn btn-clay" type="submit">Set the scale</button>
+    </form>
+    <p class="wiz-msg mono" id="mScaleMsg"></p>
+    <button class="btn btn-line sm" type="button" id="mToEditor">Or set it in the plan editor (step 03)</button>
+   </div>
+  </div>
+  <div class="m-grid" id="mGrid">
+   <div class="m-stage-wrap">
+    <div class="seg m-views" role="group" aria-label="View">
+     <button type="button" data-view="dollhouse" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 3 21 8v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Dollhouse</span></button>
+     <button type="button" data-view="top" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 12h8v8M12 4v4"/></svg><span>Top</span></button>
+     <button type="button" data-view="walk" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="1.8"/><path d="m9 21 2-6-2-3 1-4h4l2 4 3 1M11 15l3 2 1 4M10 8l-3 3"/></svg><span>Walk</span></button>
+    </div>
+    <div class="m-stage" id="mStage">
+     <div class="m-pad" id="mPad" hidden aria-label="Walk controls">
+      <button type="button" data-mv="f" aria-label="Forward">&#9650;</button><button type="button" data-mv="l" aria-label="Turn left">&#8630;</button>
+      <button type="button" data-mv="r" aria-label="Turn right">&#8631;</button><button type="button" data-mv="b" aria-label="Back">&#9660;</button>
+     </div>
+     <p class="m-hint mono" id="mHint">Drag to turn · scroll or pinch to zoom · right-drag or two fingers to move</p>
+    </div>
+   </div>
+   <aside class="m-side">
+    <div class="side-sec">
+     <div class="d-sec mono">Furniture</div>
+     <label class="switch"><input type="checkbox" id="mFurn" checked><span></span><b>Show simple furniture</b></label>
+     <p class="mono m-small">Placed by room type, clear of doors. Made in code; nothing is downloaded.</p>
+    </div>
+    <div class="side-sec">
+     <div class="d-sec mono">Heights <span class="tag">assumed</span></div>
+     <p class="m-small">A floor plan has no heights, so these are assumed. Change them if you know them.</p>
+     <form id="mHeights" class="m-heights">
+      <label class="field"><span>Ceiling <i class="tag" data-a="ceiling">assumed</i></span><input name="ceiling" type="number" step="0.05" min="2.2" max="6" inputmode="decimal"><em>m</em></label>
+      <label class="field"><span>Door <i class="tag" data-a="door">assumed</i></span><input name="door" type="number" step="0.05" min="1.8" max="3" inputmode="decimal"><em>m</em></label>
+      <label class="field"><span>Window sill <i class="tag" data-a="sill">assumed</i></span><input name="sill" type="number" step="0.05" min="0" max="2" inputmode="decimal"><em>m</em></label>
+      <label class="field"><span>Window top <i class="tag" data-a="windowTop">assumed</i></span><input name="windowTop" type="number" step="0.05" min="0.6" max="3.2" inputmode="decimal"><em>m</em></label>
+     </form>
+     <button type="button" class="linkish mono" id="mResetH">Back to the assumed heights</button>
+    </div>
+    <div class="side-sec">
+     <div class="d-sec mono">Rooms <span id="mArea"></span></div>
+     <ul class="rooms m-rooms" id="mRooms"></ul>
+    </div>
+   </aside>
+  </div>
+ </section>
  <!-- Loading / reading -->
  <section class="stage reading" id="sReading" hidden>
   <div class="rd-art"><img id="rdImg" alt=""><div class="tb-scan"></div></div>
@@ -235,6 +304,12 @@
 <script src="js/plan-editor/history.js"></script>
 <script src="js/plan-editor/checks.js"></script>
 <script src="js/plan-editor/editor.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="js/model3d/build.js"></script>
+<script src="js/model3d/furniture.js"></script>
+<script src="js/model3d/viewer.js"></script>
+<script src="js/steps/steps.js"></script>
+<script src="js/steps/model-step.js"></script>
 <script src="js/plan.js"></script>
 </body>
 </html>

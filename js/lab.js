@@ -417,13 +417,15 @@
     setTimeout(() => $('#drawerClose').focus(), 100);
   }
   // Progress per stage from projects.status (set by the plan server).
-  const ORDER = ['uploaded', 'ingested', 'extracting', 'needs_answers', 'review', 'plan_confirmed'];
+  const ORDER = ['uploaded', 'ingested', 'extracting', 'needs_answers', 'review', 'plan_confirmed', 'model_3d', 'survey', 'style', 'renders'];
   function stepLabel(p, i) {
     const s = ORDER.indexOf(p.status || 'uploaded'), files = (p.plan_files || []).length;
     if (i === 0) return files ? 'Done' : 'Waiting';
     if (!planApi) return i < 3 ? 'Coming next' : 'Later';
     if (i === 1) return s >= 4 ? 'Done' : s === 3 ? 'Needs your answers' : files ? 'Ready' : 'Waiting';
     if (i === 2) return s >= 5 ? 'Done' : s === 4 ? 'Ready to confirm' : 'Waiting';
+    // steps 04 onwards open once the plan is confirmed (status moves on as the user goes)
+    if (s >= 5) return s > i + 3 ? 'Done' : s === i + 3 || i === 3 ? 'Open' : 'Later';
     return 'Later';
   }
   function renderDrawerFiles() {

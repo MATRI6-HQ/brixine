@@ -44,6 +44,8 @@ class Store(Protocol):
     def put_draft(self, project_id: str, fields: dict) -> dict: ...
     def delete_draft(self, project_id: str) -> None: ...
     def save_version(self, secret: str, project_id: str, plan: dict, plan_hash: str, extraction_id: str | None) -> tuple[dict, bool]: ...
+    def get_workspace(self, project_id: str) -> dict | None: ...
+    def put_workspace(self, project_id: str, data: dict) -> dict: ...
 
 
 MAX_VERSIONS_PER_USER = 100   # same default as private.setting_int('max_versions_per_user', 100)
@@ -168,6 +170,22 @@ class LocalStore:
             if project_id in t and t[project_id]["owner"] == self.owner:
                 del t[project_id]
                 self._save(db)
+
+    # steps 04-08 working state: one row per project (public.project_workspace)
+    def get_workspace(self, project_id: str) -> dict | None:
+        row = self._load().get("project_workspace", {}).get(project_id)
+        return row if row and row["owner"] == self.owner else None
+
+    def put_workspace(self, project_id: str, data: dict) -> dict:
+        with self._lock:
+            db = self._load()
+            p = db.get("projects", {}).get(project_id)
+            if not p or p["owner"] != self.owner:
+                raise StoreError("You don't have access to this project.", 403, "forbidden")
+            row = {"project_id": project_id, "owner": self.owner, "data": data, "updated_at": now()}
+            db.setdefault("project_workspace", {})[project_id] = row
+            self._save(db)
+            return row
 
     def save_version(self, secret: str, project_id: str, plan: dict, plan_hash: str, extraction_id: str | None) -> tuple[dict, bool]:
         """Same rules as public.brixine_save_version in Postgres."""
@@ -327,6 +345,21 @@ class SupabaseStore:
         row = self._check(r).json()
         created = bool(row.pop("created", False))
         return row, created
+
+    def get_workspace(self, project_id: str) -> dict | None:
+        try:
+            rows = self.select("project_workspace", project_id=project_id)
+        except StoreError as e:
+            if e.code == "schema_missing":      # steps 04-08 migration not run yet: start empty
+                return None
+            raise
+        return rows[0] if rows else None
+
+    def put_workspace(self, project_id: str, data: dict) -> dict:
+        r = self._check(self.http.post(f"{self.url}/rest/v1/project_workspace", params={"on_conflict": "project_id"},
+                                       json={"project_id": project_id, "owner": self.owner, "data": data},
+                                       headers={"Prefer": "resolution=merge-duplicates,return=representation"}))
+        return r.json()[0]
 
     def object_url(self, path: str) -> str:
         r = self._check(self.http.post(f"{self.url}/storage/v1/object/sign/{self.bucket}/{self._opath(path)}", json={"expiresIn": 3600}))

@@ -7,19 +7,32 @@
   const params = new URLSearchParams(location.search);
   const S = { pid: params.get('project'), name: params.get('name') || '', health: null, file: null, extraction: null,
               questions: [], asked: 0, editor: null, busy: false };
+  const STEPS = window.BrixineSteps;   // steps 04-08 (js/steps/)
 
   if (!S.pid) { location.replace('lab.html?new'); return; }
 
   /* ---------------------------------------------------------------- stage + alert helpers */
+  // Once a plan is confirmed, steps 03-08 can be opened from the bar at the top.
   function stage(id, step) {
     $$('.stage').forEach(s => { s.hidden = s.id !== id; });
+    const open = !!S.version;
     $$('#flow span').forEach(s => {
-      const n = +s.dataset.s;
-      s.className = (n < step ? 'past' : n === step ? 'on' : '') + (n === 4 ? ' soon' : '');
+      const n = +s.dataset.s, go = open && n >= 3 && n !== step;
+      s.className = (n < step ? 'past' : n === step ? 'on' : '') + (go ? ' go' : '');
+      if (go) { s.tabIndex = 0; s.setAttribute('role', 'link'); } else { s.removeAttribute('tabindex'); s.removeAttribute('role'); }
     });
+    $('#flow').dataset.step = step;
     if (id !== 'sReading') clearInterval(S.timer);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    STEPS && STEPS.shown(step, id);
   }
+  function flowGo(e) {
+    const s = e.target.closest('#flow span.go'); if (!s || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    const n = +s.dataset.s;
+    if (n === 3) showDone(S.version, false); else STEPS.go(n);
+  }
+  $('#flow').addEventListener('click', flowGo); $('#flow').addEventListener('keydown', flowGo);
   let retryFn = null;
   function alertBox(title, text, retry) {
     const a = $('#alert');
@@ -61,6 +74,7 @@
     S.file = st.files.find(f => f.id === st.active_file_id) || st.files[0] || null;
     S.extraction = st.extraction && st.extraction.status === 'ok' ? st.extraction : null;
     S.serverDraft = st.draft || null; S.versions = st.versions || [];
+    STEPS && STEPS.load(st);
     const open = (st.questions || []).filter(q => q.status === 'open');
     const lv = st.latest_version;
     if (st.project.status === 'plan_confirmed' && lv &&
@@ -70,6 +84,8 @@
         if (!S.extraction) S.extraction = { id: null, page: lv.plan.image.page, plan: lv.plan };
         return showEditor(lv.plan, { extractionId: S.extraction.id, version: lv.version });
       }
+      const at = STEPS && STEPS.resumeStep();
+      if (at >= 4) { S.version = lv; return STEPS.go(at, { quiet: true }); }
       return showDone(lv, false);
     }
     if (S.extraction && open.length) { S.questions = open; S.asked = st.questions.length; return showQuestions(); }
@@ -518,6 +534,7 @@
       const res = await API.confirm(S.pid, plan, S.extraction && S.extraction.id);
       clearDraft();
       if (res.created) S.versions = [{ id: res.version.id, version: res.version.version, plan_hash: res.version.plan_hash, created_at: res.version.created_at }, ...(S.versions || [])];
+      STEPS && STEPS.versionChanged(res.version);
       showDone(res.version, !res.created);
     } catch (e) {
       $('#confirmNote').textContent = '';
@@ -531,7 +548,7 @@
     const p = v.plan, total = p.rooms.reduce((s, r) => s + (r.area_override ?? r.area ?? 0), 0);
     $('#doneStamp').textContent = `Plan confirmed · v${v.version}`;
     $('#doneText').textContent = (unchanged ? 'Nothing changed since the last version, so it was kept as is. ' : '') +
-      'This version is saved and locked: it is never overwritten, and only you can open it. The 3D model will be built from it.';
+      'This version is saved and locked: it is never overwritten, and only you can open it. The 3D model is built from it.';
     const warns = (p.warnings || []).filter(w => w.code === 'min_area' || w.code === 'min_width' || w.code === 'door_width');
     $('#doneSpec').innerHTML = [
       ['Version', 'v' + v.version + ' · ' + new Date(v.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })],
@@ -545,8 +562,10 @@
     const vs = S.versions || [];
     $('#versionsBox').hidden = vs.length < 2;
     $('#versionList').innerHTML = vs.map(x => `<li${x.version === v.version ? ' class="on"' : ''}>v${x.version} · ${new Date(x.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} · ${esc(x.plan_hash.slice(0, 8))}</li>`).join('');
-    stage('sDone', 4);
+    stage('sDone', 3);
+    STEPS && STEPS.save({ ui_step: 3 });
   }
+  $('#toModel').onclick = () => STEPS.go(4);
   $('#editAgain').onclick = () => {
     if (!S.extraction) S.extraction = { id: null, page: S.version.plan.image.page, plan: S.version.plan };
     showEditor(S.version.plan, { extractionId: S.extraction.id, version: S.version.version });
@@ -564,5 +583,8 @@
     draw(); addEventListener('resize', draw); addEventListener('brixine:theme', draw);
   })();
 
+  // what steps 04-08 need from this page
+  STEPS && STEPS.init({ S, API, B, G, stage, alertBox, hideAlert, esc, showDone: () => showDone(S.version, false),
+    editPlan: () => $('#editAgain').click(), reload: () => boot() });
   boot();
 })();

@@ -93,6 +93,7 @@ class Api:
             ("POST", rf"/api/projects/({UUID_RE})/confirm", Api.confirm),
             ("POST", rf"/api/projects/({UUID_RE})/draft", Api.draft),
             ("POST", rf"/api/projects/({UUID_RE})/draft/discard", Api.discard_draft),
+            ("POST", rf"/api/projects/({UUID_RE})/workspace", Api.workspace),
             ("POST", rf"/api/files/({UUID_RE})/ingest", Api.reingest),
             ("POST", rf"/api/files/({UUID_RE})/page", Api.page),
             ("POST", rf"/api/files/({UUID_RE})/extract", Api.extract),
@@ -368,6 +369,12 @@ class Api:
 
     def discard_draft(self, req: Request, pid: str) -> Response:
         return self.json(200, service.discard_draft(self.store_for(req), pid))
+
+    def workspace(self, req: Request, pid: str) -> Response:
+        body = self._json_body(req)
+        store = self.store_for(req)
+        self._throttle(store, "workspace", 60)
+        return self.json(200, service.save_workspace(store, pid, body.get("patch")))
 
     def local_object(self, req: Request, path: str) -> Response:
         if self.s.store != "local":

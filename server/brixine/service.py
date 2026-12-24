@@ -72,8 +72,9 @@ def project_state(store: Store, pid: str, name: str | None = None, file_id: str 
     latest = store.get("plan_versions", versions[0]["id"]) if versions else None
     d = store.get_draft(pid)
     draft = {k: d.get(k) for k in ("plan", "base_extraction_id", "base_version", "updated_at")} if d else None
+    ws = store.get_workspace(pid)
     return {
-        "project": {k: p.get(k) for k in ("id", "name", "status", "step", "property_type", "location", "created_at")},
+        "project": {k: p.get(k) for k in ("id", "name", "status", "step", "property_type", "location", "created_at", "current_plan_version")},
         "files": [file_view(store, f) if f is active else file_view(store, {**f, "pages": []}) for f in files],
         "active_file_id": active["id"] if active else None,
         "extraction": extraction,
@@ -81,6 +82,8 @@ def project_state(store: Store, pid: str, name: str | None = None, file_id: str 
         "versions": [{k: v[k] for k in ("id", "version", "plan_hash", "created_at")} for v in versions],
         "latest_version": latest,
         "draft": draft,
+        "workspace": (ws or {}).get("data") or {},
+        "workspace_updated_at": (ws or {}).get("updated_at"),
     }
 
 
@@ -290,10 +293,31 @@ def confirm(store: Store, pid: str, plan: dict, extraction_id: str | None, secre
     return {"version": row, "created": created}
 
 
+# ----------------------------------------------------------------------------- steps 04-08 working state
+STEP_STATUS = {4: "model_3d", 5: "survey", 6: "style", 7: "renders", 8: "renders"}
+
+
+def save_workspace(store: Store, pid: str, patch) -> dict:
+    """Autosave of the steps 04-08 state (checked key by key in workspace.merge)."""
+    from .workspace import WorkspaceError, merge
+    p = _project(store, pid)
+    cur = store.get_workspace(pid)
+    try:
+        data = merge((cur or {}).get("data"), patch)
+    except WorkspaceError as e:
+        raise StoreError(str(e), 400, "bad_workspace") from e
+    row = store.put_workspace(pid, data)
+    step = data.get("ui_step")
+    # the project's progress only moves forward, and only once a plan is confirmed
+    if isinstance(step, int) and step >= 4 and p.get("current_plan_version") and step > (p.get("step") or 0):
+        _set_project(store, pid, STEP_STATUS[step], step)
+    return {"workspace": data, "updated_at": row.get("updated_at")}
+
+
 def _set_project(store: Store, pid: str, status: str, step: int, **extra) -> None:
     store.update("projects", pid, {"status": status, "step": step, **extra})
 
 
 __all__ = ["project_state", "upload_file", "ingest_file", "select_page", "extract", "answer", "confirm", "save_draft",
-           "discard_draft", "ext_of",
+           "discard_draft", "save_workspace", "ext_of",
            "ExtractionError", "IngestError", "StoreError"]

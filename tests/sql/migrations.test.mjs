@@ -136,10 +136,25 @@ await tryq('A still reads own versions', async () => { const r = await as(A, 'au
 const bv = await as(B, 'authenticated', `select count(*)::int n from public.plan_versions`);
 if (bv.rows[0].n !== 0) failures++;
 console.log(bv.rows[0].n === 0 ? 'pass' : 'FAIL', 'B sees none of A versions:', bv.rows[0].n);
+// ---- steps 04-08 (20261225000001): workspace, renders, image limits
+for (let i = 0; i < 2; i++) await db.exec(strip(readFileSync(R + 'migrations/20261225000001_steps_4_8.sql', 'utf8')));
+console.log('ran steps_4_8 twice');
+await tryq('A saves own workspace', () => as(A, 'authenticated', `insert into public.project_workspace (project_id, data) values ($1, '{"ui_step":4}') returning project_id`, [pidA]));
+await tryq('A updates own workspace', () => as(A, 'authenticated', `update public.project_workspace set data='{"ui_step":5}' where project_id=$1 returning updated_at is not null as ok`, [pidA]));
+await tryq('B writes a workspace into A project (must fail)', () => as(B, 'authenticated', `insert into public.project_workspace (project_id, data) values ($1, '{}')`, [pidA]));
+await tryq('workspace that is not an object (must fail)', () => as(A, 'authenticated', `update public.project_workspace set data='[1]' where project_id=$1 returning 1`, [pidA]));
+await tryq('anon reads workspaces (must fail)', () => as(A, 'anon', `select * from public.project_workspace`));
+{
+  const n = (await as(B, 'authenticated', `select count(*)::int n from public.project_workspace`)).rows[0].n;
+  const c = await as(B, 'authenticated', `update public.project_workspace set data='{}' returning 1`);
+  if (n !== 0 || c.rows.length) failures++;
+  console.log(n === 0 && !c.rows.length ? 'pass' : 'FAIL', 'B neither sees nor changes A workspace:', n, c.rows.length);
+}
+//@@RENDERS@@
 await as(A, 'authenticated', `delete from public.projects where id=$1`, [pidA]);
-const gone = (await db.query(`select (select count(*) from public.plan_versions where project_id=$1)::int v, (select count(*) from public.plan_drafts where project_id=$1)::int d`, [pidA])).rows[0];
-if (gone.v || gone.d) failures++;
-console.log(!gone.v && !gone.d ? 'pass' : 'FAIL', 'deleting the project removes its versions and draft', JSON.stringify(gone));
+const gone = (await db.query(`select (select count(*) from public.plan_versions where project_id=$1)::int v, (select count(*) from public.plan_drafts where project_id=$1)::int d, (select count(*) from public.project_workspace where project_id=$1)::int w`, [pidA])).rows[0];
+if (gone.v || gone.d || gone.w) failures++;
+console.log(!gone.v && !gone.d && !gone.w ? 'pass' : 'FAIL', 'deleting the project removes its versions, draft and workspace', JSON.stringify(gone));
 
 const lead = (await db.query(`select privacy_version from public.leads where email='t@example.com'`)).rows[0];
 assert.equal(lead.privacy_version, '2026-12-23');
