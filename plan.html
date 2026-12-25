@@ -244,24 +244,19 @@
   </div>
   <div class="m-grid" id="mGrid">
    <div class="m-stage-wrap">
-    <div class="seg m-views" role="group" aria-label="View">
-     <button type="button" data-view="dollhouse" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 3 21 8v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Dollhouse</span></button>
-     <button type="button" data-view="top" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 12h8v8M12 4v4"/></svg><span>Top</span></button>
-     <button type="button" data-view="walk" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="1.8"/><path d="m9 21 2-6-2-3 1-4h4l2 4 3 1M11 15l3 2 1 4M10 8l-3 3"/></svg><span>Walk</span></button>
-    </div>
     <div class="m-stage" id="mStage">
-     <div class="m-pad" id="mPad" hidden aria-label="Walk controls">
+     <div class="m-pad" id="mPad" aria-label="Walk controls">
       <button type="button" data-mv="f" aria-label="Forward">&#9650;</button><button type="button" data-mv="l" aria-label="Turn left">&#8630;</button>
       <button type="button" data-mv="r" aria-label="Turn right">&#8631;</button><button type="button" data-mv="b" aria-label="Back">&#9660;</button>
      </div>
-     <p class="m-hint mono" id="mHint">Drag to turn · scroll or pinch to zoom · right-drag or two fingers to move</p>
+     <p class="m-hint mono" id="mHint">Drag to look around · W A S D or arrows to walk · double-click the floor to go there</p>
     </div>
    </div>
    <aside class="m-side">
     <div class="side-sec">
      <div class="d-sec mono">Furniture</div>
-     <label class="switch"><input type="checkbox" id="mFurn" checked><span></span><b>Show simple furniture</b></label>
-     <p class="mono m-small">Placed by room type, clear of doors. Made in code; nothing is downloaded.</p>
+     <label class="switch"><input type="checkbox" id="mFurn" checked><span></span><b>Show furniture</b></label>
+     <p class="mono m-small">Placed by room type, clear of doors. Models and textures are CC0 (public domain) from Poly Haven, kept on our site: <a href="assets/3d/LICENSES.md" target="_blank" rel="noopener">credits</a>.</p>
     </div>
     <div class="side-sec">
      <div class="d-sec mono">Heights <span class="tag">assumed</span></div>
@@ -277,6 +272,14 @@
     <div class="side-sec">
      <div class="d-sec mono">Rooms <span id="mArea"></span></div>
      <ul class="rooms m-rooms" id="mRooms"></ul>
+    </div>
+    <div class="side-sec">
+     <div class="d-sec mono">Download</div>
+     <div class="m-dl">
+      <button type="button" class="btn btn-line sm" id="mGlb"><b>GLB</b><span>Blender, SketchUp, Unreal</span></button>
+      <button type="button" class="btn btn-line sm" id="mIfc"><b>IFC</b><span>Revit, ArchiCAD, BIM tools</span></button>
+     </div>
+     <p class="mono m-small" id="mDlMsg">GLB: the 3D model with finishes and furniture. IFC: walls, doors, windows, floors and rooms as BIM elements (no furniture). Made on your device.</p>
     </div>
    </aside>
   </div>
@@ -305,9 +308,12 @@
 <script src="js/plan-editor/checks.js"></script>
 <script src="js/plan-editor/editor.js"></script>
 <script src="vendor/three.min.js"></script>
+<script src="vendor/three-addons.min.js"></script>
+<script src="js/model3d/assets.js"></script>
 <script src="js/model3d/build.js"></script>
 <script src="js/model3d/furniture.js"></script>
 <script src="js/model3d/viewer.js"></script>
+<script src="js/model3d/ifc.js"></script>
 <script src="js/steps/steps.js"></script>
 <script src="js/steps/model-step.js"></script>
 <script src="js/plan.js"></script>

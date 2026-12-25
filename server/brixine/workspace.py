@@ -61,7 +61,7 @@ def _model(v):
     if "furniture" in v:
         out["furniture"] = bool(v["furniture"])
     if "view" in v:
-        if v["view"] not in ("dollhouse", "top", "walk"):
+        if v["view"] not in ("walk", "room"):
             raise WorkspaceError("Invalid view.")
         out["view"] = v["view"]
     return out

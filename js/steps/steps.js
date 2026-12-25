@@ -81,7 +81,10 @@
     if (!viewer) viewer = new window.ModelViewer(host, { furniture: ws.model?.furniture !== false });
     else viewer.attach(host);
     const v = version(), key = v.id + '|' + JSON.stringify(ws.model?.heights || {});
-    if (key !== viewerKey) { viewer.load(v.plan, { heights: ws.model?.heights }); viewerKey = key; }
+    if (key !== viewerKey) {
+      if (viewerKey.split('|')[0] !== String(v.id)) viewer.walkPlaced = false;   // a new plan version: start again
+      viewer.load(v.plan, { heights: ws.model?.heights }); viewerKey = key;
+    }
     viewer.setFurniture(ws.model?.furniture !== false);
     return viewer;
   }

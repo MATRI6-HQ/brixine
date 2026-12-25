@@ -90,7 +90,7 @@ def test_only_the_owner_sees_or_changes_the_workspace(app):
 
 @pytest.mark.parametrize("patch", [
     {}, {"nope": 1}, {"ui_step": 9}, {"ui_step": "4"}, {"model": {"heights": {"ceiling": 50}}},
-    {"model": {"view": "drone"}}, {"survey": {"answers": {"x" * 80: "a"}}}, {"style": {"picked": "<script>"}},
+    {"model": {"view": "dollhouse"}}, {"survey": {"answers": {"x" * 80: "a"}}}, {"style": {"picked": "<script>"}},
     {"views": {"r1": {"camera": {"pos": [0, 1]}}}}, {"survey": {"answers": {"free": "x" * 700}}},
     {"heads": {"a": 5}}, {"model": {"heights": {"door": float("nan")}}},
 ])

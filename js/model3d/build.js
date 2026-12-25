@@ -47,7 +47,8 @@
     for (const [t, re] of TYPES) if (re.test(n)) return t;
     return 'other';
   }
-  const FLOOR_OF = { bath: 'tile', kitchen: 'tile', utility: 'tile', balcony: 'stone', foyer: 'stone', pooja: 'stone' };
+  // floors: marble in living spaces, wood in bedrooms, granite tiles in wet rooms, terracotta outside
+  const FLOOR_OF = { bath: 'tile', kitchen: 'tile', utility: 'tile', balcony: 'out', living: 'stone', dining: 'stone', foyer: 'stone', pooja: 'stone' };
 
   /* ------------------------------------------------------------ 2D helpers */
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
@@ -164,9 +165,9 @@
     const W = p => [(p[0] - cx) * m, (p[1] - cz) * m];   // plan px -> world xz
 
     const groups = {
-      wall: group('wall'), floor_wood: group('floor'), floor_tile: group('floor'), floor_stone: group('floor'),
+      wall: group('wall'), floor_wood: group('floor'), floor_tile: group('floor'), floor_stone: group('floor'), floor_out: group('floor'),
       slab: group('floor'), ceiling: group('ceiling'), glass: group('window'), frame: group('window'),
-      door: group('door'), doorframe: group('door'), skirting: group('wall'),
+      door: group('door'), doorframe: group('door'), skirting: group('wall'), tiles: group('wall'),
     };
     const walls = plan.walls.map(w => ({ id: w.id, a: W(w.a), b: W(w.b), t: Math.max(0.05, (w.thickness || 0) * m || 0.15), exterior: !!w.exterior }))
       .filter(w => len(sub(w.b, w.a)) > 0.05);
@@ -242,6 +243,43 @@
       flat(groups['floor_' + (FLOOR_OF[type] || 'wood')], poly, 0.004, true);
       flat(groups.ceiling, poly, H.ceiling - 0.002, false);
       rooms.push({ id: r.id, name: r.name || '', type, polygon: poly, label: labelPoint(poly), area: Math.abs(area2(poly)) });
+    }
+    // Bathrooms: wall tiles to 2.1 m on the room side of every wall, cut around doors and windows.
+    for (const r of rooms) {
+      if (r.type !== 'bath') continue;
+      const poly = r.polygon, ccw = area2(poly) > 0, top = Math.min(2.1, H.ceiling - 0.01);
+      for (let i = 0; i < poly.length; i++) {
+        const p = poly[i], q = poly[(i + 1) % poly.length], L = len(sub(q, p));
+        if (L < 0.2) continue;
+        const d = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], n = ccw ? [-d[1], d[0]] : [d[1], -d[0]];
+        const mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        let half = 0.06, bd = Infinity;
+        for (const w of walls) { const r2 = distSeg(mid, w.a, w.b); if (r2.d < bd) { bd = r2.d; half = w.t / 2; } }
+        const off = half + 0.004, a = [p[0] + n[0] * off, p[1] + n[1] * off];
+        const cuts = [];
+        for (const o of openings) {
+          if (Math.abs(o.dir[0] * d[1] - o.dir[1] * d[0]) > 0.2 || distSeg(o.center, p, q).d > half + 0.3) continue;
+          const sc = (o.center[0] - p[0]) * d[0] + (o.center[1] - p[1]) * d[1];
+          cuts.push({ s0: sc - o.width / 2, s1: sc + o.width / 2, y0: o.kind === 'window' ? H.sill : 0, y1: o.kind === 'window' ? Math.min(H.windowTop, top) : top });
+        }
+        const e1 = [n[1], 0, -n[0]], N = [n[0], 0, n[1]];
+        const piece = (s0, s1, y0, y1) => {
+          if (s1 - s0 < 0.01 || y1 - y0 < 0.01) return;
+          const P = (sv, y) => [a[0] + d[0] * sv, y, a[1] + d[1] * sv];
+          // corners counter-clockwise seen from inside the room (e1 x up = n)
+          const sgn = (e1[0] * d[0] + e1[2] * d[1]) > 0;
+          const [l, rr] = sgn ? [s0, s1] : [s1, s0];
+          quad(groups.tiles, P(l, y0), P(rr, y0), P(rr, y1), P(l, y1), N, e1);
+        };
+        // split the strip at every cut edge, then fill each column around the cuts in it
+        const xsCut = [0, L, ...cuts.flatMap(c => [Math.max(0, c.s0), Math.min(L, c.s1)])].sort((x, y) => x - y);
+        for (let k = 0; k < xsCut.length - 1; k++) {
+          const s0 = xsCut[k], s1 = xsCut[k + 1], sm = (s0 + s1) / 2;
+          const c = cuts.find(c => sm > c.s0 && sm < c.s1);
+          if (!c) piece(s0, s1, 0, top);
+          else { piece(s0, s1, 0, c.y0); piece(s0, s1, c.y1, top); }
+        }
+      }
     }
     // Slab under everything, a little past the outer walls.
     const wx = walls.flatMap(w => [w.a[0], w.b[0]]), wz = walls.flatMap(w => [w.a[1], w.b[1]]);

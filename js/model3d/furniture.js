@@ -4,70 +4,111 @@
 (function (root) {
   const M = () => root.BrixineModel;
 
-  // A part: box or cylinder in the item's own frame (x across its width, z toward its front, y up).
+  // A part, in the item's own frame (alt parts: in their model's frame) (x across its width, z toward its front, y up):
+  //   box / rounded box (soft furniture, joinery) / cylinder, or a CC0 model from assets/3d (loaded by
+  //   the viewer, which centres it on pos with its base at pos.y; `hang` models hang from the ceiling).
+  // `alt` parts stand in for a model until it loads (and in tests and if it fails to load).
   const B = (x, y, z, w, h, d, mat) => ({ shape: 'box', pos: [x, y + h / 2, z], size: [w, h, d], mat });
+  const R = (x, y, z, w, h, d, mat, r = 0.03) => ({ shape: 'rbox', pos: [x, y + h / 2, z], size: [w, h, d], mat, r });
   const C = (x, y, z, r, h, mat, r2) => ({ shape: 'cyl', pos: [x, y + h / 2, z], size: [r, h, r2 ?? r], mat });
+  const MD = (key, x, y, z, rot = 0, alt = [], extra = {}) => ({ shape: 'model', key, pos: [x, y, z], rot, alt, ...extra });
 
-  // Catalogue: footprint (w along the wall, d deep), height, and parts. Front faces +z (into the room).
   function legs(w, d, h, r, mat, inset = 0.05) {
     return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => C(a * (w / 2 - inset), 0, b * (d / 2 - inset), r, h, mat));
   }
+  // Rotate a list of parts by a around the item's y axis and move them to (x, z).
+  function moved(parts, x, z, a = 0) {
+    return parts.map(p => {
+      const c = Math.cos(a), s = Math.sin(a), px = p.pos[0], pz = p.pos[2];
+      return { ...p, pos: [x + px * c + pz * s, p.pos[1], z - px * s + pz * c], rot: (p.rot || 0) + a };   // alt parts stay relative to their model
+    });
+  }
+  const lamp = (x, y, z) => [C(x, y, z, 0.07, 0.03, 'brass'), C(x, y + 0.03, z, 0.012, 0.26, 'brass'), C(x, y + 0.27, z, 0.13, 0.2, 'shade', 0.16)];
+  const doorsRow = (w, y, h, z, n, mat, handle = 'brass') => {
+    const out = [], dw = w / n;
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + dw * (i + 0.5);
+      out.push(R(x, y, z, dw - 0.006, h, 0.02, mat, 0.004));
+      out.push(B(x + (i % 2 ? -1 : 1) * (dw / 2 - 0.05), y + h * (h > 1 ? 0.42 : 0.7), z + 0.016, 0.012, Math.min(0.3, h * 0.25), 0.012, handle));
+    }
+    return out;
+  };
+  const chairAlt = [R(0, 0.44, 0, 0.44, 0.06, 0.44, 'fabric2', 0.02), R(0, 0.5, -0.2, 0.44, 0.45, 0.05, 'fabric2', 0.02),
+    ...[[-0.18, -0.18], [0.18, -0.18], [0.18, 0.18], [-0.18, 0.18]].map(([x, z]) => C(x, 0, z, 0.016, 0.44, 'woodDark'))];
+
+  // Catalogue: footprint (w along the wall, d deep), height, and parts. Front faces +z (into the room).
   const ITEMS = {
-    bed: () => ({ w: 1.8, d: 2.1, h: 1.0, parts: [
-      B(0, 0.08, 0, 1.8, 0.24, 2.05, 'woodDark'), B(0, 0.32, 0.03, 1.72, 0.22, 1.95, 'white'),
-      B(0, 0.54, 0.35, 1.74, 0.05, 1.3, 'fabric'), B(0, 0, -1.0, 1.86, 1.0, 0.08, 'fabric2'),
-      B(-0.45, 0.54, -0.8, 0.62, 0.14, 0.36, 'cushion'), B(0.45, 0.54, -0.8, 0.62, 0.14, 0.36, 'cushion')] }),
-    nightstand: () => ({ w: 0.46, d: 0.4, h: 0.5, parts: [B(0, 0, 0, 0.46, 0.5, 0.4, 'wood'), C(0, 0.5, 0, 0.07, 0.28, 'metal', 0.05), C(0, 0.78, 0, 0.13, 0.16, 'shade', 0.16)] }),
-    wardrobe: () => ({ w: 1.8, d: 0.6, h: 2.15, tall: true, parts: [B(0, 0, 0, 1.8, 2.15, 0.6, 'wood'), B(-0.45, 0.05, 0.302, 0.88, 2.04, 0.004, 'woodLight'), B(0.45, 0.05, 0.302, 0.88, 2.04, 0.004, 'woodLight'),
-      B(-0.04, 0.9, 0.31, 0.02, 0.35, 0.02, 'metal'), B(0.04, 0.9, 0.31, 0.02, 0.35, 0.02, 'metal')] }),
-    sofa: () => ({ w: 2.2, d: 0.92, h: 0.82, parts: [B(0, 0.1, 0.05, 2.2, 0.32, 0.82, 'fabric'), B(0, 0.1, -0.33, 2.2, 0.72, 0.26, 'fabric'),
-      B(-1.0, 0.1, 0.05, 0.2, 0.55, 0.82, 'fabric'), B(1.0, 0.1, 0.05, 0.2, 0.55, 0.82, 'fabric'),
-      B(-0.45, 0.42, 0.1, 0.8, 0.12, 0.6, 'cushion'), B(0.45, 0.42, 0.1, 0.8, 0.12, 0.6, 'cushion'), ...legs(2.1, 0.8, 0.1, 0.02, 'woodDark')] }),
-    coffee: () => ({ w: 1.1, d: 0.6, h: 0.42, parts: [B(0, 0.36, 0, 1.1, 0.05, 0.6, 'stone'), ...legs(1.0, 0.5, 0.36, 0.018, 'metal')] }),
-    rug: () => ({ w: 2.4, d: 1.7, h: 0.01, flat: true, parts: [B(0, 0.006, 0, 2.4, 0.01, 1.7, 'rug')] }),
-    tv: () => ({ w: 1.8, d: 0.42, h: 1.25, parts: [B(0, 0.12, 0, 1.8, 0.42, 0.42, 'woodDark'), B(0, 0.62, -0.17, 1.3, 0.74, 0.04, 'screen')] }),
-    armchair: () => ({ w: 0.82, d: 0.82, h: 0.8, parts: [B(0, 0.12, 0.04, 0.82, 0.3, 0.74, 'fabric2'), B(0, 0.12, -0.32, 0.82, 0.68, 0.18, 'fabric2'),
-      B(-0.36, 0.12, 0.04, 0.1, 0.5, 0.74, 'fabric2'), B(0.36, 0.12, 0.04, 0.1, 0.5, 0.74, 'fabric2'), ...legs(0.72, 0.7, 0.12, 0.02, 'woodDark')] }),
+    bed: () => ({ w: 1.8, d: 2.1, h: 1.15, parts: [
+      R(0, 0.06, 0.02, 1.84, 0.26, 2.04, 'woodDark', 0.02),                       // plinth
+      R(0, 0.3, 0.04, 1.74, 0.24, 1.96, 'white', 0.07),                           // mattress
+      R(0, 0.47, 0.32, 1.8, 0.1, 1.42, 'fabric2', 0.05),                          // duvet
+      R(0, 0.54, 0.86, 1.82, 0.05, 0.42, 'cushion', 0.02),                        // throw at the foot
+      R(0, 0.06, -1.0, 1.96, 1.12, 0.1, 'fabric', 0.04),                          // upholstered headboard
+      R(-0.45, 0.52, -0.78, 0.66, 0.16, 0.4, 'white', 0.07), R(0.45, 0.52, -0.78, 0.66, 0.16, 0.4, 'white', 0.07),
+      R(-0.36, 0.56, -0.6, 0.48, 0.14, 0.14, 'cushion', 0.05), R(0.36, 0.56, -0.6, 0.48, 0.14, 0.14, 'cushion', 0.05)] }),
+    nightstand: () => ({ w: 0.55, d: 0.45, h: 0.55, parts: [MD('nightstand', 0, 0, 0, 0, [R(0, 0, 0, 0.5, 0.5, 0.42, 'wood', 0.01)]), ...lamp(0.08, 0.55, -0.04)] }),
+    wardrobe: () => ({ w: 1.8, d: 0.6, h: 2.2, tall: true, parts: [R(0, 0, 0, 1.8, 2.2, 0.58, 'woodDark', 0.006), ...doorsRow(1.78, 0.06, 2.08, 0.3, 3, 'wood')] }),
+    sofa: () => ({ w: 2.2, d: 0.95, h: 0.82, parts: [
+      R(0, 0.1, 0.04, 2.2, 0.28, 0.88, 'fabric', 0.04),                            // base
+      R(0, 0.1, -0.36, 2.2, 0.72, 0.22, 'fabric', 0.06),                           // back
+      R(-1.0, 0.1, 0.04, 0.2, 0.56, 0.88, 'fabric', 0.06), R(1.0, 0.1, 0.04, 0.2, 0.56, 0.88, 'fabric', 0.06),
+      ...[-0.6, 0, 0.6].map(x => R(x, 0.37, 0.1, 0.6, 0.15, 0.66, 'fabric', 0.06)),             // seat cushions
+      ...[-0.6, 0, 0.6].map(x => R(x, 0.5, -0.2, 0.6, 0.42, 0.16, 'fabric', 0.07)),             // back cushions
+      R(-0.7, 0.5, -0.06, 0.42, 0.4, 0.13, 'cushion', 0.06), R(0.7, 0.5, -0.06, 0.42, 0.4, 0.13, 'accentF', 0.06),
+      ...legs(2.1, 0.8, 0.1, 0.02, 'woodDark')] }),
+    coffee: () => ({ w: 1.2, d: 0.6, h: 0.45, parts: [MD('coffee', 0, 0, 0, Math.PI / 2, [R(0, 0.34, 0, 1.2, 0.05, 0.6, 'stone', 0.01), ...legs(1.1, 0.5, 0.34, 0.018, 'metal')]),
+      MD('succulent', 0.3, 0.39, 0, 0)] }),
+    rug: () => ({ w: 2.4, d: 1.7, h: 0.01, flat: true, parts: [R(0, 0, 0, 2.4, 0.012, 1.7, 'rug', 0.005)] }),
+    tv: () => ({ w: 2.0, d: 0.45, h: 1.8, parts: [
+      MD('sideboard', 0, 0, 0, 0, [R(0, 0.1, 0, 2.0, 0.46, 0.44, 'woodDark', 0.01)], { s: 0.82 }),
+      R(0, 0.95, -0.18, 1.45, 0.83, 0.04, 'screen', 0.006), MD('vase', 0.78, 0.56, 0.02, 0)] }),
+    armchair: () => ({ w: 0.82, d: 0.99, h: 1.02, parts: [MD('armchair', 0, 0, 0, 0, [R(0, 0.12, 0.04, 0.82, 0.3, 0.8, 'fabric2', 0.05), R(0, 0.12, -0.35, 0.82, 0.72, 0.16, 'fabric2', 0.05)])] }),
+    lounge: () => ({ w: 1.01, d: 1.19, h: 1.17, parts: [MD('lounge', 0, 0, 0, 0, [R(0, 0.2, 0, 0.9, 0.4, 0.9, 'fabric2', 0.08)])] }),
     dining: n => {
       const big = n >= 6, w = big ? 1.8 : 1.2, d = 0.9;
-      const parts = [B(0, 0.72, 0, w, 0.04, d, 'wood'), ...legs(w - 0.1, d - 0.1, 0.72, 0.025, 'woodDark')];
+      const parts = [R(0, 0.72, 0, w, 0.04, d, 'stone', 0.008), ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => R(a * (w / 2 - 0.1), 0, b * (d / 2 - 0.1), 0.06, 0.72, 0.06, 'woodDark', 0.01))];
       const xs = big ? [-0.55, 0, 0.55] : [-0.3, 0.3];
-      for (const x of xs) for (const s of [-1, 1]) parts.push(...chair(x, s * (d / 2 + 0.22), s < 0 ? 0 : Math.PI));
-      return { w: w + 0.1, d: d + 0.95, h: 0.95, parts };
+      for (const x of xs) for (const sd of [-1, 1]) parts.push(...moved([MD('dining_chair', 0, 0, 0, 0, chairAlt)], x, sd * (d / 2 + 0.18), sd < 0 ? 0 : Math.PI));
+      return { w: w + 0.1, d: d + 0.95, h: 0.97, parts };
     },
-    fridge: () => ({ w: 0.72, d: 0.7, h: 1.85, tall: true, parts: [B(0, 0, 0, 0.72, 1.85, 0.7, 'steel'), B(0.3, 0.9, 0.36, 0.02, 0.5, 0.03, 'metal')] }),
-    wc: () => ({ w: 0.42, d: 0.7, h: 0.78, parts: [B(0, 0.38, -0.27, 0.42, 0.4, 0.16, 'ceramic'), C(0, 0, 0.06, 0.18, 0.4, 'ceramic', 0.2), C(0, 0.4, 0.06, 0.2, 0.03, 'ceramic')] }),
-    vanity: () => ({ w: 0.7, d: 0.48, h: 1.9, parts: [B(0, 0.3, 0, 0.7, 0.5, 0.48, 'woodLight'), B(0, 0.8, 0, 0.72, 0.05, 0.5, 'stone'), C(0, 0.85, 0.04, 0.17, 0.07, 'ceramic', 0.14),
-      B(0, 1.15, -0.22, 0.62, 0.75, 0.02, 'mirror')] }),
-    shower: () => ({ w: 0.95, d: 0.95, h: 2.0, parts: [B(0, 0, 0, 0.95, 0.05, 0.95, 'ceramic'), B(0, 0.05, 0.47, 0.95, 1.95, 0.012, 'glassP'), B(0.47, 0.05, 0, 0.012, 1.95, 0.95, 'glassP'),
-      C(0, 1.85, -0.3, 0.1, 0.02, 'metal')] }),
-    washer: () => ({ w: 0.6, d: 0.6, h: 0.85, parts: [B(0, 0, 0, 0.6, 0.85, 0.6, 'ceramic'), C(0, 0.25, 0.301, 0.2, 0.01, 'screen')].map(p => p.shape === 'cyl' ? { ...p, rotX: true } : p) }),
-    desk: () => ({ w: 1.3, d: 0.65, h: 0.95, parts: [B(0, 0.72, 0, 1.3, 0.04, 0.65, 'wood'), ...legs(1.2, 0.55, 0.72, 0.02, 'metal'), ...chair(0, 0.55, Math.PI)] }),
-    shelf: () => ({ w: 1.0, d: 0.35, h: 1.9, tall: true, parts: [B(0, 0, 0, 1.0, 1.9, 0.35, 'woodLight'), ...[0.4, 0.8, 1.2, 1.6].map(y => B(0, y, 0.02, 0.94, 0.3, 0.3, 'books'))] }),
-    altar: () => ({ w: 0.9, d: 0.45, h: 1.2, parts: [B(0, 0, 0, 0.9, 0.8, 0.45, 'woodDark'), B(0, 0.8, -0.12, 0.8, 0.4, 0.2, 'brass')] }),
-    plant: () => ({ w: 0.5, d: 0.5, h: 1.3, parts: [C(0, 0, 0, 0.2, 0.42, 'pot', 0.16), C(0, 0.42, 0, 0.32, 0.9, 'plant', 0.08)] }),
-    bistro: () => ({ w: 1.5, d: 0.8, h: 0.8, parts: [C(0, 0, 0, 0.32, 0.7, 'metal', 0.05), C(0, 0.7, 0, 0.34, 0.03, 'stone'), ...chair(-0.58, 0, Math.PI / 2), ...chair(0.58, 0, -Math.PI / 2)] }),
-    counter: L => ({ w: L, d: 0.62, h: 0.92, parts: [B(0, 0.1, 0.02, L, 0.76, 0.58, 'woodLight'), B(0, 0.86, 0, L, 0.05, 0.62, 'stone'), B(0, 0, 0.05, L, 0.1, 0.5, 'woodDark')] }),
-    upper: L => ({ w: L, d: 0.36, h: 2.25, parts: [B(0, 1.5, -0.12, L, 0.72, 0.36, 'woodLight')] }),
+    fridge: () => ({ w: 0.72, d: 0.7, h: 1.85, tall: true, parts: [R(0, 0, 0, 0.72, 1.85, 0.7, 'steel', 0.03), B(0.3, 0.75, 0.36, 0.02, 0.6, 0.03, 'metal'), B(0, 1.25, 0.351, 0.7, 0.004, 0.004, 'metal')] }),
+    wc: () => ({ w: 0.42, d: 0.7, h: 0.8, parts: [R(0, 0.38, -0.26, 0.4, 0.42, 0.17, 'ceramic', 0.04), R(0, 0, 0.04, 0.36, 0.4, 0.52, 'ceramic', 0.12),
+      R(0, 0.4, 0.06, 0.38, 0.03, 0.52, 'ceramic', 0.012), C(0, 0.8, -0.26, 0.025, 0.012, 'steel')] }),
+    vanity: () => ({ w: 0.8, d: 0.5, h: 1.95, parts: [R(0, 0.32, 0, 0.8, 0.48, 0.48, 'woodDark', 0.01), ...doorsRow(0.78, 0.34, 0.44, 0.24, 2, 'wood', 'steel'),
+      R(0, 0.8, 0, 0.82, 0.04, 0.5, 'stone', 0.006), R(0, 0.84, 0.04, 0.46, 0.12, 0.34, 'ceramic', 0.05),
+      C(0, 0.84, -0.18, 0.015, 0.22, 'steel'), R(0, 1.05, -0.2, 0.06, 0.02, 0.16, 'steel', 0.006), R(0, 1.12, -0.235, 0.7, 0.8, 0.02, 'mirror', 0.01)] }),
+    shower: () => ({ w: 0.95, d: 0.95, h: 2.05, parts: [R(0, 0, 0, 0.95, 0.04, 0.95, 'ceramic', 0.01), B(0.0, 0.04, 0.47, 0.95, 1.96, 0.01, 'glassP'), B(0.47, 0.04, 0, 0.01, 1.96, 0.95, 'glassP'),
+      B(0.47, 0.04, 0.47, 0.025, 1.96, 0.025, 'steel'), C(0, 1.95, -0.34, 0.012, 0.1, 'steel'), C(0, 1.9, -0.25, 0.11, 0.012, 'steel'), C(0, 1.0, -0.45, 0.04, 0.08, 'steel')] }),
+    washer: () => ({ w: 0.6, d: 0.6, h: 0.85, parts: [R(0, 0, 0, 0.6, 0.85, 0.6, 'ceramic', 0.03), { ...C(0, 0.22, 0.301, 0.2, 0.012, 'screen'), rotX: true }, { ...C(0, 0.2, 0.305, 0.17, 0.006, 'glassP'), rotX: true }] }),
+    desk: () => ({ w: 1.3, d: 0.65, h: 0.97, parts: [R(0, 0.72, 0, 1.3, 0.035, 0.65, 'wood', 0.006), ...legs(1.22, 0.56, 0.72, 0.018, 'metal'),
+      ...moved([MD('dining_chair', 0, 0, 0, 0, chairAlt)], 0, 0.5, Math.PI), ...lamp(0.48, 0.755, -0.15)] }),
+    shelf: () => ({ w: 1.08, d: 0.37, h: 1.56, tall: true, parts: [MD('shelf', 0, 0, 0, Math.PI / 2, [R(0, 0, 0, 1.0, 1.56, 0.35, 'wood', 0.01)]), MD('succulent', -0.3, 1.56, 0)] }),
+    drawers: () => ({ w: 1.14, d: 0.49, h: 1.88, tall: true, parts: [MD('drawers', 0, 0, 0, 0, [R(0, 0, 0, 1.1, 1.85, 0.47, 'wood', 0.01)])] }),
+    altar: () => ({ w: 0.9, d: 0.45, h: 1.6, parts: [R(0, 0, 0, 0.9, 0.78, 0.44, 'woodDark', 0.008), ...doorsRow(0.88, 0.06, 0.66, 0.22, 2, 'wood'),
+      R(0, 0.78, -0.12, 0.84, 0.82, 0.18, 'wood', 0.01), R(0, 1.6, -0.12, 0.92, 0.06, 0.24, 'woodDark', 0.01),
+      MD('diya', -0.25, 0.78, 0.08, 0, [C(0, 0, 0, 0.05, 0.2, 'brass')]), MD('diya', 0.25, 0.78, 0.08, 0, [C(0, 0, 0, 0.05, 0.2, 'brass')])] }),
+    plant: () => ({ w: 0.6, d: 0.6, h: 1.2, parts: [MD('plant', 0, 0, 0, 0, [C(0, 0, 0, 0.2, 0.42, 'pot', 0.16), C(0, 0.42, 0, 0.32, 0.8, 'plant', 0.08)])] }),
+    bistro: () => ({ w: 1.5, d: 0.8, h: 0.8, parts: [C(0, 0, 0, 0.3, 0.02, 'metal'), C(0, 0, 0, 0.03, 0.72, 'metal'), C(0, 0.72, 0, 0.34, 0.025, 'stone'),
+      ...moved(chairAlt, -0.58, 0, Math.PI / 2), ...moved(chairAlt, 0.58, 0, -Math.PI / 2)] }),
+    counter: (L, o = {}) => {
+      const parts = [R(0, 0.1, 0.0, L, 0.76, 0.56, 'woodDark', 0.004), ...doorsRow(L - 0.01, 0.12, 0.72, 0.29, Math.max(1, Math.round(L / 0.6)), 'wood', 'steel'),
+        R(0, 0.86, 0.01, L, 0.04, 0.62, 'granite', 0.004), B(0, 0, 0.02, L, 0.1, 0.5, 'metal'),
+        B(0, 0.9, -0.3, L, 0.6, 0.015, 'tiles')];                                                 // backsplash
+      if (o.sink && L >= 1.2) parts.push(R(-L / 4, 0.82, 0.02, 0.6, 0.09, 0.42, 'steel', 0.02), C(-L / 4, 0.9, -0.2, 0.014, 0.3, 'steel'), R(-L / 4, 1.18, -0.12, 0.03, 0.03, 0.18, 'steel', 0.01));
+      if (o.hob && L >= 1.2) parts.push(R(L / 4, 0.9, 0.02, 0.6, 0.008, 0.5, 'screen', 0.004), ...[[-0.15, -0.1], [0.15, -0.1], [-0.15, 0.12], [0.15, 0.12]].map(([x, z]) => C(L / 4 + x, 0.908, 0.02 + z, 0.09, 0.004, 'metal')));
+      return { w: L, d: 0.62, h: 0.92, parts };
+    },
+    upper: L => ({ w: L, d: 0.36, h: 2.25, parts: [R(0, 1.5, -0.12, L, 0.72, 0.34, 'woodDark', 0.004), ...doorsRow(L - 0.01, 1.51, 0.7, 0.055, Math.max(1, Math.round(L / 0.6)), 'wood', 'steel')] }),
   };
-  function chair(x, z, a) {   // dining chair parts, rotated by a around its own centre
-    const r = (px, pz) => [x + px * Math.cos(a) + pz * Math.sin(a), z - px * Math.sin(a) + pz * Math.cos(a)];
-    const out = [];
-    const seat = r(0, 0), back = r(0, -0.2);
-    out.push({ ...B(seat[0], 0.44, seat[1], 0.44, 0.05, 0.44, 'fabric2'), rot: a });
-    out.push({ ...B(back[0], 0.49, back[1], 0.44, 0.42, 0.04, 'woodDark'), rot: a });
-    for (const [px, pz] of [[-0.18, -0.18], [0.18, -0.18], [0.18, 0.18], [-0.18, 0.18]]) { const p = r(px, pz); out.push(C(p[0], 0, p[1], 0.018, 0.44, 'woodDark')); }
-    return out;
-  }
 
   // What goes in each room type, most important first. Strings are wall pieces, {c:} centre pieces.
   const PLANS = {
-    bedroom: ['bedset', 'wardrobe', 'plant'],
+    bedroom: ['bedset', 'wardrobe', 'lounge', 'plant'],
     living: ['sofaset', 'tv', 'armchair', { c: 'dining6', when: 'dining' }, 'plant', 'plant'],
     dining: [{ c: 'dining6' }, 'plant'],
     kitchen: ['kitchen', 'fridge'],
     bath: ['shower', 'vanity', 'wc'],
-    utility: ['washer', 'shelf'],
+    utility: ['washer', 'drawers'],
     study: ['desk', 'shelf', 'plant'],
     pooja: ['altar'],
     balcony: [{ c: 'bistro' }, 'plant'],
@@ -228,7 +269,7 @@
         for (let k = 0; k <= steps * 2 && !ok; k++) {
           const s = e.L / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (span / steps), dep = e.gap + 0.31;
           const c = [e.p[0] + e.d[0] * s + e.n[0] * dep, e.p[1] + e.d[1] * s + e.n[1] * dep];
-          if (add(ITEMS.counter(L), c, e.n, { type: 'counter' })) {
+          if (add(ITEMS.counter(L, { sink: made === 0, hob: made === 1 }), c, e.n, { type: 'counter' })) {
             ok = true; any = true;
             const cu = [e.p[0] + e.d[0] * s + e.n[0] * (e.gap + 0.18), e.p[1] + e.d[1] * s + e.n[1] * (e.gap + 0.18)];
             add({ ...ITEMS.upper(L), flat: true, tall: true }, cu, e.n, { type: 'upper' });

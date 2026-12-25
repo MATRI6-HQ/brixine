@@ -22,7 +22,7 @@ API = Api(S)
 
 # Static files: only the website, never server code, secrets or the database folder.
 STATIC_DENY = ("server/", "supabase/", "tests/", ".git", ".env", "node_modules/", "fixtures/mock/")
-STATIC_EXT = {".html", ".webmanifest", ".css", ".js", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".woff2", ".mp4", ".ico", ".pdf", ".dxf", ".dwg", ".txt"}
+STATIC_EXT = {".html", ".glb", ".md", ".webmanifest", ".css", ".js", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".woff2", ".mp4", ".ico", ".pdf", ".dxf", ".dwg", ".txt"}
 
 
 class Handler(BaseHTTPRequestHandler):

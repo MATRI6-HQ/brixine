@@ -12,28 +12,18 @@
     const noScale = !M.metresPerPx(plan);
     $('#mNoScale').hidden = !noScale; $('#mGrid').hidden = noScale;
     $('#mLede').textContent = noScale ? 'Plan v' + v.version + ' has no scale yet.' :
-      `Built in code from plan v${v.version} (confirmed ${new Date(v.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}): walls with their thickness, real door and window openings, floors and room names. Nothing here is AI.`;
+      `Built in code from plan v${v.version} (confirmed ${new Date(v.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}): real wall thicknesses, door and window openings, finishes and furniture. Walk through it at eye level. Nothing here is AI.`;
     if (noScale) return showNoScale(plan);
     viewer = S.getViewer($('#mStage'));
     viewer.opts.onMove = null;
-    const view = S.ws.model?.view || 'dollhouse';
-    setView(view, true);
+    viewer.setMode('walk');
+    $('#mHint').textContent = window.ModelViewer.mobile ? 'Drag to look around · arrows to walk · double-tap the floor to go there'
+      : 'Drag to look around · W A S D or arrows to walk · double-click the floor to go there';
     fillHeights(); renderRooms();
     $('#mFurn').checked = S.ws.model?.furniture !== false;
   }
   function hide() { holdDir = null; }
 
-  function setView(view, quiet) {
-    if (!viewer) return;
-    if (view === 'walk' && viewer.mode !== 'walk') { if (!viewer.walkPlaced) viewer.placeWalker(); viewer.walk.eye = 1.6; viewer.walk.fov = 62; }
-    viewer.setMode(view);
-    $$('.m-views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
-    $('#mPad').hidden = view !== 'walk';
-    $('#mHint').textContent = view === 'walk'
-      ? (window.ModelViewer.mobile ? 'Drag to look around · use the arrows to walk · walls stop you' : 'Drag to look around · W A S D or arrow keys to walk · walls stop you')
-      : view === 'top' ? 'Drag to move · scroll or pinch to zoom' : 'Drag to turn · scroll or pinch to zoom · right-drag or two fingers to move';
-    if (!quiet) saveModel({ view });
-  }
   function saveModel(patch) { S.save({ model: { ...(S.ws.model || {}), ...patch } }); }
 
   function fillHeights() {
@@ -54,7 +44,7 @@
       const clean = M.cleanHeights(h), changed = {};
       for (const k of Object.keys(h)) if (Math.abs(h[k] - M.DEFAULT_HEIGHTS[k]) > 1e-6 || hset()[k] != null) changed[k] = clean[k];
       saveModel({ heights: changed, heights_set: true });
-      S.rebuildViewer(); viewer = S.getViewer($('#mStage')); setView(viewer.mode === 'room' ? 'walk' : viewer.mode, true);
+      S.rebuildViewer(); viewer = S.getViewer($('#mStage')); viewer.setMode('walk');
       fillHeights();
     }, 450);
   }
@@ -63,7 +53,7 @@
     const m = viewer && viewer.model; if (!m) return;
     const total = m.rooms.reduce((s, r) => s + r.area, 0);
     $('#mArea').textContent = `· ${total.toFixed(0)} m² floor`;
-    $('#mRooms').innerHTML = m.rooms.map(r => `<li><button type="button" class="m-room" data-id="${ctx.esc(r.id)}"><b>${ctx.esc(r.name || 'Room')}</b><span class="mono">${r.area.toFixed(1)} m²</span><i>Walk in</i></button></li>`).join('');
+    $('#mRooms').innerHTML = m.rooms.map(r => `<li><button type="button" class="m-room" data-id="${ctx.esc(r.id)}"><b>${ctx.esc(r.name || 'Room')}</b><span class="mono">${r.area.toFixed(1)} m²</span><i>Go there</i></button></li>`).join('');
   }
 
   /* ---------------------------------------------------------------- no scale: ask for it first */
@@ -91,11 +81,32 @@
     finally { b.disabled = false; }
   }
 
+  /* ---------------------------------------------------------------- downloads (made in the browser) */
+  function fileName(v, kind) {
+    const raw = (S.state && S.state.project && S.state.project.name) || 'brixine-plan';
+    const slug = raw.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join('-').slice(0, 40) || 'brixine-plan';
+    return `${slug}-plan-v${v.version}.${kind}`;
+  }
+  async function download(kind) {
+    const v = S.version(), msg = $('#mDlMsg'), b = $(kind === 'glb' ? '#mGlb' : '#mIfc'), file = fileName(v, kind);
+    b.disabled = true; msg.textContent = kind === 'glb' ? 'Packing the 3D model…' : 'Writing the IFC file…';
+    try {
+      const name = (S.state && S.state.project && S.state.project.name) || 'Brixine plan';
+      const blob = kind === 'glb' ? await viewer.exportGLB()
+        : new Blob([window.BrixineIFC.toIFC(viewer.model, { name, version: v.version })], { type: 'application/x-step' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      msg.textContent = `${file} · ${(blob.size / 1048576).toFixed(1)} MB`;
+    } catch (e) { msg.textContent = 'Could not make the file: ' + e.message; }
+    finally { b.disabled = false; }
+  }
+
   /* ---------------------------------------------------------------- walk pad (touch) */
   function startHold(dir) {
     holdDir = dir;
     viewer.hold = dt => {
       if (!holdDir) { viewer.hold = null; return; }
+      viewer.goal = null;
       if (holdDir === 'f') viewer.step(1.8 * dt, 0); else if (holdDir === 'b') viewer.step(-1.8 * dt, 0);
       else viewer.turn((holdDir === 'l' ? 1 : -1) * 1.5 * dt);
     };
@@ -103,15 +114,16 @@
 
   function init(c, steps) {
     ctx = c; S = steps;
-    $$('.m-views button').forEach(b => b.onclick = () => setView(b.dataset.view));
+    $('#mGlb').onclick = () => download('glb');
+    $('#mIfc').onclick = () => download('ifc');
     $('#mFurn').onchange = e => { viewer && viewer.setFurniture(e.target.checked); saveModel({ furniture: e.target.checked }); };
     $('#mHeights').addEventListener('input', onHeights);
     $('#mHeights').addEventListener('submit', e => e.preventDefault());
-    $('#mResetH').onclick = () => { saveModel({ heights: {}, heights_set: false }); S.rebuildViewer(); viewer = S.getViewer($('#mStage')); setView(viewer.mode === 'room' ? 'walk' : viewer.mode, true); fillHeights(); };
+    $('#mResetH').onclick = () => { saveModel({ heights: {}, heights_set: false }); S.rebuildViewer(); viewer = S.getViewer($('#mStage')); viewer.setMode('walk'); fillHeights(); };
     $('#mRooms').addEventListener('click', e => {
       const b = e.target.closest('.m-room'); if (!b || !viewer) return;
       const v = viewer.autoView(b.dataset.id); if (!v) return;
-      setView('walk'); viewer.walk.pos = [v.pos[0], v.pos[2]]; viewer.walk.yaw = v.yaw; viewer.walk.pitch = -0.05; viewer.request();
+      viewer.setView({ ...v, pos: [v.pos[0], 1.6, v.pos[2]], pitch: -0.05 }, { still: false });
       $('#mStage').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
     $('#mScaleForm').onsubmit = setScale;
