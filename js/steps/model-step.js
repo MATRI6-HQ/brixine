@@ -123,7 +123,7 @@
     $('#mRooms').addEventListener('click', e => {
       const b = e.target.closest('.m-room'); if (!b || !viewer) return;
       const v = viewer.autoView(b.dataset.id); if (!v) return;
-      viewer.setView({ ...v, pos: [v.pos[0], 1.6, v.pos[2]], pitch: -0.05 }, { still: false });
+      viewer.setView(v, { still: false }); viewer.updateMap();
       $('#mStage').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
     $('#mScaleForm').onsubmit = setScale;

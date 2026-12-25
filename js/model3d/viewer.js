@@ -15,7 +15,7 @@
   const DEFAULT_PALETTE = {
     wall: '#efe9df', ceiling: '#f7f4ef', floorWood: '#ffffff', floorStone: '#ffffff', floorTile: '#ffffff', floorOut: '#ffffff',
     frame: '#2f3337', door: '#c9a37f', skirting: '#e9e2d6', fabric: '#8e8a80', fabric2: '#d9cfc0', cushion: '#efe7da', accent: '#b5653b',
-    woodF: '#ffffff', woodDark: '#ffffff', rug: '#b8a58c', ground: '#c8c2b4',
+    woodF: '#ffffff', woodDark: '#ffffff', rug: '#b8a58c', ground: '#7d875c',
   };
   const CLASS_COLOR = { wall: 0xff0000, floor: 0x00ff00, ceiling: 0x0000ff, door: 0xffff00, window: 0x00ffff, furniture: 0xff00ff };
   const EYE = 1.6;
@@ -53,6 +53,32 @@
     return t;
   }
 
+  // What the windows look out on: sky, a soft line of trees and a garden wall, painted once on a
+  // canvas and wrapped round the house far away (no fog on it, so it never reads as blank white).
+  function outdoorTexture() {
+    const W = 2048, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), hz = H * 0.62;
+    const sky = g.createLinearGradient(0, 0, 0, hz);
+    sky.addColorStop(0, '#7fa9cf'); sky.addColorStop(0.7, '#b9d0e2'); sky.addColorStop(1, '#dfe7e8');
+    g.fillStyle = sky; g.fillRect(0, 0, W, hz);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = 'rgba(255,255,255,.55)';   // a few soft clouds
+    for (let i = 0; i < 14; i++) { const x = rnd() * W, y = hz * (0.15 + rnd() * 0.45), r = 30 + rnd() * 60; for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(x + k * r * 0.6, y + (rnd() - 0.5) * 12, r, r * 0.35, 0, 0, Math.PI * 2); g.fill(); } }
+    for (const [col, top, size] of [['#8fa58a', 0.78, 26], ['#6f8a66', 0.84, 34], ['#566f4e', 0.9, 44]]) {   // three tree lines
+      g.fillStyle = col; g.beginPath(); g.moveTo(0, hz);
+      for (let x = 0; x <= W; x += size * 0.5) g.lineTo(x, hz - hz * (1 - top) * (0.55 + rnd() * 0.9));
+      g.lineTo(W, hz); g.closePath(); g.fill();
+      for (let i = 0; i < W / size; i++) { const x = rnd() * W, r = size * (0.6 + rnd() * 0.8); g.beginPath(); g.arc(x, hz - hz * (1 - top) * 0.9 + r * 0.3, r, 0, Math.PI * 2); g.fill(); }
+    }
+    g.fillStyle = '#d8cfbf'; g.fillRect(0, hz - 26, W, 26);            // compound wall
+    g.fillStyle = '#c4baa8'; g.fillRect(0, hz - 26, W, 4);
+    const lawn = g.createLinearGradient(0, hz, 0, H); lawn.addColorStop(0, '#8d9a6e'); lawn.addColorStop(1, '#a3a582');
+    g.fillStyle = lawn; g.fillRect(0, hz, W, H - hz);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 4;
+    return t;
+  }
+
+  const WOOD = new Set(['wood', 'woodLight', 'woodDark']);
   /* ------------------------------------------------------------ CC0 models (assets/3d/models) */
   const gltfLoader = new T.GLTFLoader(), modelCache = {};
   function loadModel(key) {
@@ -147,7 +173,7 @@
         floor_tile: pbr('granite', { color: P.floorTile, roughness: 0.6, envMapIntensity: 0.8 }),
         floor_out: pbr('terracotta', { color: P.floorOut, roughness: 0.9 }),
         slab: std({ color: '#cfc8bc', roughness: 0.95 }),
-        glass: new T.MeshPhysicalMaterial({ color: 0xe8f2f5, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false, envMapIntensity: 1.5 }),
+        glass: new T.MeshPhysicalMaterial({ color: 0xe8f2f5, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.1, depthWrite: false, envMapIntensity: 0.45 }),
         frame: std({ color: P.frame, roughness: 0.4, metalness: 0.6 }),
         door: pbr('walnut', { color: P.door, roughness: 0.6 }), doorframe: pbr('oak', { roughness: 0.6 }),
         ground: std({ color: P.ground, roughness: 1 }),
@@ -198,6 +224,14 @@
       this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.121; this.ground.receiveShadow = true; this.ground.userData.cls = 'floor';
       this.scene.add(this.ground);
       this.scene.fog = new T.Fog(0xe6ebee, s * 0.15, s * 0.5);
+      if (!this.outdoorTex) this.outdoorTex = outdoorTexture();
+      const ringR = Math.min(s * 0.14, Math.hypot(model.size.x, model.size.z) / 2 + 22), ringH = ringR * 0.9;
+      this.outdoor = new T.Mesh(new T.CylinderGeometry(ringR, ringR, ringH, 48, 1, true),
+        new T.MeshBasicMaterial({ map: this.outdoorTex, side: T.BackSide, fog: false, toneMapped: false, color: 0xe2e2e2 }));
+      this.outdoorTex.repeat.set(3, 1);
+      this.outdoor.position.y = ringH * 0.12 - 0.12;   // the painted horizon (62% down) at ground level
+      this.outdoor.userData.cls = 'background';
+      this.scene.add(this.outdoor);
       this.furniture = this.buildFurniture(model.furniture); this.furniture.visible = this.showFurniture; this.root.add(this.furniture);
       this.fixtures = this.buildFixtures(model); this.root.add(this.fixtures);
       // sun low from the south-west, so it reaches into the rooms; shadow box fitted to the house
@@ -213,7 +247,8 @@
     clear() {
       for (const o of [...this.root.children]) { this.root.remove(o); o.traverse(x => { if (x.geometry && !x.userData.shared) x.geometry.dispose(); }); }
       if (this.ground) { this.scene.remove(this.ground); this.ground.geometry.dispose(); this.ground = null; }
-      this.model = null;
+      if (this.outdoor) { this.scene.remove(this.outdoor); this.outdoor.geometry.dispose(); this.outdoor.material.dispose(); this.outdoor = null; }
+      this.model = null; this.leafOrig = null; this.hiddenLeaves = [];
     }
 
     // Made-in-code parts are merged into one mesh per material (few draw calls); CC0 models are loaded
@@ -257,6 +292,8 @@
             if (ay >= ax && ay >= az) { uv[i * 2] = pos.getX(i); uv[i * 2 + 1] = pos.getZ(i); }
             else if (ax >= az) { uv[i * 2] = pos.getZ(i); uv[i * 2 + 1] = pos.getY(i); }
             else { uv[i * 2] = pos.getX(i); uv[i * 2 + 1] = pos.getY(i); }
+            // veneer grain runs along u: on upright faces of cabinets and wardrobes it should run up
+            if (WOOD.has(mat) && !(ay >= ax && ay >= az)) { const u0 = uv[i * 2]; uv[i * 2] = uv[i * 2 + 1]; uv[i * 2 + 1] = u0; }
           }
           geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
           const mesh = new T.Mesh(geo, this.mats[mat] || this.mats.wood);
@@ -331,71 +368,29 @@
       if (v) Object.assign(this.walk, { pos: [v.pos[0], v.pos[2]], yaw: v.yaw, pitch: -0.05, eye: EYE });
       this.walkPlaced = true;
     }
-    // A good still camera for one room: tries spots near the corners and edges, and headings all
-    // round; keeps the one that sees the most floor (and windows and doors) from inside the room.
-    autoView(roomId) {
-      const m = this.model, room = m && m.rooms.find(r => r.id === roomId); if (!room) return null;
-      const poly = room.polygon, c = room.label, fovH = 1.25, inset = 0.45;
-      const samples = [];
-      const xs = poly.map(p => p[0]), zs = poly.map(p => p[1]);
-      for (let x = Math.min(...xs); x <= Math.max(...xs); x += 0.35) for (let z = Math.min(...zs); z <= Math.max(...zs); z += 0.35) if (M.inside([x, z], poly)) samples.push([x, z]);
-      const feats = m.openings.filter(o => poly.some((p, i) => M.distSeg(o.center, p, poly[(i + 1) % poly.length]).d < 0.4));
-      const blockers = (m.furniture || []).filter(f => f.room === roomId && f.size[2] > 0.5 && f.type !== 'rug');
-      const doors = m.openings.filter(o => o.kind !== 'window');
-      const spots = [];
-      for (let i = 0; i < poly.length; i++) {
-        const p = poly[i], q = poly[(i + 1) % poly.length];
-        for (const t of [0.12, 0.5, 0.88]) {
-          const e = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], d = [c[0] - e[0], c[1] - e[1]], L = Math.hypot(...d) || 1;
-          const s = [e[0] + d[0] / L * inset * (t === 0.5 ? 1.2 : 1.6), e[1] + d[1] / L * inset * (t === 0.5 ? 1.2 : 1.6)];
-          if (M.inside(s, poly) && !blockers.some(f => Math.hypot(f.center[0] - s[0], f.center[1] - s[1]) < Math.max(f.size[0], f.size[1]) / 2 + 0.35)
-            && !doors.some(o => Math.hypot(o.center[0] - s[0], o.center[1] - s[1]) < o.width + 0.4)) spots.push(M.collide(s, 0.3, m.segments));
-        }
-      }
-      // small rooms: also stand in each doorway, just outside, looking in (as a photographer would)
-      const outside = new Set();
-      if (room.area < 10) for (const o of doors) {
-        if (!poly.some((p, i) => M.distSeg(o.center, p, poly[(i + 1) % poly.length]).d < 0.4)) continue;
-        const n = [-o.dir[1], o.dir[0]], t = [o.center[0] + n[0] * 0.05, o.center[1] + n[1] * 0.05], sg = M.inside(t, poly) ? -1 : 1;
-        // on the latch side, so the open leaf (at the hinge) stays at the edge of the picture
-        const leaf = (m.doors || []).find(dd => dd.id === o.id), hinge = leaf ? leaf.hinge : o.center;
-        const lat = [o.center[0] - hinge[0], o.center[1] - hinge[1]], ll = Math.hypot(...lat) || 1;
-        const sp = [o.center[0] + lat[0] / ll * o.width * 0.22 + n[0] * sg * 0.3, o.center[1] + lat[1] / ll * o.width * 0.22 + n[1] * sg * 0.3];
-        spots.push(sp); outside.add(sp);
-      }
-      const leafPts = (m.doors || []).flatMap(dd => [0.3, 0.6, 0.95].map(t => [dd.hinge[0] + dd.leafDir[0] * dd.width * t, dd.hinge[1] + dd.leafDir[1] * dd.width * t]));
-      let best = null;
-      for (const s of spots) {
-        if (!M.inside(s, poly) && !outside.has(s)) continue;
-        for (let k = 0; k < 32; k++) {
-          const yaw = k / 32 * Math.PI * 2, f = [Math.sin(yaw), Math.cos(yaw)];
-          let score = 0;
-          for (const p of samples) {
-            const v = [p[0] - s[0], p[1] - s[1]], L = Math.hypot(...v); if (L < 0.6) continue;
-            const a = Math.acos(Math.max(-1, Math.min(1, (v[0] * f[0] + v[1] * f[1]) / L)));
-            if (a < fovH / 2) score += Math.min(L, 6);
-          }
-          for (const o of feats) {
-            const v = [o.center[0] - s[0], o.center[1] - s[1]], L = Math.hypot(...v) || 1;
-            if (Math.acos(Math.max(-1, Math.min(1, (v[0] * f[0] + v[1] * f[1]) / L))) < fovH / 2) score += o.kind === 'window' ? 14 : 6;
-          }
-          // an open door leaf close up in the picture spoils it
-          for (const lp of leafPts) {
-            const v = [lp[0] - s[0], lp[1] - s[1]], L = Math.hypot(...v) || 1;
-            if (L < 1.8 && Math.acos(Math.max(-1, Math.min(1, (v[0] * f[0] + v[1] * f[1]) / L))) < fovH / 2 + 0.1) score *= 0.35 + L * 0.2;
-          }
-          if (!best || score > best.score) best = { score, s, yaw };
-        }
-      }
-      if (!best) best = { s: c, yaw: 0 };
-      return { room: roomId, pos: [best.s[0], 1.45, best.s[1]], yaw: best.yaw, pitch: -0.1, fov: 62 };
-    }
+    // The best still camera for one room (js/model3d/camera.js): sees the room's floor and main
+    // furniture, never faces its own door or a blank wall; small rooms get a doorway view or a wider lens.
+    autoView(roomId) { return window.BrixineCamera.autoView(this.model, roomId); }
     setView(v, { still = true } = {}) {   // a camera from autoView() or a saved one
-      this.walk.pos = [v.pos[0], v.pos[2]]; this.walk.eye = v.pos[1]; this.walk.yaw = v.yaw; this.walk.pitch = v.pitch ?? -0.1; this.walk.fov = v.fov || 62;
+      this.walk.pos = [v.pos[0], v.pos[2]]; this.walk.eye = v.pos[1]; this.walk.yaw = v.yaw; this.walk.pitch = v.pitch ?? -0.1; this.walk.fov = v.fov || 62; this.walk.near = v.near || 0.05; this.hideLeaves(v.hide || []);
+      // the label shows the room asked for (a doorway view stands just outside it) until the user walks
+      this.pick = v.room ? { room: v.room, pos: this.walk.pos.slice() } : null;
       this.goal = null;
       this.setMode(still ? 'room' : 'walk');
     }
-    getView() { return { pos: [this.walk.pos[0], this.walk.eye, this.walk.pos[1]], yaw: this.walk.yaw, pitch: this.walk.pitch, fov: this.walk.fov }; }
+    // Hide the leaves of some doors (a doorway view stands where its own door would swing), by folding
+    // their triangles to nothing; the opening and its frame stay, so the structure is unchanged.
+    hideLeaves(ids) {
+      const m = this.model, mesh = m && this.root.getObjectByName('door');
+      this.hiddenLeaves = ids.slice();
+      if (!mesh) return;
+      const pos = mesh.geometry.attributes.position;
+      if (!this.leafOrig || this.leafOrig.length !== pos.array.length) this.leafOrig = pos.array.slice();
+      pos.array.set(this.leafOrig);
+      for (const d of m.doors) if (ids.includes(d.id) && d.verts) for (let i = d.verts[0]; i < d.verts[1]; i++) pos.array.set(this.leafOrig.subarray(d.verts[0] * 3, d.verts[0] * 3 + 3), i * 3);
+      pos.needsUpdate = true; mesh.geometry.computeBoundingSphere(); this.request(true);
+    }
+    getView() { return { pos: [this.walk.pos[0], this.walk.eye, this.walk.pos[1]], yaw: this.walk.yaw, pitch: this.walk.pitch, fov: this.walk.fov, near: this.walk.near || 0.05 }; }
     setFov(f) { this.walk.fov = Math.max(40, Math.min(90, f)); this.request(); }
     roomAt(p) { const m = this.model; return m && m.rooms.find(r => M.inside(p, r.polygon)); }
 
@@ -403,7 +398,7 @@
       const w = this.walk, f = [Math.sin(w.yaw) * Math.cos(w.pitch), Math.sin(w.pitch), Math.cos(w.yaw) * Math.cos(w.pitch)];
       cam.position.set(w.pos[0], w.eye, w.pos[1]); cam.up.set(0, 1, 0);
       cam.lookAt(w.pos[0] + f[0], w.eye + f[1], w.pos[1] + f[2]);
-      cam.fov = w.fov; cam.updateProjectionMatrix();
+      cam.fov = w.fov; cam.near = w.near || 0.05; cam.updateProjectionMatrix();   // a clip view's near plane hides the wall in front
     }
     // Ceiling lights: the nearest rooms get the real lights (phones have fewer).
     updateLights() {
@@ -442,7 +437,7 @@
       c.addEventListener('blur', () => this.keys.clear());
       this.mapEl.addEventListener('click', e => {
         const g = e.target.closest('[data-room]'); if (!g) return;
-        const v = this.autoView(g.dataset.room); if (v) { this.setView({ ...v, pos: [v.pos[0], EYE, v.pos[2]], pitch: -0.05 }, { still: false }); this.opts.onRoom && this.opts.onRoom(g.dataset.room); }
+        const v = this.autoView(g.dataset.room); if (v) { this.setView(v, { still: false }); this.updateMap(); this.opts.onRoom && this.opts.onRoom(g.dataset.room); }
       });
     }
     pinchState(pts) { const [a, b] = [...pts.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 }; }
@@ -464,6 +459,8 @@
       w.pos = M.collide(want, 0.28, this.model.segments);
       const b = this.model.bounds; w.pos[0] = Math.max(b.minX - 3, Math.min(b.maxX + 3, w.pos[0])); w.pos[1] = Math.max(b.minZ - 3, Math.min(b.maxZ + 3, w.pos[1]));
       if (this.mode === 'room' && (fwd || side)) this.mode = this.canvas.dataset.mode = 'walk';
+      if ((fwd || side) && this.walk.fov !== 62) this.walk.fov = Math.max(62, this.walk.fov - 1.5);
+      if (fwd || side) { this.walk.near = 0.05; if (this.hiddenLeaves && this.hiddenLeaves.length) this.hideLeaves([]); }
       this.moved();
     }
     turn(a) { this.walk.yaw += a; this.moved(); }
@@ -485,7 +482,7 @@
       if (!this.meEl) return;
       const w = this.walk, deg = 180 - w.yaw * 180 / Math.PI;
       this.meEl.setAttribute('transform', `translate(${w.pos[0]} ${w.pos[1]}) rotate(${deg})`);
-      const r = this.roomAt(w.pos), id = r ? r.id : '';
+      const r = window.BrixineCamera.hereRoom(this.model, w.pos, this.pick), id = r ? r.id : '';
       if (id !== this.hereId) {
         this.hereId = id; this.hereEl.textContent = r ? (r.name || 'Room') : 'Outside';
         this.mapEl.querySelectorAll('[data-room]').forEach(g => g.classList.toggle('on', g.dataset.room === id));
@@ -572,9 +569,9 @@
         swapped.push([o, o.material]);
         o.material = new T.MeshBasicMaterial({ color: CLASS_COLOR[o.userData.cls || 'furniture'] ?? 0, side: T.DoubleSide });
       });
-      const ground = this.ground; if (ground) ground.visible = false;
+      const ground = this.ground; if (ground) ground.visible = false; if (this.outdoor) this.outdoor.visible = false;
       r.setRenderTarget(rt); r.render(this.scene, cam); r.setRenderTarget(null);
-      if (ground) ground.visible = true;
+      if (ground) ground.visible = true; if (this.outdoor) this.outdoor.visible = true;
       const px = new Uint8Array(W * H * 4); r.readRenderTargetPixels(rt, 0, 0, W, H, px);
       for (const [o, m] of swapped) { o.material.dispose(); o.material = m; }
       r.toneMapping = keep.tm; this.scene.background = keep.bg; this.scene.environment = keep.env; this.scene.fog = keep.fog;

@@ -151,7 +151,9 @@
   function place(model) {
     const G = M(), out = [];
     // Keep-outs: a disc around every door (its swing and the way through) and every unknown gap.
-    const doorZones = model.openings.filter(o => o.kind !== 'window').map(o => ({ c: o.center, r: o.width * 0.5 + 0.75 }));
+    const doorZones = model.openings.filter(o => o.kind !== 'window').map(o => ({ c: o.center, r: o.width * 0.5 + 0.75 }))
+      // and the open leaf itself, folded back against the wall
+      .concat((model.doors || []).flatMap(d => [0.5, 1].map(t => ({ c: [d.hinge[0] + d.leafDir[0] * d.width * t, d.hinge[1] + d.leafDir[1] * d.width * t], r: 0.35 }))));
     const windows = model.openings.filter(o => o.kind === 'window');
     const sill = model.heights.sill;
     let nid = 0;

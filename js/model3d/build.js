@@ -48,6 +48,7 @@
     return 'other';
   }
   // floors: marble in living spaces, wood in bedrooms, granite tiles in wet rooms, terracotta outside
+  const CIRCULATION = /\b(passage|corridor|hall(way)?|lobby|foyer|landing|entrance|entry|gallery)\b/i;
   const FLOOR_OF = { bath: 'tile', kitchen: 'tile', utility: 'tile', balcony: 'out', living: 'stone', dining: 'stone', foyer: 'stone', pooja: 'stone' };
 
   /* ------------------------------------------------------------ 2D helpers */
@@ -317,18 +318,27 @@
       // swing into the room on the side with an interior room (inward on outer walls)
       const probe = s => [mid[0] + n[0] * s * 0.5, mid[1] + n[1] * s * 0.5];
       const ra = roomAt(probe(1)), rb = roomAt(probe(-1));
+      // doors open into rooms, never into a passage or foyer (where they would block the way and the view)
+      const hall = r => r && CIRCULATION.test(r.name || '') ;
       let side = 1;
-      if (!ra && rb) side = -1; else if (ra && rb && ra.area < rb.area) side = 1; else if (ra && rb) side = -1;
+      if (!ra && rb) side = -1;
+      else if (ra && rb && hall(ra) !== hall(rb)) side = hall(ra) ? -1 : 1;
+      else if (ra && rb && ra.area < rb.area) side = 1; else if (ra && rb) side = -1;
       const hingeEnd = o.swing === 'right' ? 1 : -1;
       const hinge = [mid[0] + d[0] * hingeEnd * wd / 2 + n[0] * side * w.t / 2, mid[1] + d[1] * hingeEnd * wd / 2 + n[1] * side * w.t / 2];
-      const open = 1.35;   // radians, about 77 degrees
+      // fully open, folded back against the wall where the wall continues past the hinge; else square (90 degrees)
+      const hingeS = hingeEnd > 0 ? o.s1 : o.s0, wallL = len(sub(w.b, w.a));
+      const room = hingeEnd > 0 ? wallL - hingeS : hingeS;
+      const busy = openings.some(q => q !== o && q.wall === o.wall && (hingeEnd > 0 ? q.s0 < hingeS + wd + 0.05 && q.s0 > hingeS - 0.01 : q.s1 > hingeS - wd - 0.05 && q.s1 < hingeS + 0.01));
+      const open = room > wd + 0.08 && !busy ? Math.PI - 0.07 : Math.PI / 2;
       const along = [-d[0] * hingeEnd, -d[1] * hingeEnd];   // from the hinge across the opening
       const ca = Math.cos(open), sa = Math.sin(open);
       const toward = [n[0] * side, n[1] * side];
       const leafDir = [along[0] * ca + toward[0] * sa, along[1] * ca + toward[1] * sa];
       const lw = wd - 0.03;
+      const leafAt = groups.door.pos.length / 3;   // the leaf's vertices, so a view can hide just this leaf
       box(groups.door, [hinge[0] + leafDir[0] * lw / 2, (H.door - 0.01) / 2, hinge[1] + leafDir[1] * lw / 2], leafDir, lw, H.door - 0.02, 0.04);
-      doors.push({ id: o.id, hinge, leafDir, width: lw, side, center: mid, normal: toward });
+      doors.push({ id: o.id, hinge, leafDir, width: lw, side, center: mid, normal: toward, verts: [leafAt, groups.door.pos.length / 3] });
     }
 
     // Skirting along wall faces inside rooms (a small detail that reads as "real").

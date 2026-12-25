@@ -121,3 +121,8 @@
  .m-stage{height:auto;aspect-ratio:1/1.05}
  .flow span i{display:none}
 }
+
+/* base.css gives every svg a 1.5-unit stroke; plan drawings are in metres or plan px, so children
+   must never inherit it (it drew black blobs over the map's room names and view cone). */
+.m3-map svg,.psvg{stroke:none;stroke-width:0}
+.m3-map text,.m3-map .cone,.m3-map polygon,.psvg text:not(.lbl),.psvg .ring,.psvg .p-room{stroke:none}

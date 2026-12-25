@@ -76,6 +76,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
+    # the 3D step fetches about 15 furniture models at once: the default listen queue of 5 refuses some on Windows
+    ThreadingHTTPServer.request_queue_size = 64
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print(f"Brixine running at http://localhost:{port}  (store={S.store}, model={API.provider.name}:{API.provider.model}, "
           f"dwg={S.dwg_kind or 'not available'})", flush=True)

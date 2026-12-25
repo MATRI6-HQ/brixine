@@ -251,3 +251,4 @@ body.plan{--amber:#d08a1a}
 .ed-checks .linkish{background:none;border:0;padding:.3rem 0;margin-top:.2rem;color:var(--clay);font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .ed-checks .srcs{margin:.6rem 0 0;padding-top:.5rem;border-top:1px dashed var(--rule);font-size:.78rem;color:var(--text-3);line-height:1.5}
 #edSvg .op.opening .gap{stroke:var(--amber);stroke-opacity:.35}
+#edSvg text{stroke:none}
