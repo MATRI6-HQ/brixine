@@ -209,11 +209,11 @@ function cueFilm(){
   if(full)canvas.focus({preventScroll:true})
  }
 }
-function start(fullIntro=true){
+function start(){
  cueFilm()
  if(t>=1){t=0;reset();orbitView=tiltView=0;dolly=1}
  playing=true;last=0
- shot=(fullIntro&&!expanded&&scrollPos<.03&&t<.93)?1:0
+ shot=(!expanded&&scrollPos<.03&&t<.93)?1:0
  controlsMode()
  controls();dirty=true
 }
@@ -279,7 +279,6 @@ function resize(){
  renderer.setDrawingBufferSize(w,h,Math.min(devicePixelRatio,2))
  scrollCheck()
 }
-body.classList.add('has-model')
 new ResizeObserver(resize).observe(canvas)
 window.screen.orientation?.addEventListener('change',()=>requestAnimationFrame(resize))
 resize()
@@ -399,8 +398,7 @@ function draw(now){
 document.addEventListener('visibilitychange',()=>{last=0;dirty=true})
 progress();controls()
 pos=scrollPos
-// Build beside the headline on first load. Replay retains the full camera sequence.
-function autoStart(){if(!reduced&&scrollY<10&&(!location.hash||location.hash==="#top"))start(false)}
+function autoStart(){if(!reduced&&scrollY<10&&(!location.hash||location.hash==="#top"))start()}
 if(window.__brixineReady)autoStart();else addEventListener('brixine:ready',autoStart,{once:true})
 window.heroControls={finish,start,expand:v=>expand(v)}
 requestAnimationFrame(draw)
