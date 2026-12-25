@@ -68,7 +68,7 @@ class Handler(BaseHTTPRequestHandler):
             rel += "index.html"
         target = (ROOT / rel).resolve()
         if (ROOT not in target.parents and target != ROOT) or target.relative_to(ROOT).as_posix().lower().startswith(STATIC_DENY) \
-                or target.suffix.lower() not in STATIC_EXT or not target.is_file():
+                or (target.suffix.lower() not in STATIC_EXT and target != ROOT / "sitemap.xml") or not target.is_file():
             return self._send(404, b"Not found", [("Content-Type", "text/plain")])
         self._send(200, target.read_bytes(), [("Content-Type", mimetypes.guess_type(target.name)[0] or "application/octet-stream"),
                                              ("Cache-Control", "no-cache")])

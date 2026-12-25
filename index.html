@@ -5,8 +5,10 @@
 <script>try{if(localStorage.getItem("brixine-theme")!=="dark")document.documentElement.dataset.theme="light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brixine | From floor plan to finished home</title>
-<meta name="description" content="Upload a 2D floor plan. Brixine reads it, builds it in 3D, styles it and turns it into something buyers can walk through.">
+<title>AI Floor Plan Reader &amp; 2D Editor for Real Estate | Brixine</title>
+<meta name="description" content="Upload a PDF, CAD drawing or photo to Brixine. Use AI to identify rooms, walls, doors and windows, then check dimensions and edit your floor plan online.">
+<link rel="canonical" href="https://brixine.matri6.com/">
+<meta name="robots" content="max-image-preview:large">
 <meta name="theme-color" content="#f4f1ea">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="assets/favicon.svg?v=2">
@@ -14,18 +16,65 @@
 <link rel="manifest" href="site.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://brixine.matri6.com/">
-<meta property="og:title" content="Brixine | From floor plan to finished home">
-<meta property="og:description" content="Upload a floor plan, review the rooms and dimensions, and edit your plan in the Brixine Lab.">
+<meta property="og:title" content="AI Floor Plan Reader &amp; 2D Editor for Real Estate | Brixine">
+<meta property="og:description" content="Upload a PDF, CAD drawing or photo to Brixine. Use AI to identify rooms, walls, doors and windows, then check dimensions and edit your floor plan online.">
+<meta property="og:site_name" content="Brixine">
 <meta property="og:image" content="https://brixine.matri6.com/assets/social-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Brixine. From floor plan to home.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://brixine.matri6.com/assets/social-preview.png">
+<meta name="twitter:title" content="AI Floor Plan Reader &amp; 2D Editor for Real Estate | Brixine">
+<meta name="twitter:description" content="Upload a PDF, CAD drawing or photo to Brixine. Use AI to identify rooms, walls, doors and windows, then check dimensions and edit your floor plan online.">
+<meta name="twitter:image:alt" content="Brixine. From floor plan to home.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://brixine.matri6.com/#organization",
+      "name": "Brixine",
+      "url": "https://brixine.matri6.com/",
+      "logo": "https://brixine.matri6.com/assets/favicon-512.png"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://brixine.matri6.com/#website",
+      "name": "Brixine",
+      "url": "https://brixine.matri6.com/",
+      "inLanguage": "en",
+      "publisher": {"@id": "https://brixine.matri6.com/#organization"}
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "https://brixine.matri6.com/#app",
+      "name": "Brixine Lab",
+      "url": "https://brixine.matri6.com/lab.html",
+      "applicationCategory": "DesignApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires JavaScript",
+      "description": "Upload a PDF, CAD drawing or photo to Brixine. Use AI to identify rooms, walls, doors and windows, then check dimensions and edit your floor plan online.",
+      "featureList": ["AI floor plan reading", "2D floor plan editing", "Scale calibration", "Versioned plan confirmation"],
+      "publisher": {"@id": "https://brixine.matri6.com/#organization"}
+    }
+  ]
+}
+</script>
 <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/exhibit.css">
 <link rel="stylesheet" href="css/home.css">
+<noscript>
+ <style>
+  #loader,.scan,.menu-toggle,.theme-btn,#leadForm,.how-meter{display:none}
+  .loading #exhibit main{opacity:1}
+  .how,.how-pin{height:auto}
+  .how-pin{position:relative}
+  .how-track{width:100%;flex-wrap:wrap;justify-content:center;margin-top:36px}
+ </style>
+</noscript>
 </head>
 <body class="loading">
 
@@ -48,7 +97,7 @@
   <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
  </button>
  <nav id="main-menu" aria-label="Main">
-  <a href="#how">How it works</a><a href="#who">Who it's for</a><a href="#vision">Vision</a><a href="#access" class="desktop-access">Early access</a>
+  <a href="#how">How it works</a><a href="#who">Who it's for</a><a href="#vision">Vision</a><a href="#faq">FAQ</a>
   <a href="lab.html" class="mobile-action btn btn-line">Open the Lab</a>
   <a href="#access" class="mobile-action btn btn-clay">Get early access</a>
  </nav>
@@ -70,9 +119,9 @@
  </div>
  <main>
   <section id="top">
-   <div class="eyebrow">AI design studio for real estate</div>
-   <h1 class="hero-title"><span class="w">From</span> <span class="w">floor</span> <span class="w">plan</span><br><em><span class="w">to</span> <span class="w">home.</span></em></h1>
-   <p>Upload a 2D plan. Brixine reads it, builds it in 3D, styles it and turns it into something your buyers can walk through.</p>
+   <div class="eyebrow">AI floor plan reader &amp; 2D editor</div>
+   <h1 class="hero-title"><span class="w">From</span> <span class="w">floor</span> <span class="w">plan</span> <br><em><span class="w">to</span> <span class="w">home.</span></em></h1>
+   <p>Brixine turns a floor plan into an editable 2D drawing. Check rooms, walls and dimensions before you present a home.</p>
    <div class="hero-cta">
     <a class="btn btn-clay" href="lab.html?new">Start a project <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
    </div>
@@ -80,25 +129,25 @@
   <section id="plan">
    <div class="eyebrow">01 · Reads your plan</div>
    <h2>Read the<br><em>lines.</em></h2>
-   <p>DWG, PDF or a photo of a printed plan. Brixine finds the walls, doors, windows and rooms, and asks you only when it isn't sure.</p>
+   <p>Upload a PDF, CAD file or photo. Brixine marks rooms, walls, doors and windows for you to review.</p>
    <label for="rise">Wall height <output id="height"></output></label><input id="rise" type="range" value="0">
   </section>
   <section id="layers">
-   <div class="eyebrow">02 · Builds it in 3D</div>
+   <div class="eyebrow">02 · 3D preview</div>
    <h2>Raise the<br><em>walls.</em></h2>
-   <p>Every wall lands exactly where your plan puts it. Pull the floors apart and look inside before anything is built.</p>
+   <p>Explore this sample house in 3D. Pull the floors apart to see how the rooms fit together.</p>
    <label for="split">Floor separation <output id="gap"></output></label><input id="split" type="range" value="75">
   </section>
   <section id="finish">
-   <div class="eyebrow">03 · Styles it</div>
+   <div class="eyebrow">03 · Colour preview</div>
    <h2>Pick a<br><em>mood.</em></h2>
-   <p>Choose a style and its materials, then change anything by typing: "warmer lights", "wooden floor".</p>
+   <p>Try four exterior colours on the sample house. Switch from Jaipur red to sandstone to see how the facade changes.</p>
    <div id="palette"><button aria-label="Jaipur red" aria-pressed="true"></button><button aria-label="Sandstone"></button><button aria-label="Chalk"></button><button aria-label="Charcoal"></button></div><div id="materialName">Jaipur red</div>
   </section>
   <section id="sun">
-   <div class="eyebrow">04 · Sells it</div>
+   <div class="eyebrow">04 · Lighting preview</div>
    <h2>After<br><em>hours.</em></h2>
-   <p>Renders, a walkthrough and one link your buyers can open on their phone. You see what they looked at and liked.</p>
+   <p>Move the clock from morning to evening to see how sunlight and interior lighting change the house.</p>
    <label for="time">Hour of day <output id="hour"></output></label><input id="time" type="range" min="8" max="21" step=".1" value="19.5">
   </section>
  </main>
@@ -113,7 +162,7 @@
    <p class="mf-note mono">Fig. 01<br>The gap between a drawing and a decision.</p>
   </div>
   <div class="mf-main">
-   <p class="reveal-words">Most buyers can't read a floor plan. They fall for homes they can <em>picture.</em> Brixine turns the drawing you already have into that picture, and keeps every wall where the architect put it.</p>
+   <p class="reveal-words">A buyer sees a bedroom on a plan and asks, <em>will my bed fit?</em> Before you show the finishes, check the dimensions, the door swing and where the windows sit.</p>
    <div class="mf-foot mono"><span>2D plan</span><i></i><span>3D home</span><i></i><span>Buyer's yes</span></div>
   </div>
  </section>
@@ -124,7 +173,7 @@
    <div class="scan-head">
     <div><div class="eyebrow">Same plan. Two worlds.</div>
     <h2 class="big">The drawing <em>becomes</em> the home.</h2></div>
-    <p class="mono">Scroll to scan. Walls, doors and sizes stay exactly where the plan put them.</p>
+    <p class="mono">Scroll to see this sample courtyard plan in 3D.</p>
    </div>
    <div class="scan-body">
     <div class="scan-list"><div class="scan-cap mono"><span>Sample plan</span><span>m²</span></div><ul class="scan-rooms mono"></ul></div>
@@ -139,10 +188,71 @@
   <div class="how-pin">
    <div class="how-head">
     <div class="eyebrow">How it works</div>
-    <h2 class="big">Ten steps. <em>One upload.</em></h2>
+    <h2 class="big">The Lab <em>and what’s next.</em></h2>
     <div class="how-meter"><i></i></div>
    </div>
-   <div class="how-track"></div>
+   <div class="how-track">
+    <article class="step live">
+     <span class="n mono">01</span>
+     <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M24 32V10m-9 9 9-9 9 9M8 30v10h32V30"/></svg>
+     <h3>Upload</h3><p>PDF, DXF, DWG, JPG or PNG. Up to 25 MB per file.</p>
+     <a class="chip mono" href="lab.html">Live in the Lab</a>
+    </article>
+    <article class="step live">
+     <span class="n mono">02</span>
+     <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><circle cx="21" cy="21" r="12"/><path d="m30 30 10 10M15 21h12M21 15v12"/></svg>
+     <h3>AI reads your plan</h3><p>Rooms, sizes and openings. It asks only when it isn't sure.</p>
+     <a class="chip mono" href="lab.html">Live in the Lab</a>
+    </article>
+    <article class="step live">
+     <span class="n mono">03</span>
+     <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 8h36v32H6zM6 22h16v18M22 8v8M30 22h12"/><path d="m28 32 4 4 8-8"/></svg>
+     <h3>Confirm the plan</h3><p>Edit the 2D drawing and save a numbered version.</p>
+     <a class="chip mono" href="lab.html">Live in the Lab</a>
+    </article>
+    <article class="step">
+     <span class="n mono">04</span>
+     <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M24 4 42 14v20L24 44 6 34V14zM6 14l18 10 18-10M24 24v20"/></svg>
+     <h3>3D model</h3><p>Walls rise from your plan. Walk through it in the browser.</p>
+     <span class="chip mono">Planned</span>
+    </article>
+    <article class="step">
+     <span class="n mono">05</span>
+     <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M10 6h28v36H10zM16 14h16M16 22h16M16 30h10"/></svg>
+     <h3>Short survey</h3><p>Who lives here, where, budget and taste. About two minutes.</p>
+     <span class="chip mono">Planned</span>
+    </article>
+    <article class="step">
+     <span class="n mono">06</span>
+     <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 14h14l4 4h18v22H6z"/><path d="M14 30l6-6 6 6 4-4 6 6"/></svg>
+     <h3>Inspiration</h3><p>Explore styles from Indian luxury to modern minimal.</p>
+     <span class="chip mono">Planned</span>
+    </article>
+    <article class="step">
+     <span class="n mono">07</span>
+     <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 8h36v32H6z"/><circle cx="16" cy="18" r="3"/><circle cx="32" cy="30" r="3"/><circle cx="30" cy="16" r="3"/></svg>
+     <h3>Your rooms</h3><p>Click a dot on the plan to see that room, rendered in your style.</p>
+     <span class="chip mono">Planned</span>
+    </article>
+    <article class="step">
+     <span class="n mono">08</span>
+     <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M8 36h12L40 16l-12-8L8 28z"/><path d="M8 42h32"/></svg>
+     <h3>Edit by typing</h3><p>"Warmer lights." "Wooden floor." The walls never move.</p>
+     <span class="chip mono">Planned</span>
+    </article>
+    <article class="step">
+     <span class="n mono">09</span>
+     <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><rect x="6" y="10" width="36" height="28" rx="3"/><path d="m21 18 9 6-9 6z"/></svg>
+     <h3>Walkthrough</h3><p>A camera flies through your home, room by room.</p>
+     <span class="chip mono">Planned</span>
+    </article>
+    <article class="step">
+     <span class="n mono">10</span>
+     <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M18 30 30 18M14 22l-4 4a8 8 0 0 0 12 12l4-4M34 26l4-4a8 8 0 0 0-12-12l-4 4"/></svg>
+     <h3>Share and sell</h3><p>One link for buyers. You see what they viewed and liked.</p>
+     <span class="chip mono">Planned</span>
+    </article>
+   </div>
   </div>
  </section>
 
@@ -153,9 +263,9 @@
    <h2 class="big">Built for the people who <em>sell homes</em> before they exist.</h2>
   </div>
   <div class="who-grid">
-   <article><span class="mono">A</span><h3>Builders &amp; developers</h3><p>Show every unit type as a lit, furnished home on launch day, straight from the plans.</p></article>
-   <article><span class="mono">B</span><h3>Architects &amp; designers</h3><p>Turn drawings into client-ready visuals without a separate rendering round for every change.</p></article>
-   <article><span class="mono">C</span><h3>Sales teams &amp; brokers</h3><p>Send one link instead of a PDF. Know which buyer looked at which room, and for how long.</p></article>
+   <article><span class="mono">A</span><h3>Builders &amp; developers</h3><p>Review room sizes and layouts for each unit type before preparing sales material.</p></article>
+   <article><span class="mono">B</span><h3>Architects &amp; designers</h3><p>Check the AI draft against your drawing, correct openings and save a confirmed version.</p></article>
+   <article><span class="mono">C</span><h3>Sales teams &amp; brokers</h3><p>Use the 2D plan to answer buyer questions about room dimensions and layout.</p></article>
   </div>
  </section>
 
@@ -164,13 +274,44 @@
   <div class="vision-head">
    <div class="eyebrow">The vision</div>
    <h2 class="big">One platform, from <em>plan</em> to <em>possession.</em></h2>
-   <p>Today, design, visuals and sales live in different tools and different offices. Brixine connects them, starting with the step every project shares: the floor plan.</p>
+   <p>Today, design, visuals and sales live in different tools and different offices. Brixine connects them, starting with the floor plan every project needs.</p>
   </div>
   <ol class="road">
-   <li><span class="when mono">Now</span><div><h3>Plan to presentation</h3><p>Upload, AI plan reading, 3D model, styled renders, prompt edits and a buyer link.</p></div><span class="state mono">Building</span></li>
-   <li><span class="when mono">Next</span><div><h3>Walk it, furnish it</h3><p>Walkthrough videos, a full 3D editor with furniture, and our own plan-reading model trained on Indian drawings.</p></div><span class="state mono">Planned</span></li>
+   <li><span class="when mono">Now</span><div><h3>Plan to 2D drawing</h3><p>Upload a plan, review what the AI found, edit the drawing and confirm a version.</p></div><span class="state mono">Live</span></li>
+   <li><span class="when mono">Next</span><div><h3>Walk it, furnish it</h3><p>3D models from your uploads, furnished rooms, walkthroughs and shareable buyer links.</p></div><span class="state mono">Planned</span></li>
    <li><span class="when mono">Later</span><div><h3>Design to delivery</h3><p>CAD and BIM, construction planning, a marketplace and professional certification.</p></div><span class="state mono">Vision</span></li>
   </ol>
+ </section>
+
+ <!-- Floor plan questions -->
+ <section id="faq" class="faq" aria-labelledby="faq-title">
+  <div class="faq-head">
+   <div class="eyebrow">Brixine Lab FAQ</div>
+   <h2 class="big" id="faq-title">Working with <em>floor plans.</em></h2>
+   <a class="btn btn-ghost" href="/floor-plan-guide/">Read the floor plan guide <svg class="arrow" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
+  </div>
+  <div class="faq-list">
+   <article id="what-is-brixine">
+    <h3>What is Brixine?</h3>
+    <p>Brixine is an online AI floor plan reader and 2D editor for builders, architects and real estate teams. The Lab identifies walls, rooms, doors and windows in a drawing. You can correct the layout and save a confirmed version.</p>
+   </article>
+   <article id="file-formats">
+    <h3>Which floor plan files can I upload?</h3>
+    <p>Brixine accepts PDF, DXF, DWG, JPG and PNG files up to 25 MB each. Use one floor per file when possible. If a DWG file fails to convert, export it as DXF or PDF and try again.</p>
+   </article>
+   <article id="plan-scale">
+    <h3>Can I use a photo of a floor plan without a scale?</h3>
+    <p>Yes. Photograph the whole sheet from directly above. In the 2D editor, choose Scale, mark both ends of a wall and enter its known length. Check a second measurement before relying on room sizes.</p>
+   </article>
+   <article id="sample-plan">
+    <h3>Can I try the Lab without my own drawing?</h3>
+    <p>Yes. <a href="lab.html?new">Start a project</a> and choose Clean PDF on the upload screen to try a two-bedroom apartment. Choose Scan, no scale to practise setting the scale yourself.</p>
+   </article>
+   <article id="3d-availability">
+    <h3>Can Brixine turn my floor plan into a 3D walkthrough?</h3>
+    <p>The 3D houses on this page are interactive examples. The public Lab currently lets you read, edit and confirm a 2D plan. Generating 3D models and walkthroughs from your own uploads is planned. You can <a href="#access">request early access</a> for your project.</p>
+   </article>
+  </div>
  </section>
 
  <!-- Early access form -->
@@ -185,6 +326,7 @@
     </ul>
     <a class="btn btn-line dark" href="lab.html">Or try the Lab now <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
    </div>
+   <noscript><p>Enable JavaScript to request early access or use the Lab.</p></noscript>
    <form id="leadForm" class="sheet" novalidate>
     <div class="sheet-title mono"><span>Early access request</span><span>Sheet A-01</span></div>
     <div class="row2">
@@ -218,7 +360,7 @@
   <a class="foot-big" href="#top" aria-label="Brixine, back to top"><span class="foot-word" aria-hidden="true"><span><svg viewBox="0 0 621 984" width="62" height="98"><use href="#brixine-mark"/></svg></span><span>r</span><span>i</span><span>x</span><span>i</span><span>n</span><span>e</span></span></a>
   <div class="foot-row">
    <span class="mono">Brick by brick · Made in India</span>
-   <nav aria-label="Footer"><a href="#how">How it works</a><a href="#who">Who it's for</a><a href="#vision">Vision</a><a href="lab.html">The Lab</a><a id="mailLink" href="#access">Contact</a><a href="privacy.html">Privacy</a></nav>
+   <nav aria-label="Footer"><a href="#how">How it works</a><a href="#who">Who it's for</a><a href="#vision">Vision</a><a href="#faq">FAQ</a><a href="/floor-plan-guide/">Floor plan guide</a><a href="lab.html">The Lab</a><a id="mailLink" href="#access">Contact</a><a href="privacy.html">Privacy</a></nav>
    <span class="mono">© <span id="yr"></span> Brixine</span>
   </div>
  </footer>
