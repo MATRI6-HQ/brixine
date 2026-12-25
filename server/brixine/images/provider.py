@@ -161,7 +161,7 @@ class MockProvider:
             return Poll("pending")
         if view is None:
             return Poll("failed", message="The 3D view is missing.", code="no_view")
-        return Poll("ready", image=_mock_render(view, job.get("tint") or "#c8a27a", bool(job.get("bad"))), cost_usd=0.0)
+        return Poll("ready", image=_mock_render(view, job.get("tint") or "#c8a27a", bool(job.get("bad")), 0.42 if job.get("local") else 0.16), cost_usd=0.0)
 
     def fetch(self, url: str) -> bytes:   # pragma: no cover - the mock hands back bytes directly
         raise ProviderError("Nothing to fetch.", retryable=False)
@@ -173,7 +173,7 @@ def _tint_from(prompt: str) -> str:
     return m.group(0) if m else "#c8a27a"
 
 
-def _mock_render(view: bytes, tint: str, bad: bool) -> bytes:
+def _mock_render(view: bytes, tint: str, bad: bool, strength: float = 0.16) -> bytes:
     from PIL import Image, ImageEnhance, ImageFilter, ImageOps
     im = Image.open(io.BytesIO(view)).convert("RGB")
     w, h = im.size
@@ -181,7 +181,7 @@ def _mock_render(view: bytes, tint: str, bad: bool) -> bytes:
         im = ImageOps.mirror(im).crop((int(w * 0.08), int(h * 0.05), w, h)).resize((w, h))
     rgb = tuple(int(tint[i:i + 2], 16) for i in (1, 3, 5))
     layer = Image.new("RGB", (w, h), rgb)
-    im = Image.blend(ImageEnhance.Contrast(im.filter(ImageFilter.SMOOTH_MORE)).enhance(1.08), layer, 0.16)
+    im = Image.blend(ImageEnhance.Contrast(im.filter(ImageFilter.SMOOTH_MORE)).enhance(1.08), layer, strength)
     im = ImageEnhance.Color(im).enhance(1.15)
     out = io.BytesIO()
     im.save(out, "JPEG", quality=86)

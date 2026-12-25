@@ -425,7 +425,7 @@ class Api:
         owner = p.split("/", 1)[0]
         if not GUEST_RE.fullmatch(owner) or not (
                 re.fullmatch(r"[a-zA-Z0-9-]+/[a-fA-F0-9-]{36}/[a-fA-F0-9-]{36}/page-[0-9]+\.png", p)
-                or re.fullmatch(r"[a-zA-Z0-9-]+/[a-fA-F0-9-]{36}/renders/[a-fA-F0-9-]{36}/(view\.jpg|source\.jpg|result-[12]\.jpg|check-[12]\.png)", p)):
+                or re.fullmatch(r"[a-zA-Z0-9-]+/[a-fA-F0-9-]{36}/renders/[a-fA-F0-9-]{36}/(view\.jpg|mask\.png|source\.jpg|result-[12]\.jpg|check-[12]\.png)", p)):
             raise ApiError(404, "not_found", "Not found.")
         data = LocalStore(self.s.data_dir, owner).get_object(p)
         return Response(200, data, [("Content-Type", mimetypes.guess_type(p)[0] or "application/octet-stream"),

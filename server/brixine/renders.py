@@ -178,10 +178,11 @@ def request_key(*parts) -> str:
 def render_view(store: Store, r: dict, urls: dict | None = None) -> dict:
     out = {k: r.get(k) for k in LIST_COLUMNS.split(",")}
     out.pop("view_path"), out.pop("mask_path"), out.pop("result_path"), out.pop("overlay_path")
-    u = urls if urls is not None else store.object_urls([p for p in (r.get("view_path"), r.get("result_path"), r.get("overlay_path")) if p])
+    u = urls if urls is not None else store.object_urls([p for p in (r.get("view_path"), r.get("mask_path"), r.get("result_path"), r.get("overlay_path")) if p])
     out["view_url"] = u.get(r.get("view_path")) if r.get("view_path") else None
     out["result_url"] = u.get(r.get("result_path")) if r.get("result_path") else None
     out["overlay_url"] = u.get(r.get("overlay_path")) if r.get("overlay_path") else None
+    out["mask_url"] = u.get(r.get("mask_path")) if r.get("mask_path") and r.get("status") == "done" else None
     out["label"] = "AI visualisation"
     return out
 
@@ -194,6 +195,7 @@ def list_renders(store: Store, pid: str) -> list[dict]:
             return []
         raise
     paths = [p for r in rows for p in (r.get("view_path"), r.get("result_path"), r.get("overlay_path")) if p]
+    paths += [r["mask_path"] for r in rows if r.get("mask_path") and r.get("status") == "done"]
     urls = store.object_urls(paths) if paths else {}
     return [render_view(store, r, urls) for r in rows]
 
@@ -213,29 +215,31 @@ def submit(store: Store, s: Settings, provider, pid: str, body: dict, claim, *, 
         raise RenderError("Invalid request.", 400, "bad_request")
     if body.get("plan_version_id") != version["id"]:
         raise RenderError("The plan was confirmed again since this page loaded. Reload to make images of the new version.", 409, "plan_changed")
-    room_id = body.get("room_id")
+    parent = edit_text = areas = None
+    if kind == "edit":
+        from . import edits
+        parent, edit_text, areas, image_bytes, edit_mask, mask_bytes, view_bytes = edits.prepare(store, s, pid, body, version)
+        room_id = parent["room_id"]
+    else:
+        room_id = body.get("room_id")
     room = next((r for r in version["plan"].get("rooms", []) if r.get("id") == room_id), None) if isinstance(room_id, str) and ID_RE.match(room_id) else None
     if not room:
         raise RenderError("That room is not in the confirmed plan.", 400, "bad_room")
-    style_id = body.get("style") or ((workspace.get("style") or {}).get("picked"))
-    if style_id not in design.styles():
-        raise RenderError("Pick a style in step 06 first.", 400, "no_style")
-    try:
-        cam = clean_camera(body.get("camera"))
-    except WorkspaceError as e:
-        raise RenderError(str(e), 400, "bad_camera") from None
     answers = (workspace.get("survey") or {}).get("answers") or {}
 
-    parent = None
-    edit_text = None
     if kind == "edit":
-        from . import edits
-        parent, edit_text, image_bytes, edit_mask, mask_bytes, view_bytes = edits.prepare(store, s, pid, body, version)
-        prompt = edits.prompt(parent, edit_text, style_id)
-        cam = parent.get("camera") or cam
-        room_id, room = parent["room_id"], {"name": parent.get("room_name") or room["name"]}
-        key = request_key("edit", version["id"], parent["id"], edit_text, sorted(body.get("classes") or []), nonce)
+        style_id = parent.get("style")
+        cam = parent.get("camera") or {}
+        prompt = edits.prompt(parent, edit_text, areas, style_id)
+        key = request_key("edit", version["id"], parent["id"], edit_text.lower(), areas, nonce)
     else:
+        style_id = body.get("style") or ((workspace.get("style") or {}).get("picked"))
+        if style_id not in design.styles():
+            raise RenderError("Pick a style in step 06 first.", 400, "no_style")
+        try:
+            cam = clean_camera(body.get("camera"))
+        except WorkspaceError as e:
+            raise RenderError(str(e), 400, "bad_camera") from None
         view_bytes, mask_bytes, _ = checked_pair(body.get("view"), body.get("mask"))
         image_bytes, edit_mask = view_bytes, None
         prompt = build_prompt(room["name"], style_id, answers)
@@ -250,7 +254,7 @@ def submit(store: Store, s: Settings, provider, pid: str, body: dict, claim, *, 
            "mask_path": f"{base}/mask.png", "provider": provider.name, "model": provider.model, "attempts": 0,
            "cost_usd": 0, "job": {}, "check_result": {"attempts": []}, "mismatch": None}
     if kind == "edit":
-        row["check_result"]["source"] = parent.get("result_path")
+        row["check_result"].update({"source": parent.get("result_path"), "areas": areas})
     saved, created = store.render_create(s.server_secret, row)
     if not created:
         return render_view(store, saved), False     # same request again: no new job, no new cost
@@ -357,6 +361,9 @@ def _step(store, s, provider, row, claim) -> dict:
         return _finish_or_fail(store, s, row, "The finished image could not be downloaded.", "fetch_failed")
     attempt = int(row.get("attempts") or 1)
     base = row["view_path"].rsplit("/", 1)[0]
+    if row["kind"] == "edit":   # only the editable area may change: the rest comes back from the source
+        from . import edits
+        result = edits.paste_back(store.get_object(f"{base}/source.jpg"), result, store.get_object(f"{base}/edit-mask.png"))
     rpath, opath = f"{base}/result-{attempt}.jpg", f"{base}/check-{attempt}.png"
     mask = store.get_object(row["mask_path"])
     # the AI image may come back at another size; compare at the 3D view's shape

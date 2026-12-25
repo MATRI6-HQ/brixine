@@ -382,6 +382,58 @@
    </div>
   </div>
  </section>
+ <!-- 08 Edit by typing -->
+ <section class="stage" id="sEdit" hidden>
+  <div class="st-head">
+   <div>
+    <div class="eyebrow">Step 08 · Edit by typing</div>
+    <h1>Change it <em>in words.</em></h1>
+    <p class="lede">Type a change, like “Warmer lights” or “Wooden floor”. Only the parts it names can change: the rest of the image is kept exactly as it was. Every change is a new version you can compare, undo or go back from.</p>
+   </div>
+   <div class="st-cta">
+    <button class="btn btn-line" type="button" data-go="7">Back to your rooms</button>
+    <span class="mono st-saved" data-saved aria-live="polite"></span>
+   </div>
+  </div>
+  <div class="rm-empty" id="edEmpty" hidden><p class="lede">No AI images yet. Make one of a room first.</p><button class="btn btn-clay" type="button" data-go="7">Go to step 07: your rooms</button></div>
+  <div class="ed-grid" id="edWork" hidden>
+   <aside class="ed-side">
+    <div class="d-sec mono">Your AI images</div>
+    <div class="ed-pick" id="edPick"></div>
+    <p class="m-small rm-mock" id="edMock" hidden><b>Demo mode.</b> Changes are made by a stand-in that recolours the chosen parts. The masking and the structure check are real.</p>
+   </aside>
+   <div class="ed-main">
+    <div class="rm-top"><div><h2 id="edRoom">Room</h2><p class="mono ed-ver" id="edVer"></p></div>
+     <div class="rm-camctl">
+      <button type="button" class="btn btn-line sm" id="edUndo">Undo</button>
+      <button type="button" class="btn btn-line sm" id="edOrig">Back to original</button>
+     </div></div>
+    <div class="ed-with mono" id="edWith" role="group" aria-label="Compare with">Compare with
+     <button type="button" data-with="prev" aria-pressed="true">Previous</button><button type="button" data-with="orig" aria-pressed="false">Original</button><button type="button" data-with="view" aria-pressed="false">3D view</button>
+    </div>
+    <div class="cmp ed-cmp" id="edCmp" style="--x:50%"></div>
+    <div class="rc-warn" id="edWarn" role="alert" hidden></div>
+    <div class="rc-act ed-act">
+     <span class="mono rc-check" id="edCheck"></span>
+     <label class="mono rc-tog"><input type="checkbox" id="edOverlay"> Show structure check</label>
+     <a class="btn btn-line sm" id="edDl" href="#" target="_blank" rel="noopener">Download</a>
+    </div>
+    <form class="ed-form" id="edForm" autocomplete="off">
+     <label class="d-sec mono" for="edText">What should change?</label>
+     <div class="ed-row"><input id="edText" type="text" placeholder="e.g. Warmer lights, wooden floor, sage green accent wall" aria-describedby="edWhy">
+      <button class="btn btn-clay" type="submit" id="edGo">Make the change</button></div>
+     <p class="m-small" id="edWhy"></p>
+     <div class="ed-chips" id="edSugg" aria-label="Suggestions"></div>
+     <div class="ed-may"><span class="mono">May change:</span><div class="ed-chips" id="edAreas"></div></div>
+     <p class="m-small">The highlighted parts of the image are the only ones the AI may change. Walls, doors and windows stay where your plan has them.</p>
+     <div class="rm-consent ed-struct" id="edStruct" hidden><h3>That's a change to the plan</h3><p></p><button type="button" class="btn btn-clay sm">Edit the plan in step 03</button></div>
+     <p class="mono rm-msg" id="edMsg" aria-live="polite"></p>
+    </form>
+    <div class="d-sec mono">Versions</div>
+    <ol class="ed-hist" id="edHist"></ol>
+   </div>
+  </div>
+ </section>
  <!-- Loading / reading -->
  <section class="stage reading" id="sReading" hidden>
   <div class="rd-art"><img id="rdImg" alt=""><div class="tb-scan"></div></div>
@@ -420,6 +472,8 @@
 <script src="js/steps/rank.js"></script>
 <script src="js/steps/styles.js"></script>
 <script src="js/steps/rooms.js"></script>
+<script src="js/steps/edit-rules.js"></script>
+<script src="js/steps/edit.js"></script>
 <script src="js/plan.js"></script>
 </body>
 </html>
