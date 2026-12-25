@@ -49,15 +49,19 @@
     for (const s of Object.values(steps)) s.loaded && s.loaded(state);
   }
   const version = () => ctx.S.version;
+  // Steps 07-08 are offered only when the server has a real image service (never the offline stand-in live).
+  const imagesOn = () => !!(ctx && ctx.S.health && ctx.S.health.images && ctx.S.health.images.enabled);
   function resumeStep() {
     let n = +ws.ui_step || 0;
     const q = +new URLSearchParams(location.search).get('step');
     if (q >= 4 && q <= 8) n = q;
+    if (n >= 7 && !imagesOn()) n = 6;
     return n >= 4 && n <= 8 && STAGE[n] ? n : 0;
   }
 
   function go(n, opts = {}) {
     if (!version()) { ctx.showDone(); return; }
+    if (n >= 7 && !imagesOn()) n = 6;
     const s = steps[n]; if (!s) return;
     ctx.hideAlert();
     ctx.stage(STAGE[n], n);
@@ -128,6 +132,6 @@
     init(c) { ctx = c; for (const s of Object.values(steps)) s.init && s.init(c, window.BrixineSteps); },
     load, resumeStep, go, shown, save, versionChanged, flush,
     get ws() { return ws; }, get state() { return st; }, get current() { return current; },
-    version, getViewer, rebuildViewer, planSVG, roomPoint,
+    version, imagesOn, getViewer, rebuildViewer, planSVG, roomPoint,
   };
 })();

@@ -351,3 +351,9 @@
 }
 @media (max-width:520px){.ed-row{flex-direction:column}.ed-row .btn{justify-content:center}.ed-h{grid-template-columns:60px 1fr}.ed-h em{grid-column:2}}
 #sEdit .btn:disabled,#sRooms .btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+/* Steps 07-08 hidden while there is no real image service */
+.soon-only{display:none}
+body.no-images .soon-only{display:inline-flex;opacity:.7;cursor:default;pointer-events:none}
+body.no-images #syNext,body.no-images [data-go="7"],body.no-images [data-go="8"]{display:none}
+#flow span.soon{opacity:.45}
+#flow span.soon i:after{content:' · soon'}

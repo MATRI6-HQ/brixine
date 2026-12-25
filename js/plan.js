@@ -13,12 +13,16 @@
 
   /* ---------------------------------------------------------------- stage + alert helpers */
   // Once a plan is confirmed, steps 03-08 can be opened from the bar at the top.
+  // Steps 07-08 need a real image service; the server says so in its health answer.
+  const imagesOn = () => !!(S.health && S.health.images && S.health.images.enabled);
   function stage(id, step) {
+    document.body.classList.toggle('no-images', !imagesOn());
     $$('.stage').forEach(s => { s.hidden = s.id !== id; });
     const open = !!S.version;
     $$('#flow span').forEach(s => {
-      const n = +s.dataset.s, go = open && n >= 3 && n !== step;
-      s.className = (n < step ? 'past' : n === step ? 'on' : '') + (go ? ' go' : '');
+      const n = +s.dataset.s, soon = n >= 7 && !imagesOn(), go = open && n >= 3 && n !== step && !soon;
+      s.className = (n < step ? 'past' : n === step ? 'on' : '') + (go ? ' go' : '') + (soon ? ' soon' : '');
+      if (soon) s.title = 'Coming soon'; else s.removeAttribute('title');
       if (go) { s.tabIndex = 0; s.setAttribute('role', 'link'); } else { s.removeAttribute('tabindex'); s.removeAttribute('role'); }
     });
     $('#flow').dataset.step = step;

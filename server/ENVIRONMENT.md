@@ -14,6 +14,7 @@ Never commit real values. Secrets go only in Render's dashboard.
 | `BRIXINE_IMAGES_GLOBAL_DAY` | 60 | 60 | AI images per day, whole site (about $1.80 a day at most). |
 | `BRIXINE_STRUCTURE_MIN` | 0.65 | 0.65 | Structure check: share of the wall, floor and ceiling lines of the 3D view an AI image must keep. Below it: one retry, then a "may not match the plan" warning. |
 | `BRIXINE_STRUCTURE_MIN_OPENING` | 0.5 | 0.5 | The same for door and window outlines. |
+| `BRIXINE_IMAGES_DEMO` | off | off | `1` lets the offline stand-in make images with Supabase. Off: with no real image service, steps 07-08 are hidden on the site and image requests are refused. |
 | `BRIXINE_MOCK_IMAGE_MISMATCH` | never | never | Offline only: `first` or `always` makes the stand-in images miss the plan, to see the retry and the warning. |
 | `BRIXINE_TURNSTILE_SITE_KEY` | none | from Cloudflare | Public site key. CAPTCHA is on only when this **and** `TURNSTILE_SECRET_KEY` are set. |
 | `TURNSTILE_SECRET_KEY` | none | from Cloudflare | Secret key, used by the API to check tokens on the early-access form. The same secret goes into Supabase (Auth > Bot and Abuse Protection) for guest sign-in. |

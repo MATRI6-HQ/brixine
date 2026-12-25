@@ -222,7 +222,7 @@ class Api:
         return self.json(200, {"ok": True, "store": self.s.store, "provider": self.provider.name, "model": self.provider.model,
                                "dwg": bool(self.s.dwg_kind), "max_file_mb": self.s.max_file_mb,
                                "turnstile_site_key": captcha,
-                               "images": {"provider": self.images.name, "model": self.images.model,
+                               "images": {"enabled": self.images_on, "provider": self.images.name, "model": self.images.model,
                                           "per_user_day": self.s.images_per_user_day, "privacy_version": renders.RENDER_PRIVACY_VERSION}})
 
     # ------------------------------------------------------------------ early-access form
@@ -360,7 +360,15 @@ class Api:
         if hit != "ok":
             raise StoreError(self.IMAGE_LIMIT_MESSAGES.get(hit, self.IMAGE_LIMIT_MESSAGES["global"]).format(n=self.s.images_per_user_day), 429, "image_limit")
 
+    @property
+    def images_on(self) -> bool:
+        """Steps 07-08 are offered only with a real image service. The offline stand-in is for local
+        development (local store) or an explicit demo (BRIXINE_IMAGES_DEMO=1), never the live site."""
+        return self.images.name != "mock" or self.s.store == "local" or self.s.images_demo
+
     def render_submit(self, req: Request, pid: str) -> Response:
+        if not self.images_on:
+            raise ApiError(503, "images_off", "AI room images are coming soon.")
         body = self._json_body(req)
         store = self.store_for(req)
         self._throttle(store, "render", 12)

@@ -556,6 +556,7 @@
     } catch { setReader('next', 'Building now'); return; }
     planApi = true;
     STAGES[1] = ['AI reads your plan', 'live', 'Live now']; STAGES[2] = ['Confirm the plan', 'live', 'Live now'];
+    STAGES[3] = ['3D model', 'live', 'Live now']; STAGES[4] = ['Survey', 'live', 'Live now']; STAGES[5] = ['Inspiration', 'live', 'Live now'];
     renderStages($('#stages'));
     const name = $('#doneName').textContent;
     $('#doneText').innerHTML = $('#doneText').dataset.live;

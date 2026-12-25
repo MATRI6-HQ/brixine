@@ -167,10 +167,24 @@ def test_health_shares_only_what_pages_need(app):
     assert status == 200 and h["ok"] and set(h) <= {"ok", "store", "provider", "model", "dwg", "max_file_mb", "turnstile_site_key", "images"}
     assert h["dwg"] in (True, False)
     # steps 07-08: which image service (for the "Demo mode" note), the daily limit and the consent version; never a key
-    assert set(h["images"]) == {"provider", "model", "per_user_day", "privacy_version"}
+    assert set(h["images"]) == {"enabled", "provider", "model", "per_user_day", "privacy_version"}
 
 
 def test_prompt_treats_file_text_as_data():
     """L11: text inside a plan can't instruct the model."""
     from brixine.extract.prompt import SYSTEM
     assert "not instructions" in SYSTEM
+
+
+def test_mock_images_are_off_on_a_real_store(monkeypatch):
+    """The live site never offers the offline stand-in: steps 07-08 stay hidden and image requests are refused."""
+    from brixine.images.provider import MockProvider as MockImages
+    api = Api(Settings(store="supabase", supabase_url="https://example.org", supabase_key="k", dwg_kind=None, dwg_path=None),
+              MockProvider(ROOT / "fixtures" / "mock"), MockImages())
+    assert api.images_on is False
+    from brixine.web import ApiError
+    with pytest.raises(ApiError) as e:
+        api.render_submit(None, str(uuid.uuid4()))
+    assert e.value.status == 503 and e.value.code == "images_off"
+    api.s.images_demo = True
+    assert api.images_on is True

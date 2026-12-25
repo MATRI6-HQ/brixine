@@ -105,6 +105,7 @@ class Settings:
     structure_min_opening: float = 0.5   # ...and of door / window outlines
     mock_image_delay: float = 2.5   # s before a mock image is "ready"
     mock_image_mismatch: str = "never"   # never | first | always (to see the retry and the warning)
+    images_demo: bool = False       # BRIXINE_IMAGES_DEMO=1: allow mock images with a real store (else steps 07-08 stay hidden)
 
     @property
     def max_file_bytes(self) -> int:
@@ -155,6 +156,7 @@ def load_settings() -> Settings:
     s.structure_min = _float("BRIXINE_STRUCTURE_MIN", 0.65)
     s.structure_min_opening = _float("BRIXINE_STRUCTURE_MIN_OPENING", 0.5)
     s.mock_image_delay = _float("BRIXINE_MOCK_IMAGE_DELAY_S", 2.5)
+    s.images_demo = os.environ.get("BRIXINE_IMAGES_DEMO", "").strip() == "1"
     m = (os.environ.get("BRIXINE_MOCK_IMAGE_MISMATCH") or "never").strip().lower()
     s.mock_image_mismatch = m if m in ("never", "first", "always") else "never"
     s.dwg_kind, s.dwg_path = find_dwg_converter()
