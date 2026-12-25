@@ -86,7 +86,11 @@ def _style(v):
     picked = v.get("picked")
     if picked is not None and picked not in design.styles():
         raise WorkspaceError("Invalid style.")
-    return {"picked": picked, "likes": _ids(v.get("likes", []), 60, "Liked images")}
+    likes = _ids(v.get("likes", []), 60, "Liked images")
+    known = {img["id"] for st in design.styles().values() for img in st["images"]}
+    if any(x not in known for x in likes):
+        raise WorkspaceError("Unknown style picture.")
+    return {"picked": picked, "likes": likes}
 
 
 def _views(v):

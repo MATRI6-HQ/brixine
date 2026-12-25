@@ -310,6 +310,28 @@
    </aside>
   </div>
  </section>
+ <!-- 06 Inspiration -->
+ <section class="stage" id="sStyle" hidden>
+  <div class="st-head">
+   <div>
+    <div class="eyebrow">Step 06 · Inspiration</div>
+    <h1>Pick a <em>style.</em></h1>
+    <p class="lede">Six style folders, each with its palette, materials and lighting. <span id="syNote"></span></p>
+   </div>
+   <div class="st-cta">
+    <button class="btn btn-clay" type="button" data-go="7" id="syNext">Next: your rooms <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
+    <span class="mono st-saved" data-saved aria-live="polite"></span>
+   </div>
+  </div>
+  <div class="sy-bar"><span id="syPicked"></span><span class="m-small">Pictures marked “3D preview” are made from our own 3D model in each style’s colours, not photos. Tap the heart on any you like.</span></div>
+  <div class="sy-grid" id="syGrid"></div>
+  <dialog class="sy-zoom" id="syZoom" aria-label="Style picture">
+   <div class="sy-zimg"></div>
+   <div class="sy-zbar"><span class="sy-zcap"></span>
+    <span><button type="button" class="btn btn-line sm sy-zlike" data-like="" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg> Like</button>
+    <button type="button" class="btn btn-line sm" data-close>Close</button></span></div>
+  </dialog>
+ </section>
  <!-- Loading / reading -->
  <section class="stage reading" id="sReading" hidden>
   <div class="rd-art"><img id="rdImg" alt=""><div class="tb-scan"></div></div>
@@ -345,6 +367,8 @@
 <script src="js/steps/model-step.js"></script>
 <script src="js/steps/design-data.js"></script>
 <script src="js/steps/survey.js"></script>
+<script src="js/steps/rank.js"></script>
+<script src="js/steps/styles.js"></script>
 <script src="js/plan.js"></script>
 </body>
 </html>

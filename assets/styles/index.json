@@ -1,0 +1,128 @@
+{
+ "german_modern-bedroom": {
+  "file": "assets/styles/german_modern-bedroom.webp",
+  "h": 720,
+  "kb": 31,
+  "source": "3d",
+  "w": 960
+ },
+ "german_modern-kitchen": {
+  "file": "assets/styles/german_modern-kitchen.webp",
+  "h": 720,
+  "kb": 28,
+  "source": "3d",
+  "w": 960
+ },
+ "german_modern-living": {
+  "file": "assets/styles/german_modern-living.webp",
+  "h": 720,
+  "kb": 37,
+  "source": "3d",
+  "w": 960
+ },
+ "indian_luxury-bedroom": {
+  "file": "assets/styles/indian_luxury-bedroom.webp",
+  "h": 720,
+  "kb": 31,
+  "source": "3d",
+  "w": 960
+ },
+ "indian_luxury-dining": {
+  "file": "assets/styles/indian_luxury-dining.webp",
+  "h": 720,
+  "kb": 28,
+  "source": "3d",
+  "w": 960
+ },
+ "indian_luxury-living": {
+  "file": "assets/styles/indian_luxury-living.webp",
+  "h": 720,
+  "kb": 30,
+  "source": "3d",
+  "w": 960
+ },
+ "japandi-bedroom": {
+  "file": "assets/styles/japandi-bedroom.webp",
+  "h": 720,
+  "kb": 27,
+  "source": "3d",
+  "w": 960
+ },
+ "japandi-dining": {
+  "file": "assets/styles/japandi-dining.webp",
+  "h": 720,
+  "kb": 29,
+  "source": "3d",
+  "w": 960
+ },
+ "japandi-living": {
+  "file": "assets/styles/japandi-living.webp",
+  "h": 720,
+  "kb": 31,
+  "source": "3d",
+  "w": 960
+ },
+ "modern_minimal-bedroom": {
+  "file": "assets/styles/modern_minimal-bedroom.webp",
+  "h": 720,
+  "kb": 27,
+  "source": "3d",
+  "w": 960
+ },
+ "modern_minimal-kitchen": {
+  "file": "assets/styles/modern_minimal-kitchen.webp",
+  "h": 720,
+  "kb": 36,
+  "source": "3d",
+  "w": 960
+ },
+ "modern_minimal-living": {
+  "file": "assets/styles/modern_minimal-living.webp",
+  "h": 720,
+  "kb": 39,
+  "source": "3d",
+  "w": 960
+ },
+ "tropical-bedroom": {
+  "file": "assets/styles/tropical-bedroom.webp",
+  "h": 720,
+  "kb": 25,
+  "source": "3d",
+  "w": 960
+ },
+ "tropical-dining": {
+  "file": "assets/styles/tropical-dining.webp",
+  "h": 720,
+  "kb": 32,
+  "source": "3d",
+  "w": 960
+ },
+ "tropical-living": {
+  "file": "assets/styles/tropical-living.webp",
+  "h": 720,
+  "kb": 33,
+  "source": "3d",
+  "w": 960
+ },
+ "warm_contemporary-bedroom": {
+  "file": "assets/styles/warm_contemporary-bedroom.webp",
+  "h": 720,
+  "kb": 25,
+  "source": "3d",
+  "w": 960
+ },
+ "warm_contemporary-dining": {
+  "file": "assets/styles/warm_contemporary-dining.webp",
+  "h": 720,
+  "kb": 29,
+  "source": "3d",
+  "w": 960
+ },
+ "warm_contemporary-living": {
+  "file": "assets/styles/warm_contemporary-living.webp",
+  "h": 720,
+  "kb": 31,
+  "source": "3d",
+  "w": 960
+ }
+}

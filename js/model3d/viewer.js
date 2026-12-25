@@ -198,6 +198,12 @@
       set('wall', P.wall); set('ceiling', P.ceiling); set('floor_wood', P.floorWood); set('floor_stone', P.floorStone); set('floor_tile', P.floorTile);
       set('floor_out', P.floorOut); set('frame', P.frame); set('door', P.door); set('skirting', P.skirting); set('fabric', P.fabric); set('fabric2', P.fabric2);
       set('cushion', P.cushion); set('accentF', P.accent); set('wood', P.woodF); set('woodDark', P.woodDark); set('rug', P.rug);
+      // a style may also swap the floor finish itself (a tint can only darken a texture): { wood: 'oak', stone: 'granite' }
+      const ft = P.floorTex || {};
+      for (const [k, def] of [['floor_wood', 'wood_floor'], ['floor_stone', 'marble']]) {
+        const key = ft[k === 'floor_wood' ? 'wood' : 'stone'] || def;
+        if (m[k] && m[k].userData.tex !== key && ASSETS.textures[key]) { m[k].map = tex(key, 'diff'); m[k].normalMap = tex(key, 'nor'); m[k].roughnessMap = tex(key, 'rough'); m[k].userData.tex = key; m[k].needsUpdate = true; }
+      }
       this.request(true);
     }
 

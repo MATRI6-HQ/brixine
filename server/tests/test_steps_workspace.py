@@ -65,9 +65,9 @@ def test_workspace_round_trip_and_resume(app):
     assert ws["survey"]["answers"]["colours"] == ["warm_neutrals", "earthy"]
     assert res["project"]["step"] == 5 and res["project"]["status"] == "survey"
     # a later patch replaces only its own keys
-    app("POST", f"/api/projects/{pid}/workspace", {"patch": {"style": {"picked": "japandi", "likes": ["japandi-1", "japandi-1"]}}})
+    app("POST", f"/api/projects/{pid}/workspace", {"patch": {"style": {"picked": "japandi", "likes": ["japandi-living", "japandi-living"]}}})
     ws = app("GET", f"/api/projects/{pid}")[1]["workspace"]
-    assert ws["ui_step"] == 5 and ws["style"] == {"picked": "japandi", "likes": ["japandi-1"]}
+    assert ws["ui_step"] == 5 and ws["style"] == {"picked": "japandi", "likes": ["japandi-living"]}
 
 
 def test_progress_never_moves_before_a_confirmed_plan(app):
@@ -111,6 +111,16 @@ def test_size_cap():
            "survey": {"answers": {"notes": "x" * 600}}}
     with pytest.raises(WorkspaceError):
         merge({}, big)
+
+
+def test_style_likes_must_be_real_pictures():
+    ok = merge({}, {"style": {"picked": "tropical", "likes": ["tropical-dining", "japandi-bedroom"]}})
+    assert ok["style"]["likes"] == ["tropical-dining", "japandi-bedroom"]
+    for bad in (["tropical-veranda"], ["../x"], "japandi-living"):
+        with pytest.raises(WorkspaceError):
+            merge({}, {"style": {"picked": None, "likes": bad}})
+    with pytest.raises(WorkspaceError):
+        merge({}, {"style": {"picked": "bauhaus", "likes": []}})
 
 
 def test_survey_answers_are_checked_against_the_questions():
