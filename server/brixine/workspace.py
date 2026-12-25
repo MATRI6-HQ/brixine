@@ -11,6 +11,8 @@ import json
 import math
 import re
 
+from . import design
+
 MAX_BYTES = 64 * 1024
 ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 
@@ -70,29 +72,19 @@ def _model(v):
 def _survey(v):
     if not isinstance(v, dict):
         raise WorkspaceError("Invalid survey.")
-    answers = v.get("answers", {})
-    if not isinstance(answers, dict) or len(answers) > 20:
-        raise WorkspaceError("Invalid survey answers.")
-    clean = {}
-    for k, a in answers.items():
-        if not ID_RE.match(k):
-            raise WorkspaceError("Invalid survey question.")
-        if isinstance(a, str):
-            clean[k] = _text(a, 600, "An answer")
-        elif isinstance(a, list):
-            clean[k] = [_text(x, 80, "An answer") for x in a][:12]
-        elif a is None:
-            clean[k] = None
-        else:
-            raise WorkspaceError("Invalid survey answer.")
-    return {"answers": clean, "done": bool(v.get("done")), "skipped": bool(v.get("skipped"))}
+    try:
+        answers = design.clean_answers(v.get("answers", {}))
+    except design.SurveyError as e:
+        raise WorkspaceError(str(e)) from None
+    return {"answers": answers, "done": bool(v.get("done")), "skipped": bool(v.get("skipped")),
+            "at": int(_num(v.get("at", 0), 0, 1e6, "Question"))}
 
 
 def _style(v):
     if not isinstance(v, dict):
         raise WorkspaceError("Invalid style choice.")
     picked = v.get("picked")
-    if picked is not None and not (isinstance(picked, str) and ID_RE.match(picked)):
+    if picked is not None and picked not in design.styles():
         raise WorkspaceError("Invalid style.")
     return {"picked": picked, "likes": _ids(v.get("likes", []), 60, "Liked images")}
 

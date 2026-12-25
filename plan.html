@@ -284,6 +284,32 @@
    </aside>
   </div>
  </section>
+ <!-- 05 Short survey -->
+ <section class="stage" id="sSurvey" hidden>
+  <div class="st-head">
+   <div>
+    <div class="eyebrow">Step 05 · Short survey</div>
+    <h1>Who is this home <em>for?</em></h1>
+    <p class="lede">Eight quick taps, about two minutes. The answers rank the style folders and steer the AI images. Skip anything.</p>
+   </div>
+   <div class="st-cta">
+    <button class="btn btn-clay" type="button" data-go="6">Next: inspiration <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
+    <span class="mono st-saved" data-saved aria-live="polite"></span>
+   </div>
+  </div>
+  <div class="sv-grid">
+   <div class="sv-main">
+    <div class="sv-prog" aria-hidden="true"><i id="svBar"></i></div>
+    <div class="sv-card" id="svCard" aria-live="polite"></div>
+   </div>
+   <aside class="sv-side">
+    <div class="d-sec mono">Your answers</div>
+    <ol class="sv-list" id="svList"></ol>
+    <button type="button" class="linkish mono" id="svSkipAll">Skip the survey for now</button>
+    <p class="m-small">Answers stay with this project and only you can see them. They are sent to the image service only when you make an AI image in step 07.</p>
+   </aside>
+  </div>
+ </section>
  <!-- Loading / reading -->
  <section class="stage reading" id="sReading" hidden>
   <div class="rd-art"><img id="rdImg" alt=""><div class="tb-scan"></div></div>
@@ -317,6 +343,8 @@
 <script src="js/model3d/ifc.js"></script>
 <script src="js/steps/steps.js"></script>
 <script src="js/steps/model-step.js"></script>
+<script src="js/steps/design-data.js"></script>
+<script src="js/steps/survey.js"></script>
 <script src="js/plan.js"></script>
 </body>
 </html>

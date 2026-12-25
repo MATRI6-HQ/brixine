@@ -77,7 +77,9 @@
     STEPS && STEPS.load(st);
     const open = (st.questions || []).filter(q => q.status === 'open');
     const lv = st.latest_version;
-    if (st.project.status === 'plan_confirmed' && lv &&
+    // confirmed, or further on (steps 04-08 move the status on: model_3d, survey, style, renders)
+    const AFTER = ['plan_confirmed', 'model_3d', 'survey', 'style', 'renders'];
+    if (AFTER.includes(st.project.status) && lv &&
         (!lv.source_extraction_id || lv.source_extraction_id === S.extraction?.id)) {
       S.version = lv;
       if (S.serverDraft && S.serverDraft.base_version === lv.version) {      // was editing a new version: carry on
