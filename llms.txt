@@ -11,3 +11,7 @@ Brixine is made in India for builders, real estate developers, architects and in
 
 - [Home](https://brixine.matri6.com/): what Brixine does and the early-access form
 - [Brixine Lab](https://brixine.matri6.com/lab): start a project
+- [What is Brixine?](https://brixine.matri6.com/what-is-brixine/): Brixine turns 2D floor plans into 3D models for builders and architects. See what works today, what is coming soon, and which files you can upload.
+- [How to turn a 2D floor plan into a 3D model](https://brixine.matri6.com/floor-plan-guide/): How to convert a 2D floor plan to a 3D model with AI. Which file to use, how to set the scale, what to check, and which 3D format to download.
+- [How to sell flats before they are built](https://brixine.matri6.com/real-estate-visualization/): How builders in India can show buyers a flat before it is built. Renders, walkthroughs and virtual sample flats compared, plus the RERA rules to check first.
+- [3D rendering cost in India, 2026](https://brixine.matri6.com/3d-rendering-cost-india/): 3D rendering costs in India from four published 2026 price lists. Interior and exterior images, walkthrough videos per minute, revisions and delivery time.

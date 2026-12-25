@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem("brixine-theme")!=="dark")document.documentElement.dataset.theme="light"}catch(e){document.documentElement.dataset.theme="light"}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2D Floor Plan to 3D Model From DWG, PDF or JPG | Brixine</title>
+<meta name="description" content="How to convert a 2D floor plan to a 3D model with AI. Which file to use, how to set the scale, what to check, and which 3D format to download.">
+<link rel="canonical" href="https://brixine.matri6.com/floor-plan-guide/">
+<meta name="robots" content="max-image-preview:large">
+<meta name="theme-color" content="#f4f1ea">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/assets/favicon.svg?v=2">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brixine">
+<meta property="og:url" content="https://brixine.matri6.com/floor-plan-guide/">
+<meta property="og:title" content="2D Floor Plan to 3D Model From DWG, PDF or JPG | Brixine">
+<meta property="og:description" content="How to convert a 2D floor plan to a 3D model with AI. Which file to use, how to set the scale, what to check, and which 3D format to download.">
+<meta property="og:image" content="https://brixine.matri6.com/assets/social-preview.png">
+<meta property="og:image:alt" content="Brixine. From floor plan to home.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/guide.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://brixine.matri6.com/#organization",
+   "name": "Brixine",
+   "alternateName": "Brixine AI",
+   "url": "https://brixine.matri6.com/",
+   "logo": "https://brixine.matri6.com/assets/favicon-512.png"
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://brixine.matri6.com/#website",
+   "name": "Brixine",
+   "url": "https://brixine.matri6.com/"
+  },
+  {
+   "@type": "Article",
+   "@id": "https://brixine.matri6.com/floor-plan-guide/#page",
+   "url": "https://brixine.matri6.com/floor-plan-guide/",
+   "name": "How to turn a 2D floor plan into a 3D model",
+   "headline": "How to turn a 2D floor plan into a 3D model",
+   "description": "How to convert a 2D floor plan to a 3D model with AI. Which file to use, how to set the scale, what to check, and which 3D format to download.",
+   "image": "https://brixine.matri6.com/fixtures/sample-2bhk-noscale.jpg",
+   "inLanguage": "en-IN",
+   "dateModified": "2026-12-25",
+   "isPartOf": {
+    "@id": "https://brixine.matri6.com/#website"
+   },
+   "publisher": {
+    "@id": "https://brixine.matri6.com/#organization"
+   },
+   "datePublished": "2026-12-25",
+   "author": {
+    "@type": "Organization",
+    "@id": "https://brixine.matri6.com/#organization",
+    "name": "Brixine",
+    "url": "https://brixine.matri6.com/"
+   },
+   "mainEntityOfPage": "https://brixine.matri6.com/floor-plan-guide/"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Brixine",
+     "item": "https://brixine.matri6.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Floor plan to 3D",
+     "item": "https://brixine.matri6.com/floor-plan-guide/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://brixine.matri6.com/floor-plan-guide/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "How do I convert a floor plan to 3D?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Start a project in Brixine Lab and upload one floor per file. Select Read the plan. Reading usually takes under a minute. Answer any questions about walls or openings the AI was not sure of. Compare the 2D plan with your original and fix what is wrong. Check the scale, then select Confirm plan. Open the 3D model."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which file works best: DWG, PDF or JPG?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Use the CAD file or the original PDF if you can get it. Both hold exact lines and dimensions. A photo works too, but lay the sheet flat and keep the camera parallel to it, because an angled photo distorts room sizes. If a DWG does not convert, export it as DXF or PDF and upload that."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What if my floor plan has no scale?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "You need one real length. Mark a wall you know, type its length, and the rest of the plan follows. The sample plan here is 12 m wide, measured between the centres of its outer walls, so entering 12 m for that line sets every other size. Without a known length, treat all room sizes as unknown."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How accurate is AI floor plan to 3D conversion?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "It depends on the drawing. A clean CAD plan leaves little to guess. A blurred scan can hide a thin partition and merge two rooms. That is why Brixine asks you to confirm the 2D plan before it builds anything in 3D. Check three things: every wall is there, each door sits on the right wall, and one measured length matches the original."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Where do the ceiling and window heights come from?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "A floor plan shows no heights, so Brixine starts with assumed ones: a 3 m ceiling, 2.1 m doors, and windows from 0.9 m to 2.1 m. Change them if you have a section or elevation drawing."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Should I download GLB or IFC?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "GLB includes finishes and furniture. Use it for visuals in Blender, SketchUp or Unreal Engine. IFC holds walls, doors, windows, floors and rooms as building elements, without furniture. Use it for Revit, ArchiCAD and other BIM tools."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<header>
+ <a class="brand" href="/">Brixine</a>
+ <a class="btn btn-clay" href="/lab?new">Start a project</a>
+</header>
+<main>
+ <article>
+  <div class="intro">
+   <div>
+    <div class="eyebrow">Floor plan to 3D</div>
+    <h1>How to turn a 2D floor plan <em>into a 3D model</em></h1>
+    <p><strong>Upload the plan, check what the AI found, set one real measurement, then confirm. Brixine builds the 3D model from the plan you confirmed.</strong></p><p>It works with DWG, DXF, PDF, JPG and PNG files up to 25 MB. You can walk through the result in your browser and download it as GLB or IFC.</p>
+    <p class="date">Updated <time datetime="2026-12-25">25 December 2026</time></p>
+   </div>
+   <figure>
+    <img src="/fixtures/sample-2bhk-noscale.jpg" width="2000" height="1500" alt="Black and white 2BHK floor plan with two bedrooms, a living and dining room, bath, utility and kitchen">
+    <figcaption>The sample 2BHK plan in the Lab. The living and dining room is at the top right.</figcaption>
+   </figure>
+  </div>
+  <section id="steps">
+   <h2>How do I convert a floor plan to 3D?</h2>
+   <div><ol><li><a href="/lab?new">Start a project in Brixine Lab</a> and upload one floor per file.</li><li>Select <strong>Read the plan</strong>. Reading usually takes under a minute.</li><li>Answer any questions about walls or openings the AI was not sure of.</li><li>Compare the 2D plan with your original and fix what is wrong.</li><li>Check the scale, then select <strong>Confirm plan</strong>.</li><li>Open the 3D model.</li></ol></div>
+  </section>
+  <section id="file">
+   <h2>Which file works best: DWG, PDF or JPG?</h2>
+   <div><p>Use the CAD file or the original PDF if you can get it. Both hold exact lines and dimensions. A photo works too, but lay the sheet flat and keep the camera parallel to it, because an angled photo distorts room sizes.</p><p>If a DWG does not convert, export it as DXF or PDF and upload that.</p></div>
+  </section>
+  <section id="scale">
+   <h2>What if my floor plan has no scale?</h2>
+   <div><p>You need one real length. Mark a wall you know, type its length, and the rest of the plan follows. The sample plan here is 12 m wide, measured between the centres of its outer walls, so entering 12 m for that line sets every other size.</p><p>Without a known length, treat all room sizes as unknown.</p></div>
+  </section>
+  <section id="accuracy">
+   <h2>How accurate is AI floor plan to 3D conversion?</h2>
+   <div><p>It depends on the drawing. A clean CAD plan leaves little to guess. A blurred scan can hide a thin partition and merge two rooms. That is why Brixine asks you to confirm the 2D plan before it builds anything in 3D.</p><p>Check three things: every wall is there, each door sits on the right wall, and one measured length matches the original.</p></div>
+  </section>
+  <section id="heights">
+   <h2>Where do the ceiling and window heights come from?</h2>
+   <div><p>A floor plan shows no heights, so Brixine starts with assumed ones: a 3 m ceiling, 2.1 m doors, and windows from 0.9 m to 2.1 m. Change them if you have a section or elevation drawing.</p></div>
+  </section>
+  <section id="formats">
+   <h2>Should I download GLB or IFC?</h2>
+   <div><p><strong>GLB</strong> includes finishes and furniture. Use it for visuals in Blender, SketchUp or Unreal Engine.</p><p><strong>IFC</strong> holds walls, doors, windows, floors and rooms as building elements, without furniture. Use it for Revit, ArchiCAD and other BIM tools.</p></div>
+  </section>
+ </article>
+</main>
+<footer>
+ <a href="/">Brixine home</a>
+ <a href="/what-is-brixine/">What is Brixine?</a>
+ <a href="/real-estate-visualization/">Sell before it is built</a>
+ <a href="/3d-rendering-cost-india/">3D rendering cost</a>
+ <a href="/privacy">Privacy</a>
+</footer>
+</body>
+</html>
