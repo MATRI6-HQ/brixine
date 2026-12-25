@@ -1,0 +1,13 @@
+# Brixine
+
+> Brixine is an AI platform that turns 2D floor plans into 3D models, so builders and architects can show buyers a home before it is built.
+
+Brixine is made in India for builders, real estate developers, architects and interior designers. Sales teams use the visuals to show unbuilt homes to buyers.
+
+- Works today in Brixine Lab: upload a plan (DWG, DXF, PDF, JPG or PNG, up to 25 MB), AI plan reading, 2D plan editor, 3D model built from the confirmed plan, GLB and IFC download, short buyer survey, six interior style folders.
+- Coming soon: AI room images, editing by typing, walkthrough videos and a buyer link.
+
+## Pages
+
+- [Home](https://brixine.matri6.com/): what Brixine does and the early-access form
+- [Brixine Lab](https://brixine.matri6.com/lab): start a project
