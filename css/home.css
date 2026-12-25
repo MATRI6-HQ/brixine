@@ -200,10 +200,6 @@ body:not(.has-model) #top p{max-width:34em}
 .faq{padding:clamp(88px,11vh,140px) var(--edge);border-top:1px solid var(--rule);display:grid;grid-template-columns:1fr 1.3fr;align-items:start;gap:6vw}
 .faq-head{position:sticky;top:16vh}
 .faq-head .big{font-size:clamp(36px,4.8vw,84px);margin-bottom:20px;max-width:9em}
-.guide-links{display:grid;justify-items:start;gap:8px}
-.guide-links a{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:44px;color:var(--cyan);border-bottom:1px solid var(--rule);font-weight:600}
-.guide-links a:after{content:"↗"}
-.guide-links a:hover{border-color:currentColor}
 .faq-list article{padding:28px 0;border-top:1px solid var(--rule);scroll-margin-top:76px}
 .faq-list article:last-child{border-bottom:1px solid var(--rule)}
 .faq-list h3{font:500 clamp(22px,2vw,32px)/1.16 var(--serif);letter-spacing:-.02em;margin:0}
