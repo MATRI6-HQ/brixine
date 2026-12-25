@@ -90,5 +90,7 @@
     saveDraft: (pid, plan, extractionId, baseVersion) => post(`/api/projects/${pid}/draft`, { plan, extraction_id: extractionId || null, base_version: baseVersion || null }),
     discardDraft: pid => post(`/api/projects/${pid}/draft/discard`),
     saveWorkspace: (pid, patch) => post(`/api/projects/${pid}/workspace`, { patch }),
+    submitRender: (pid, body) => post(`/api/projects/${pid}/renders`, body),
+    renderStatus: id => get(`/api/renders/${id}`),
   };
 })();

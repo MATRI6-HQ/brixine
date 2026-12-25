@@ -396,7 +396,7 @@
       for (const d of m.doors) if (ids.includes(d.id) && d.verts) for (let i = d.verts[0]; i < d.verts[1]; i++) pos.array.set(this.leafOrig.subarray(d.verts[0] * 3, d.verts[0] * 3 + 3), i * 3);
       pos.needsUpdate = true; mesh.geometry.computeBoundingSphere(); this.request(true);
     }
-    getView() { return { pos: [this.walk.pos[0], this.walk.eye, this.walk.pos[1]], yaw: this.walk.yaw, pitch: this.walk.pitch, fov: this.walk.fov, near: this.walk.near || 0.05 }; }
+    getView() { return { pos: [this.walk.pos[0], this.walk.eye, this.walk.pos[1]], yaw: this.walk.yaw, pitch: this.walk.pitch, fov: this.walk.fov, near: this.walk.near || 0.05, hide: (this.hiddenLeaves || []).slice() }; }
     setFov(f) { this.walk.fov = Math.max(40, Math.min(90, f)); this.request(); }
     roomAt(p) { const m = this.model; return m && m.rooms.find(r => M.inside(p, r.polygon)); }
 

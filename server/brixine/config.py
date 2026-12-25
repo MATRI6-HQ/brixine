@@ -96,6 +96,15 @@ class Settings:
     geometry_timeout: float = 120   # s; reader v2 measuring (Render's free tier has 0.1 CPU; ~4 CPU-s per plan)
     geometry_memory_mb: int = 768   # address-space cap for the measuring process (numpy reserves a lot up front)
     reader: str = "v2"              # BRIXINE_READER: v2 = code measures, AI reads text only; v1 = old all-AI reader (rollback)
+    # Steps 07-08: AI room images (FLUX 3.1 Image by Black Forest Labs). No key = offline mock images.
+    bfl_key: str = ""               # BFL_API_KEY: server only, never sent to browsers
+    images_per_user_day: int = 12   # daily image limits (India time), retries included; fail closed
+    images_per_ip_day: int = 20
+    images_global_day: int = 60
+    structure_min: float = 0.65     # structure check: share of wall/floor/ceiling lines that must match
+    structure_min_opening: float = 0.5   # ...and of door / window outlines
+    mock_image_delay: float = 2.5   # s before a mock image is "ready"
+    mock_image_mismatch: str = "never"   # never | first | always (to see the retry and the warning)
 
     @property
     def max_file_bytes(self) -> int:
@@ -139,5 +148,14 @@ def load_settings() -> Settings:
     s.contact_email = os.environ.get("BRIXINE_CONTACT_EMAIL", "").strip()
     s.leads_per_ip_day = int(_float("BRIXINE_LEADS_PER_IP_DAY", 5))
     s.leads_global_day = int(_float("BRIXINE_LEADS_GLOBAL_DAY", 200))
+    s.bfl_key = os.environ.get("BFL_API_KEY", "").strip()
+    s.images_per_user_day = int(_float("BRIXINE_IMAGES_PER_USER_DAY", 12))
+    s.images_per_ip_day = int(_float("BRIXINE_IMAGES_PER_IP_DAY", 20))
+    s.images_global_day = int(_float("BRIXINE_IMAGES_GLOBAL_DAY", 60))
+    s.structure_min = _float("BRIXINE_STRUCTURE_MIN", 0.65)
+    s.structure_min_opening = _float("BRIXINE_STRUCTURE_MIN_OPENING", 0.5)
+    s.mock_image_delay = _float("BRIXINE_MOCK_IMAGE_DELAY_S", 2.5)
+    m = (os.environ.get("BRIXINE_MOCK_IMAGE_MISMATCH") or "never").strip().lower()
+    s.mock_image_mismatch = m if m in ("never", "first", "always") else "never"
     s.dwg_kind, s.dwg_path = find_dwg_converter()
     return s

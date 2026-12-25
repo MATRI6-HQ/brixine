@@ -33,6 +33,12 @@ def _text(v, n, what):
     return v
 
 
+def _id(v, what):
+    if not isinstance(v, str) or not ID_RE.match(v):
+        raise WorkspaceError(f"Invalid {what.lower()}.")
+    return v
+
+
 def _ids(v, n, what):
     if not isinstance(v, list) or len(v) > n or not all(isinstance(x, str) and ID_RE.match(x) for x in v):
         raise WorkspaceError(f"{what} is not a valid list.")
@@ -46,7 +52,9 @@ def camera(v) -> dict:
     if not isinstance(pos, list) or len(pos) != 3:
         raise WorkspaceError("Invalid camera.")
     return {"pos": [_num(p, -500, 500, "Camera position") for p in pos], "yaw": _num(v.get("yaw", 0), -100, 100, "Camera heading"),
-            "pitch": _num(v.get("pitch", 0), -1.6, 1.6, "Camera tilt"), "fov": _num(v.get("fov", 62), 30, 100, "Camera lens")}
+            "pitch": _num(v.get("pitch", 0), -1.6, 1.6, "Camera tilt"), "fov": _num(v.get("fov", 62), 30, 100, "Camera lens"),
+            # room cameras may look past a near wall (near plane) and hide their own door leaf
+            "near": _num(v.get("near", 0.05), 0.01, 5, "Camera near plane"), "hide": _ids(v.get("hide", []), 12, "Hidden doors")}
 
 
 def _model(v):
@@ -122,6 +130,9 @@ CHECKS = {
     "heads": _heads,
     # the privacy-notice version the user agreed to before their first AI render (like projects.privacy_version)
     "render_consent": lambda v: None if v is None else _text(v, 20, "Consent"),
+    # the room open in step 07 (and the image open in step 08), so a refresh comes back to it
+    "selected_room": lambda v: None if v is None else _id(v, "Room"),
+    "selected_render": lambda v: None if v is None else _id(v, "Image"),
 }
 
 

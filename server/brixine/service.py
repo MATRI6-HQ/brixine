@@ -18,6 +18,7 @@ from .questions.select import candidates, select_questions
 from .read import read_page
 from .read.labels import LabelsError
 from .store import Store, StoreError
+from . import renders
 
 CONTENT_TYPES = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg", "dxf": "application/dxf",
                  "dwg": "application/acad"}
@@ -84,6 +85,7 @@ def project_state(store: Store, pid: str, name: str | None = None, file_id: str 
         "draft": draft,
         "workspace": (ws or {}).get("data") or {},
         "workspace_updated_at": (ws or {}).get("updated_at"),
+        "renders": renders.list_renders(store, pid) if versions else [],
     }
 
 
@@ -321,3 +323,14 @@ def _set_project(store: Store, pid: str, status: str, step: int, **extra) -> Non
 __all__ = ["project_state", "upload_file", "ingest_file", "select_page", "extract", "answer", "confirm", "save_draft",
            "discard_draft", "save_workspace", "ext_of",
            "ExtractionError", "IngestError", "StoreError"]
+
+
+# ----------------------------------------------------------------------------- steps 07-08: AI images
+def submit_render(store: Store, s: Settings, provider, pid: str, body: dict, claim) -> tuple[dict, bool]:
+    p = _project(store, pid)
+    versions = store.select("plan_versions", order="version", desc=True, project_id=pid, limit=1, columns="id")
+    if not versions:
+        raise StoreError("Confirm the plan before making AI images.", 409, "not_confirmed")
+    version = store.get("plan_versions", versions[0]["id"])
+    ws = (store.get_workspace(pid) or {}).get("data") or {}
+    return renders.submit(store, s, provider, pid, body, claim, workspace=ws, project=p, version=version)

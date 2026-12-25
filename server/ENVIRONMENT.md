@@ -8,6 +8,13 @@ Never commit real values. Secrets go only in Render's dashboard.
 | `BRIXINE_AI_READS_PER_USER_DAY` | 10 | 10 | AI plan reads per guest per day (India time). |
 | `BRIXINE_AI_READS_PER_IP_DAY` | 20 | 20 | Per network per day; stops one person making many guests. |
 | `BRIXINE_AI_READS_GLOBAL_DAY` | 40 | 40 | Whole app per day. Each read is 1–2 Groq requests; the current Groq free tier for this model allows 100 requests a day and 8,000 tokens a minute (seen in Groq's response headers, 23 Dec 2026). Raise it only with a paid Groq plan. |
+| `BFL_API_KEY` | none | from bfl.ai | Black Forest Labs key for the AI room images (steps 07-08, FLUX 3.1 Image, 1K quality, about $0.03 an image). Server only, never sent to browsers. Without it the Lab makes offline stand-in images (labelled "Demo mode"). |
+| `BRIXINE_IMAGES_PER_USER_DAY` | 12 | 12 | AI images per guest per day, retries included (India time). If the limits can't be checked, no image is made. |
+| `BRIXINE_IMAGES_PER_IP_DAY` | 20 | 20 | AI images per network per day. |
+| `BRIXINE_IMAGES_GLOBAL_DAY` | 60 | 60 | AI images per day, whole site (about $1.80 a day at most). |
+| `BRIXINE_STRUCTURE_MIN` | 0.65 | 0.65 | Structure check: share of the wall, floor and ceiling lines of the 3D view an AI image must keep. Below it: one retry, then a "may not match the plan" warning. |
+| `BRIXINE_STRUCTURE_MIN_OPENING` | 0.5 | 0.5 | The same for door and window outlines. |
+| `BRIXINE_MOCK_IMAGE_MISMATCH` | never | never | Offline only: `first` or `always` makes the stand-in images miss the plan, to see the retry and the warning. |
 | `BRIXINE_TURNSTILE_SITE_KEY` | none | from Cloudflare | Public site key. CAPTCHA is on only when this **and** `TURNSTILE_SECRET_KEY` are set. |
 | `TURNSTILE_SECRET_KEY` | none | from Cloudflare | Secret key, used by the API to check tokens on the early-access form. The same secret goes into Supabase (Auth > Bot and Abuse Protection) for guest sign-in. |
 | `BRIXINE_LEADS_PER_IP_DAY` | 5 | 5 | Early-access messages per network per day. |
@@ -35,5 +42,7 @@ Never commit real values. Secrets go only in Render's dashboard.
 ## Per-guest caps (database)
 
 Set in `private.settings` (defaults in brackets): `max_projects_per_user` (20), `max_files_per_project` (10),
-`max_files_per_user` (40), `max_upload_mb_per_user` (300). Storage objects per guest folder: 400 (in the
-"Plans: upload own" policy). Enforced by triggers and policies, not by the browser.
+`max_files_per_user` (40), `max_upload_mb_per_user` (300), `max_versions_per_user` (100),
+`max_renders_per_user` (600), `max_objects_per_user` (1500 storage files per guest folder, in the
+"Plans: upload own" policy; it was a fixed 400 before 20261225000001). Enforced by triggers and policies,
+not by the browser.

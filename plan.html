@@ -332,6 +332,56 @@
     <button type="button" class="btn btn-line sm" data-close>Close</button></span></div>
   </dialog>
  </section>
+ <!-- 07 Your rooms -->
+ <section class="stage" id="sRooms" hidden>
+  <div class="st-head">
+   <div>
+    <div class="eyebrow">Step 07 · Your rooms</div>
+    <h1>Each room, <em>styled.</em></h1>
+    <p class="lede">Tap a room on the plan. Its 3D view opens with an automatic camera: adjust it if you like, then make an AI image in your style. Every image is checked against the plan.</p>
+   </div>
+   <div class="st-cta">
+    <button class="btn btn-clay" type="button" data-go="8">Next: edit by typing <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
+    <span class="mono st-saved" data-saved aria-live="polite"></span>
+   </div>
+  </div>
+  <div class="rm-grid">
+   <aside class="rm-side">
+    <div class="d-sec mono">Rooms</div>
+    <div class="rm-plan" id="rmPlan"></div>
+    <div class="d-sec mono">Style</div>
+    <div class="rm-style" id="rmStyle"></div>
+    <p class="m-small" id="rmLimit"></p>
+    <p class="m-small rm-mock" id="rmMock" hidden><b>Demo mode.</b> No image service is connected, so images are made by a stand-in that recolours the 3D view. The structure check is real.</p>
+   </aside>
+   <div class="rm-main">
+    <div class="rm-empty" id="rmEmpty"><p class="lede">Pick a room on the plan to open its 3D view.</p></div>
+    <div id="rmWork" hidden>
+     <div class="rm-top"><h2 id="rmRoomName">Room</h2>
+      <div class="rm-camctl">
+       <button type="button" class="btn btn-line sm" id="rmNarrow" aria-label="Narrower lens">Narrower</button>
+       <button type="button" class="btn btn-line sm" id="rmWide" aria-label="Wider lens">Wider</button>
+       <button type="button" class="linkish mono" id="rmAuto" hidden>Back to the automatic view</button>
+      </div></div>
+     <div class="m-stage rm-stage" id="rmStage"></div>
+     <div class="rm-make">
+      <p class="m-small">Drag to look around, walk with the arrow keys or by double-clicking the floor. What you see is what is sent.</p>
+      <button class="btn btn-clay" type="button" id="rmMake"><span>Make AI image</span></button>
+     </div>
+     <p class="mono rm-msg" id="rmMsg" aria-live="polite"></p>
+     <div class="rm-consent" id="rmConsent" hidden>
+      <h3>Before your first AI image</h3>
+      <p>To make it, we send <b>this 3D view</b> (a picture of the model, no people or personal details), <b>its outline mask</b>, and <b>a description</b> built from your style and survey answers (including your note, if you wrote one) to <b>Black Forest Labs</b>, the company behind FLUX, in the USA. Their terms let them use what is sent and made to improve their service. Images are labelled “AI visualisation”: they are not photos. <a href="privacy.html#ai-images" target="_blank" rel="noopener">Read more in our privacy notice</a>.</p>
+      <label class="consent-row"><input type="checkbox"> <span>I understand, make AI images for this project.</span></label>
+      <p class="mono rm-cmsg" aria-live="polite"></p>
+      <div class="rm-cbtn"><button type="button" class="btn btn-clay sm" id="rmConsentGo">Continue</button><button type="button" class="btn btn-line sm" id="rmConsentNo">Not now</button></div>
+     </div>
+     <div class="d-sec mono">AI images of this room <span id="rmCount"></span></div>
+     <div class="rm-list" id="rmList"></div>
+    </div>
+   </div>
+  </div>
+ </section>
  <!-- Loading / reading -->
  <section class="stage reading" id="sReading" hidden>
   <div class="rd-art"><img id="rdImg" alt=""><div class="tb-scan"></div></div>
@@ -369,6 +419,7 @@
 <script src="js/steps/survey.js"></script>
 <script src="js/steps/rank.js"></script>
 <script src="js/steps/styles.js"></script>
+<script src="js/steps/rooms.js"></script>
 <script src="js/plan.js"></script>
 </body>
 </html>

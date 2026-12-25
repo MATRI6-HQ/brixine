@@ -164,8 +164,10 @@ def test_localhost_is_not_allowed_on_render(monkeypatch):
 def test_health_shares_only_what_pages_need(app):
     """L4: no converter name, thresholds or question limits in the public health answer."""
     status, _, h = app("GET", "/api/health")
-    assert status == 200 and h["ok"] and set(h) <= {"ok", "store", "provider", "model", "dwg", "max_file_mb", "turnstile_site_key"}
+    assert status == 200 and h["ok"] and set(h) <= {"ok", "store", "provider", "model", "dwg", "max_file_mb", "turnstile_site_key", "images"}
     assert h["dwg"] in (True, False)
+    # steps 07-08: which image service (for the "Demo mode" note), the daily limit and the consent version; never a key
+    assert set(h["images"]) == {"provider", "model", "per_user_day", "privacy_version"}
 
 
 def test_prompt_treats_file_text_as_data():

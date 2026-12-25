@@ -46,6 +46,16 @@ class Store(Protocol):
     def save_version(self, secret: str, project_id: str, plan: dict, plan_hash: str, extraction_id: str | None) -> tuple[dict, bool]: ...
     def get_workspace(self, project_id: str) -> dict | None: ...
     def put_workspace(self, project_id: str, data: dict) -> dict: ...
+    def object_urls(self, paths: list[str]) -> dict: ...
+    def render_create(self, secret: str, row: dict) -> tuple[dict, bool]: ...
+    def render_update(self, secret: str, render_id: str, fields: dict) -> dict: ...
+    def render_lease(self, secret: str, render_id: str, seconds: int) -> dict | None: ...
+
+
+# Fields the API may change on a render after it is made (same list as public.brixine_render_update).
+RENDER_FIELDS = {"status", "attempts", "job", "cost_usd", "result_path", "overlay_path", "check_result", "mismatch",
+                 "error", "error_code", "lease_until"}
+MAX_RENDERS_PER_USER = 600    # same default as private.setting_int('max_renders_per_user', 600)
 
 
 MAX_VERSIONS_PER_USER = 100   # same default as private.setting_int('max_versions_per_user', 100)
@@ -80,6 +90,8 @@ class LocalStore:
         return self.insert_many(table, [row])[0]
 
     def insert_many(self, table: str, rows: list[dict]) -> list[dict]:
+        if table == "renders":   # like Postgres: only through render_create (server secret)
+            raise StoreError("You don't have access to this project.", 403, "forbidden")
         with self._lock:
             db = self._load()
             t = db.setdefault(table, {})
@@ -100,6 +112,8 @@ class LocalStore:
     def update(self, table: str, row_id: str, fields: dict) -> dict:
         if table == "plan_versions":
             raise StoreError("Confirmed plan versions can't be changed.", 403, "immutable")
+        if table == "renders":
+            raise StoreError("You don't have access to this project.", 403, "forbidden")
         with self._lock:
             db = self._load()
             row = db.get(table, {}).get(row_id)
@@ -142,6 +156,57 @@ class LocalStore:
 
     def object_url(self, path: str) -> str:
         return "/api/objects/" + quote(path)
+
+    def object_urls(self, paths: list[str]) -> dict:
+        return {p: self.object_url(p) for p in paths}
+
+    # renders (steps 07-08): same rules as the brixine_render_* functions in Postgres
+    def render_create(self, secret: str, row: dict) -> tuple[dict, bool]:
+        with self._lock:
+            db = self._load()
+            p = db.get("projects", {}).get(row["project_id"])
+            v = db.get("plan_versions", {}).get(row["plan_version_id"])
+            if not p or p["owner"] != self.owner or not v or v["project_id"] != row["project_id"]:
+                raise StoreError("You don't have access to this project.", 403, "forbidden")
+            t = db.setdefault("renders", {})
+            same = next((r for r in t.values() if r["project_id"] == row["project_id"] and r["request_key"] == row["request_key"]), None)
+            if same:
+                return same, False
+            if sum(1 for r in t.values() if r["owner"] == self.owner) >= MAX_RENDERS_PER_USER:
+                raise StoreError(f"This account has reached {MAX_RENDERS_PER_USER} AI images. Delete an old project to make more.", 429, "limit")
+            r = {**row, "owner": self.owner, "created_at": now(), "updated_at": now(), "lease_until": None}
+            t[r["id"]] = r
+            self._save(db)
+            return r, True
+
+    def render_update(self, secret: str, render_id: str, fields: dict) -> dict:
+        bad = set(fields) - RENDER_FIELDS
+        if bad:
+            raise StoreError("Not allowed.", 403, "forbidden")
+        with self._lock:
+            db = self._load()
+            r = db.get("renders", {}).get(render_id)
+            if not r or r["owner"] != self.owner:
+                raise StoreError("Not found.", 404, "not_found")
+            r.update(fields)
+            r["updated_at"] = now()
+            self._save(db)
+            return r
+
+    def render_lease(self, secret: str, render_id: str, seconds: int) -> dict | None:
+        with self._lock:
+            db = self._load()
+            r = db.get("renders", {}).get(render_id)
+            if not r or r["owner"] != self.owner:
+                return None
+            t = datetime.now(timezone.utc)
+            until = r.get("lease_until")
+            if until and datetime.fromisoformat(until) > t:
+                return None
+            from datetime import timedelta
+            r["lease_until"] = (t + timedelta(seconds=seconds)).isoformat()
+            self._save(db)
+            return dict(r)
 
     def submit_lead(self, secret: str, lead: dict) -> None:
         self.insert("leads", {"id": str(uuid.uuid4()), **lead})
@@ -360,6 +425,43 @@ class SupabaseStore:
                                        json={"project_id": project_id, "owner": self.owner, "data": data},
                                        headers={"Prefer": "resolution=merge-duplicates,return=representation"}))
         return r.json()[0]
+
+    def object_urls(self, paths: list[str]) -> dict:
+        """Signed links for many files in one request."""
+        paths = list(dict.fromkeys(paths))
+        if not paths:
+            return {}
+        for p in paths:
+            self._opath(p)
+        r = self._check(self.http.post(f"{self.url}/storage/v1/object/sign/{self.bucket}", json={"expiresIn": 3600, "paths": paths}))
+        out = {}
+        for item in r.json():
+            signed = item.get("signedURL") or item.get("signedUrl")
+            if signed and not item.get("error"):
+                out[item.get("path")] = f"{self.url}/storage/v1{signed}" if signed.startswith("/") else signed
+        return out
+
+    def _rpc(self, name: str, args: dict):
+        r = self.http.post(f"{self.url}/rest/v1/rpc/{name}", json=args)
+        if r.status_code == 404 and "PGRST202" in r.text:
+            raise StoreError("AI images are not set up on the server yet.", 503, "rpc_missing")
+        return self._check(r).json()
+
+    def render_create(self, secret: str, row: dict) -> tuple[dict, bool]:
+        out = self._rpc("brixine_render_create", {"p_secret": secret, "p_project": row["project_id"], "p_row": row})
+        created = bool(out.pop("created", False))
+        return out, created
+
+    def render_update(self, secret: str, render_id: str, fields: dict) -> dict:
+        if set(fields) - RENDER_FIELDS:
+            raise StoreError("Not allowed.", 403, "forbidden")
+        out = self._rpc("brixine_render_update", {"p_secret": secret, "p_id": render_id, "p_fields": fields, "p_expect": None})
+        if not out:
+            raise StoreError("Not found.", 404, "not_found")
+        return out
+
+    def render_lease(self, secret: str, render_id: str, seconds: int) -> dict | None:
+        return self._rpc("brixine_render_lease", {"p_secret": secret, "p_id": render_id, "p_seconds": seconds}) or None
 
     def object_url(self, path: str) -> str:
         r = self._check(self.http.post(f"{self.url}/storage/v1/object/sign/{self.bucket}/{self._opath(path)}", json={"expiresIn": 3600}))

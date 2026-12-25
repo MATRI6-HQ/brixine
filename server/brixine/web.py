@@ -23,9 +23,10 @@ from urllib.parse import parse_qs, unquote
 
 import httpx
 
-from . import service, turnstile
+from . import renders, service, turnstile
 from .config import Settings
 from .extract import ExtractionError, make_provider
+from .images.provider import make_image_provider
 from .ingest import IngestError
 from .plans.versions import SnapshotError
 from .questions.apply import AnswerError
@@ -77,9 +78,10 @@ class Response:
 
 
 class Api:
-    def __init__(self, settings: Settings, provider=None):
+    def __init__(self, settings: Settings, provider=None, image_provider=None):
         self.s = settings
         self.provider = provider or make_provider(settings)
+        self.images = image_provider or make_image_provider(settings)
         self._tokens: dict[str, tuple[str, float]] = {}
         self._lock = threading.Lock()
         self._reads = {}
@@ -94,6 +96,8 @@ class Api:
             ("POST", rf"/api/projects/({UUID_RE})/draft", Api.draft),
             ("POST", rf"/api/projects/({UUID_RE})/draft/discard", Api.discard_draft),
             ("POST", rf"/api/projects/({UUID_RE})/workspace", Api.workspace),
+            ("POST", rf"/api/projects/({UUID_RE})/renders", Api.render_submit),
+            ("GET", rf"/api/renders/({UUID_RE})", Api.render_status),
             ("POST", rf"/api/files/({UUID_RE})/ingest", Api.reingest),
             ("POST", rf"/api/files/({UUID_RE})/page", Api.page),
             ("POST", rf"/api/files/({UUID_RE})/extract", Api.extract),
@@ -217,7 +221,9 @@ class Api:
         # Public: only what the pages need (no converter name, thresholds or internals).
         return self.json(200, {"ok": True, "store": self.s.store, "provider": self.provider.name, "model": self.provider.model,
                                "dwg": bool(self.s.dwg_kind), "max_file_mb": self.s.max_file_mb,
-                               "turnstile_site_key": captcha})
+                               "turnstile_site_key": captcha,
+                               "images": {"provider": self.images.name, "model": self.images.model,
+                                          "per_user_day": self.s.images_per_user_day, "privacy_version": renders.RENDER_PRIVACY_VERSION}})
 
     # ------------------------------------------------------------------ early-access form
     LEAD_FIELDS = {"name": 120, "email": 200, "phone": 40, "role": 80, "company": 160, "city": 120, "message": 2000,
@@ -331,6 +337,41 @@ class Api:
         if hit != "ok":
             raise ApiError(429, "ai_limit", self.AI_LIMIT_MESSAGES.get(hit, self.AI_LIMIT_MESSAGES["global"]).format(n=self.s.ai_per_user_day))
 
+    IMAGE_LIMIT_MESSAGES = {
+        "user": "You've made today's {n} AI images (retries count too). Your 3D views are saved: come back tomorrow.",
+        "ip": "Today's AI image limit for your network has been reached. Your 3D views are saved: please try again tomorrow.",
+        "global": "Brixine has reached today's limit for AI images. Your 3D views are saved: please try again tomorrow.",
+    }
+
+    def claim_image(self, req: Request, store) -> None:
+        """One unit of the daily image allowance, retries included. Can't check = don't generate."""
+        paused = StoreError("AI images are paused for maintenance. Your 3D views are saved: please try again later.", 503, "images_paused")
+        if store.kind == "supabase" and len(self.s.server_secret) < 32:
+            logging.error("BRIXINE_SERVER_SECRET is missing or too short: AI images are paused (fail closed).")
+            raise paused
+        limits = [{"scope": "user", "key": store.owner, "limit": self.s.images_per_user_day},
+                  {"scope": "ip", "key": self.ip_key(req), "limit": self.s.images_per_ip_day},
+                  {"scope": "global", "key": "all", "limit": self.s.images_global_day}]
+        try:
+            hit = store.claim(self.s.server_secret, "image", limits)
+        except StoreError as e:
+            logging.error("Daily image limits unavailable (%s): AI images are paused (fail closed).", e.code)
+            raise paused from None
+        if hit != "ok":
+            raise StoreError(self.IMAGE_LIMIT_MESSAGES.get(hit, self.IMAGE_LIMIT_MESSAGES["global"]).format(n=self.s.images_per_user_day), 429, "image_limit")
+
+    def render_submit(self, req: Request, pid: str) -> Response:
+        body = self._json_body(req)
+        store = self.store_for(req)
+        self._throttle(store, "render", 12)
+        out, created = service.submit_render(store, self.s, self.images, pid, body, claim=lambda: self.claim_image(req, store))
+        return self.json(201 if created else 200, {"render": out, "created": created})
+
+    def render_status(self, req: Request, rid: str) -> Response:
+        store = self.store_for(req)
+        self._throttle(store, "render_status", 90)
+        return self.json(200, {"render": renders.advance(store, self.s, self.images, rid, claim=lambda: self.claim_image(req, store))})
+
     def answer(self, req: Request, qid: str) -> Response:
         return self.json(200, service.answer(self.store_for(req), self.s, qid, self._json_body(req)))
 
@@ -382,7 +423,9 @@ class Api:
         # <img> tags can't send headers, so local objects are readable by path (guest ids are unguessable).
         p = unquote(path)
         owner = p.split("/", 1)[0]
-        if not GUEST_RE.fullmatch(owner) or not re.fullmatch(r"[a-zA-Z0-9-]+/[a-fA-F0-9-]{36}/[a-fA-F0-9-]{36}/page-[0-9]+\.png", p):
+        if not GUEST_RE.fullmatch(owner) or not (
+                re.fullmatch(r"[a-zA-Z0-9-]+/[a-fA-F0-9-]{36}/[a-fA-F0-9-]{36}/page-[0-9]+\.png", p)
+                or re.fullmatch(r"[a-zA-Z0-9-]+/[a-fA-F0-9-]{36}/renders/[a-fA-F0-9-]{36}/(view\.jpg|source\.jpg|result-[12]\.jpg|check-[12]\.png)", p)):
             raise ApiError(404, "not_found", "Not found.")
         data = LocalStore(self.s.data_dir, owner).get_object(p)
         return Response(200, data, [("Content-Type", mimetypes.guess_type(p)[0] or "application/octet-stream"),

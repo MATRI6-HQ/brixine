@@ -150,11 +150,74 @@ await tryq('anon reads workspaces (must fail)', () => as(A, 'anon', `select * fr
   if (n !== 0 || c.rows.length) failures++;
   console.log(n === 0 && !c.rows.length ? 'pass' : 'FAIL', 'B neither sees nor changes A workspace:', n, c.rows.length);
 }
-//@@RENDERS@@
+// renders: written only through the brixine_render_* functions (server secret, own project)
+const vA = (await as(A, 'authenticated', `select id from public.plan_versions where project_id=$1 order by version desc limit 1`, [pidA])).rows[0].id;
+const RID = '33333333-3333-4333-8333-333333333333';
+const row = (id, key, extra = {}) => JSON.stringify({ id, project_id: pidA, plan_version_id: vA, room_id: 'r1', room_name: 'Kitchen', kind: 'render',
+  request_key: key, style: 'japandi', prompt: 'p', camera: { pos: [0, 1.45, 0] }, view_path: `${A}/${pidA}/renders/${id}/view.jpg`,
+  mask_path: `${A}/${pidA}/renders/${id}/mask.png`, provider: 'mock', model: 'm', ...extra });
+const mk = (uid, r, s = secret, proj = pidA) => as(uid, 'authenticated', `select public.brixine_render_create($1, $2, $3::jsonb) r`, [s, proj, r]);
+{
+  const a = (await mk(A, row(RID, H('a')))).rows[0].r, b = (await mk(A, row('44444444-4444-4444-8444-444444444444', H('a')))).rows[0].r;
+  const ok = a.created === true && a.status === 'queued' && a.plan_version >= 1 && b.created === false && b.id === RID;
+  if (!ok) failures++;
+  console.log(ok ? 'pass' : 'FAIL', 'render create: new row, same request key returns the same row (no second job)', a.created, b.created, b.id === RID);
+}
+await tryq('render create with a wrong secret (must fail)', () => mk(A, row('55555555-5555-4555-8555-555555555555', H('b')), 'w'.repeat(40)));
+await tryq('B creates a render in A project (must fail)', () => mk(B, row('55555555-5555-4555-8555-555555555555', H('b'))));
+await tryq('render pointing at another project version (must fail)', () => mk(A, JSON.stringify({ ...JSON.parse(row('66666666-6666-4666-8666-666666666666', H('c'))), project_id: pidA2 }), secret, pidA2));
+await tryq('A inserts a render row directly (must fail)', () => as(A, 'authenticated', `insert into public.renders (id, project_id, owner, plan_version_id, plan_version, room_id, kind, request_key, status) values (gen_random_uuid(), $1, $2, $3, 1, 'r', 'render', $4, 'done')`, [pidA, A, vA, H('d')]));
+{
+  const c = await as(A, 'authenticated', `update public.renders set status='done', mismatch=false returning 1`).catch(e => ({ rows: [], e }));
+  const d = await as(A, 'authenticated', `delete from public.renders returning 1`).catch(e => ({ rows: [], e }));
+  if (c.rows.length || d.rows.length) failures++;
+  console.log(!c.rows.length && !d.rows.length ? 'pass' : 'FAIL', 'A cannot change or delete render rows directly');
+}
+const up = (uid, f, s = secret, exp = null) => as(uid, 'authenticated', `select public.brixine_render_update($1, $2, $3::jsonb, $4) r`, [s, RID, JSON.stringify(f), exp]);
+{
+  const r = (await up(A, { status: 'rendering', attempts: 1, cost_usd: 0.03, job: { id: 'j' } })).rows[0].r;
+  if (!(r && r.status === 'rendering' && Number(r.cost_usd) === 0.03)) failures++;
+  console.log(r && r.status === 'rendering' ? 'pass' : 'FAIL', 'render update through the function', r && r.status, r && r.cost_usd);
+  const nope = (await up(A, { status: 'done' }, secret, 'queued')).rows[0].r;
+  if (nope !== null) failures++;
+  console.log(nope === null ? 'pass' : 'FAIL', 'update with a stale expected status changes nothing');
+}
+await tryq('render update of a locked field (must fail)', () => up(A, { plan_version_id: vA }));
+await tryq('render update with a wrong secret (must fail)', () => up(A, { status: 'done' }, 'w'.repeat(40)));
+{
+  const b = (await up(B, { status: 'done' })).rows[0].r;
+  if (b !== null) failures++;
+  console.log(b === null ? 'pass' : 'FAIL', 'B updating A render changes nothing');
+}
+const lease = uid => as(uid, 'authenticated', `select public.brixine_render_lease($1, $2, 30) r`, [secret, RID]);
+{
+  const l1 = (await lease(A)).rows[0].r, l2 = (await lease(A)).rows[0].r, lb = (await lease(B)).rows[0].r;
+  const ok = l1 && l1.id === RID && l2 === null && lb === null;
+  if (!ok) failures++;
+  console.log(ok ? 'pass' : 'FAIL', 'lease: first status check gets it, a second one and B do not', !!l1, l2, lb);
+}
+{
+  const n = (await as(B, 'authenticated', `select count(*)::int n from public.renders`)).rows[0].n;
+  const a = (await as(A, 'authenticated', `select count(*)::int n from public.renders`)).rows[0].n;
+  if (n !== 0 || a !== 1) failures++;
+  console.log(n === 0 && a === 1 ? 'pass' : 'FAIL', 'A reads own render, B reads none:', a, n);
+}
+await tryq('anon reads renders (must fail)', () => as(A, 'anon', `select * from public.renders`));
+{
+  const Li = JSON.stringify([{ scope: 'user', key: 'img', limit: 2 }]);
+  const g = [];
+  for (let i = 0; i < 3; i++) g.push((await as(A, 'authenticated', `select public.brixine_claim($1,'image',$2::jsonb) r`, [secret, Li])).rows[0].r);
+  if (g.join(',') !== 'ok,ok,user') failures++;
+  console.log(g.join(',') === 'ok,ok,user' ? 'pass' : 'FAIL', 'image claims count separately ->', g.join(','));
+}
+await tryq('claim of an unknown kind (must fail)', () => as(A, 'authenticated', `select public.brixine_claim($1,'video','[{"scope":"user","key":"x","limit":1}]'::jsonb)`, [secret]));
+await tryq('A object #402 now within the raised cap', () => as(A, 'authenticated', `insert into storage.objects (bucket_id, name) values ('plans', '${A}/p/z2.png') returning name`));
+await db.query(`insert into private.settings values ('max_objects_per_user','300') on conflict (key) do update set value = excluded.value`);
+await tryq('object cap follows the setting (must fail)', () => as(A, 'authenticated', `insert into storage.objects (bucket_id, name) values ('plans', '${A}/p/z3.png')`));
 await as(A, 'authenticated', `delete from public.projects where id=$1`, [pidA]);
-const gone = (await db.query(`select (select count(*) from public.plan_versions where project_id=$1)::int v, (select count(*) from public.plan_drafts where project_id=$1)::int d, (select count(*) from public.project_workspace where project_id=$1)::int w`, [pidA])).rows[0];
-if (gone.v || gone.d || gone.w) failures++;
-console.log(!gone.v && !gone.d && !gone.w ? 'pass' : 'FAIL', 'deleting the project removes its versions, draft and workspace', JSON.stringify(gone));
+const gone = (await db.query(`select (select count(*) from public.plan_versions where project_id=$1)::int v, (select count(*) from public.plan_drafts where project_id=$1)::int d, (select count(*) from public.project_workspace where project_id=$1)::int w, (select count(*) from public.renders where project_id=$1)::int r`, [pidA])).rows[0];
+if (gone.v || gone.d || gone.w || gone.r) failures++;
+console.log(!gone.v && !gone.d && !gone.w && !gone.r ? 'pass' : 'FAIL', 'deleting the project removes its versions, draft, workspace and renders', JSON.stringify(gone));
 
 const lead = (await db.query(`select privacy_version from public.leads where email='t@example.com'`)).rows[0];
 assert.equal(lead.privacy_version, '2026-12-23');
