@@ -59,10 +59,40 @@
     return n >= 4 && n <= 8 && STAGE[n] ? n : 0;
   }
 
-  function go(n, opts = {}) {
+  // Only the walk-through and room cameras use WebGL. Keep the upload and
+  // editor independent of the viewer, including when resuming a saved project.
+  let viewerLoad, navigation = 0;
+  function loadViewer() {
+    // Classic scripts share THREE and must execute in order. A retry can
+    // reuse the scripts that already loaded successfully.
+    const load = src => new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = () => { script.remove(); reject(new Error('Could not load ' + src)); };
+      document.head.append(script);
+    });
+    return viewerLoad ||= (async () => {
+      if (!window.THREE) await load('vendor/three.min.js');
+      await load('vendor/three-addons.min.js');
+      await load('js/model3d/viewer.js');
+      if (!window.ModelViewer) throw new Error('The 3D viewer is unavailable.');
+    })().catch(e => { viewerLoad = null; throw e; });
+  }
+
+  async function go(n, opts = {}) {
+    const request = ++navigation;
     if (!version()) { ctx.showDone(); return; }
     if (n >= 7 && !imagesOn()) n = 6;
     const s = steps[n]; if (!s) return;
+    if ((n === 4 || n === 7) && !window.ModelViewer) {
+      try { await loadViewer(); }
+      catch (e) {
+        if (request === navigation) ctx.alertBox("Couldn't open the 3D viewer.", e.message, () => go(n, opts));
+        return;
+      }
+      if (request !== navigation) return;
+    }
     ctx.hideAlert();
     ctx.stage(STAGE[n], n);
     current = n;
@@ -71,6 +101,7 @@
     const p = new URLSearchParams(location.search); p.set('step', n); history.replaceState(null, '', location.pathname + '?' + p);
   }
   function shown(step, id) {
+    ++navigation; // Returning to the editor cancels pending viewer navigation.
     for (const [n, s] of Object.entries(steps)) if (+n !== step && s.hide) s.hide();
     if (step < 4) { const p = new URLSearchParams(location.search); if (p.has('step')) { p.delete('step'); history.replaceState(null, '', location.pathname + '?' + p); } }
   }
