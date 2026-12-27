@@ -1,8 +1,12 @@
 'use strict'
-const T=THREE, $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s)
+// The same scene runs on an OffscreenCanvas or on the original DOM canvas.
+// It consumes a snapshot, never reads the DOM or owns the animation clock.
+function createBrixineScene(canvas, phone) {
+const T=THREE
+const makeCanvas=()=>typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas')
 let seed=8293
 const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.1,150),canvas=$('#scene')
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.1,150)
 const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -241,9 +245,11 @@ for(let [type,list] of Object.entries(groups)){
  mesh.castShadow=type!=='light';mesh.receiveShadow=type!=='light';mesh.frustumCulled=false
  mesh.material.onBeforeCompile=animateShader
  mesh.customDepthMaterial=depth
+ mesh.userData.start=Infinity
  const cues=[],offsets=[]
  list.forEach((b,i)=>{
   const params=choreography(b,type)
+  mesh.userData.start=Math.min(mesh.userData.start,params[0])
   cues.push(...params.slice(0,4));offsets.push(...params.slice(4))
   temp.position.set(b.x,b.y,b.z);temp.rotation.set(b.ax,b.ay,b.az)
   temp.scale.set(b.w,b.h,b.d);temp.updateMatrix();mesh.setMatrixAt(i,temp.matrix)
@@ -254,17 +260,242 @@ for(let [type,list] of Object.entries(groups)){
  root.add(mesh)
 }
 function pose(time,cut,split){
+ // The shader scales every part to zero before its construction cue.
+ for(const mesh of root.children)if(mesh.isInstancedMesh)mesh.visible=time>mesh.userData.start
  rig.beat.value=time;rig.sectionCut.value=cut;rig.separation.value=split
  renderer.shadowMap.needsUpdate=true
 }
 
 
 // Floating drafting dust: a few hundred cyan motes catching the light.
-window.dust=(()=>{
+const dust=(()=>{
  const n=420,pos=new Float32Array(n*3)
  for(let i=0;i<n;i++){pos[i*3]=(rand()-.5)*26;pos[i*3+1]=rand()*9-.3;pos[i*3+2]=(rand()-.5)*20}
- const c=document.createElement('canvas');c.width=c.height=32
+ const c=makeCanvas();c.width=c.height=32
  const g=c.getContext('2d'),r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32)
  const pts=new T.Points(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(pos,3)),new T.PointsMaterial({size:.09,map:new T.CanvasTexture(c),color:0x9fe6f4,transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending}))
  scene.add(pts);return pts
 })()
+const lamps=[]
+for(const [x,y,z] of [[-5.06,1.78,3.65],[4.13,1.78,3.65],[.6,2.35,2.27],[.6,5.42,1.83],[1,.8,4.3]]){
+ const lamp=new T.PointLight(z>4?0x67f3ff:0xff9b48,0,3.8,1.7)
+ lamp.position.set(x,y,z);root.add(lamp);lamps.push(lamp)
+}
+// Small additive halos sit on the physical light fittings, behind walls.
+function haloMap(){
+ const c=makeCanvas();c.width=c.height=128
+ const g=c.getContext('2d'),rad=g.createRadialGradient(64,64,0,64,64,64)
+ for(const [pos,alpha] of [[0,1],[.14,.65],[.42,.19],[1,0]])rad.addColorStop(pos,'rgba(255,255,255,'+alpha+')')
+ g.fillStyle=rad;g.fillRect(0,0,128,128)
+ return new T.CanvasTexture(c)
+}
+const glowTexture=haloMap()
+const glows=[[-5.06,1.78,3.19,1.5,1.75],[4.13,1.78,3.19,1.5,1.75],[.86,1.8,1.62,5.6,3.7],[.52,4.88,1.14,4.4,3.4],[.65,.2,4.23,2.9,1.06]].map(([x,y,z,w,h],i)=>{
+ const item=new T.Sprite(new T.SpriteMaterial({map:glowTexture,color:i===4?0x78fff9:0xffa043,depthWrite:false,transparent:true,blending:T.AdditiveBlending}))
+ item.position.set(x,y,z);item.scale.set(w,h,1);root.add(item)
+ return item
+})
+const guide=new T.Group();root.add(guide)
+const lineMat=new T.LineBasicMaterial({color:0x6fd3e8,transparent:true,opacity:.32})
+let pts=[]
+function line(x,z,x2,z2){pts.push(x,-.32,z,x2,-.32,z2)}
+for(let i=-16;i<=16;i++){
+ line(i,-12,i,12);line(-16,i,16,i)
+}
+const grid=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)),lineMat)
+guide.add(grid)
+pts=[]
+for(let z of [-6.2,6.2]){
+ line(-8,z,8,z)
+ for(let x of [-7.5,-5.5,-1.9,1.8,5.5,7.5]){line(x,z-.43,x,z+.43);line(x-.13,z+.13,x+.13,z-.13)}
+}
+for(let x of [-8.2,8.2]){
+ line(x,-6,x,6)
+ for(let z of [-5.5,-3.8,2.8,5.5]){line(x-.4,z,x+.4,z);line(x-.13,z+.13,x+.13,z-.13)}
+}
+const dims=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)),new T.LineBasicMaterial({color:0x6fd3e8,transparent:true,opacity:.67}))
+guide.add(dims)
+function caption(text,x,z,angle=0,y=-.31,size=.43){
+ const c=makeCanvas();c.width=512;c.height=96
+ const ctx=c.getContext('2d');ctx.font='48px monospace';ctx.textAlign='center';ctx.fillStyle='#a3e8f8';ctx.fillText(text,256,65)
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+ const mesh=new T.Mesh(new T.PlaneGeometry(size*5.33,size),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
+ mesh.position.set(x,y,z);mesh.rotation.order='YXZ';mesh.rotation.set(-Math.PI/2,angle,0);guide.add(mesh);return mesh
+}
+caption('15.00 M',0,6.63,0,-.31,.65);caption('11.00 M',8.65,0,Math.PI/2,-.31,.68)
+caption('3.60',-3.7,5.95);caption('3.70',3.65,5.95)
+// Architectural drawing projected in model coordinates.
+function drawing(){
+ const sheet=makeCanvas();sheet.width=1800;sheet.height=1320
+ const g=sheet.getContext('2d')
+ g.scale(120,120);g.translate(7.5,5.5)
+ g.strokeStyle='#86deee';g.fillStyle='#b2efff';g.lineWidth=.025
+ function path(...coords){g.beginPath();for(let i=0;i<coords.length;i+=2)g.lineTo(coords[i],coords[i+1]);g.stroke()}
+ function rect(x,z,w,d){g.strokeRect(x,z,w,d)}
+ function arc(x,z,r,a=0,b=Math.PI*2){g.beginPath();g.arc(x,z,r,a,b);g.stroke()}
+ function swing(x,z,dir){path(x,z,x,z-.84);arc(x,z,.84,dir?Math.PI:1.5*Math.PI,dir?1.5*Math.PI:Math.PI*2)}
+ g.globalAlpha=.24
+ for(let x=-7.5;x<=7.5;x+=.5)path(x,-5.5,x,5.5)
+ for(let z=-5.5;z<=5.5;z+=.5)path(-7.5,z,7.5,z)
+ g.globalAlpha=.9;rect(-7.46,-5.46,14.92,10.92)
+ for(let i=0;i<5;i++)rect(-4.65,3.2+i*.42,3.6,.42)
+ rect(-.89,3.22,3.08,1.97);rect(-.75,3.36,2.8,1.69)
+ for(let i=0;i<24;i++)path(2.32+i*.154,3.46,2.32+i*.154,5.01)
+ for(let [x,z,r] of [[-6.38,1.96,.9],[6.42,-3.77,.88],[6.4,4,.73]]){
+  arc(x,z,r);arc(x,z,r*.68)
+  for(let i=0;i<8;i++)arc(x+Math.cos(i*.785)*r*.51,z+Math.sin(i*.785)*r*.51,r*.41)
+ }
+ rect(-1.73,-3.55,3.29,.71);rect(-1.1,-1.8,2.24,.74)
+ for(let i=0;i<3;i++)arc(-.68+i*.68,-.79,.18)
+ for(let i=0;i<4;i++)arc(.88+(i%2)*.28,-3.4+Math.floor(i/2)*.31,.107)
+ rect(-1.45,-3.45,.74,.5)
+ rect(-.62,1.49,2.8,1.02);rect(-.47,1.6,2.5,.77)
+ for(let i=0;i<2;i++)path(.36+i*.83,1.6,.36+i*.83,2.37)
+ rect(.13,2.72,1.33,.39)
+ for(let i=0;i<12;i++)rect(-5.14+i*.23,-3.54,.23,1.41)
+ rect(2.52,-3.54,2.26,.71);rect(3.3,-2.8,.66,.55)
+ swing(-2.94,2.83,false);swing(3.6,2.8,true)
+ g.lineWidth=.032
+ for(let [x,z,w,d] of [[-5.5,-3.8,11,6.6],[-1.97,-3.8,3.74,3.28],[-1.97,1.28,5.57,.11],[5.4,-1.25,.11,2.87]])rect(x,z,w,d)
+ g.lineWidth=.031
+ for(let b of groups.brick)if(!b.layer&&b.y<.15){
+  g.fillStyle='#458897';g.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
+  rect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
+ }
+ g.font='bold .354px monospace';g.textAlign='center';g.fillStyle='#d5faff'
+ for(let [name,x,z] of [['KITCHEN',0,-2.27],['STUDY',3.6,-1.45],['LOUNGE',.45,.66],['ENTRY',-3.73,.56],['POOL',.65,4.3]])g.fillText(name,x,z)
+ return new T.CanvasTexture(sheet)
+}
+const planBase=new T.Mesh(new T.PlaneGeometry(15,11),new T.ShaderMaterial({
+ transparent:true,depthWrite:false,
+ uniforms:{diagram:{value:drawing()},sweep:{value:0},strength:{value:1},light:{value:0}},
+ vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec2 v;uniform sampler2D diagram;uniform float sweep,strength,light;
+ void main(){
+ float delta=sweep-v.x*.70-(1.-v.y)*.30;
+ vec4 tex=texture2D(diagram,v);
+ float ink=smoothstep(-.022,.036,delta);
+ float beam=exp(-abs(delta)*34.);
+ vec3 shade=mix(vec3(.04,.112,.179),tex.rgb,min(1.,tex.a*1.42)*(.36+.64*ink));
+ vec3 dark=shade+vec3(.29,.75,.8)*beam*(.44+tex.a);
+ vec3 paperShade=mix(vec3(.957,.945,.918),vec3(.08,.3,.38),min(1.,tex.a*1.42)*(.36+.64*ink));
+ vec3 lit=mix(paperShade,vec3(.1,.55,.66),clamp(beam*(.6+tex.a),0.,1.));
+ gl_FragColor=vec4(mix(dark,lit,light),strength);
+ }`
+}))
+planBase.rotation.x=-Math.PI/2;planBase.position.y=.205;root.add(planBase)
+// Drafting lines rise directly from the wall footprint.
+const tracePoints=[]
+function segment(x,y,z,x1,y1,z1){tracePoints.push(x,y,z,x1,y1,z1)}
+function outline(x,y,z,w,d){
+ segment(x,y,z,x+w,y,z);segment(x+w,y,z,x+w,y,z+d)
+ segment(x+w,y,z+d,x,y,z+d);segment(x,y,z+d,x,y,z)
+}
+for(let [x,y,z,w,d] of [[-5.5,0,-3.8,11,6.6],[-5.93,3.23,-4.07,12,7.68],[-5.29,3.23,-3.5,10.16,6.1],[-5.72,6.46,-4,10.6,6.42]]){
+ outline(x,y,z,w,d)
+ if(x===-5.5||x===-5.29){
+  for(let j of [0,1])for(let k of [0,1])segment(x+j*w,y,z+k*d,x+j*w,y+3.23,z+k*d)
+  for(let j=0;j<6;j++)segment(-1.6+j*.82,y,z+d,-1.6+j*.82,y+3,z+d)
+  outline(x,y+3,z,w,d)
+ }
+}
+const trace=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(tracePoints,3)),new T.ShaderMaterial({
+ transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{edge:{value:0},opacity:{value:0},light:{value:0}},
+ vertexShader:'varying float h;void main(){h=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying float h; uniform float edge,opacity,light;void main(){float a=smoothstep(-.02,.16,edge-h);gl_FragColor=vec4(mix(vec3(.36,.82,.96),vec3(.08,.36,.46),light),a*opacity*(.54+.46*exp(-abs(edge-h)*3.)));}'
+}))
+root.add(trace)
+// Light theme: ink-coloured lines on paper instead of glowing cyan on navy.
+let lightMode
+function themeScene(t){
+ const L=t==='light';lightMode=L
+ lineMat.color.set(L?0x1d4a5a:0x6fd3e8);dims.material.color.set(L?0x1d4a5a:0x6fd3e8);dims.material.opacity=L?.75:.67
+ guide.children.forEach(o=>{if(o.isMesh&&o.material.map)o.material.color.set(L?0x2a5664:0xffffff)})
+ planBase.material.uniforms.light.value=L?1:0
+ trace.material.uniforms.light.value=L?1:0;trace.material.blending=L?T.NormalBlending:T.AdditiveBlending;trace.material.needsUpdate=true
+ dust.visible=!L
+}
+if(phone)sun.shadow.mapSize.set(512,512)
+const tintClay=new T.Color('#c16441'),lerp=(x,y,k)=>x+(y-x)*k
+const shade=new T.Color(),warm=new T.Color()
+let cutPrev=-1,splitPrev=-1,prevTime=-1,prevHour=-1
+let width=0,height=0,ratio=0
+return function render(frame){
+ const {w,h,dpr,lightTheme,t,a,b,cut,split,clay,delta,reduced,hour,night,intro,
+        yaw,pitch,target,dist,clock}=frame
+ if(width!==w||height!==h||ratio!==dpr){
+  width=w;height=h;ratio=dpr
+  camera.aspect=w/h;camera.updateProjectionMatrix()
+  renderer.setDrawingBufferSize(w,h,dpr)
+ }
+ if(lightTheme!==lightMode)themeScene(lightTheme?'light':'dark')
+ if(prevTime!==t||cut!==cutPrev||split!==splitPrev){
+  pose(t,cut,split);prevTime=t;cutPrev=cut;splitPrev=split
+ }
+ const reveal=1-ease(.128,.288,t)
+ const plan= Math.max(reveal,ease(.61,.997,cut))
+ planBase.visible=plan>.001
+ planBase.material.uniforms.strength.value=plan
+ planBase.material.uniforms.sweep.value=lerp(-.1,1.2,ease(0,.18,t))
+ const ghost=ease(.085,.168,t)*(1-ease(.33,.74,t))
+ trace.visible=ghost>.001
+ trace.material.uniforms.opacity.value=ghost
+ trace.material.uniforms.edge.value=7*ease(.1,.358,t)
+ shade.set(clay)
+ if(!tintClay.equals(shade)){
+  tintClay.lerp(shade,reduced?1:1-Math.exp(-delta*10))
+  if(Math.abs(tintClay.r-shade.r)+Math.abs(tintClay.g-shade.g)+Math.abs(tintClay.b-shade.b)<.001)tintClay.copy(shade)
+ }
+ brick.color.copy(tintClay).lerp(tint.set(0x6fd3e8),ease(.52,.96,cut))
+ if(hour!==prevHour){
+  const angle=(hour-8)/12*Math.PI
+  sun.position.set(18*Math.cos(angle),Math.max(2,18*Math.sin(angle)),12)
+  renderer.shadowMap.needsUpdate=true;prevHour=hour
+ }
+ const lit=ease(.74,.97,t)
+ sun.intensity=2.37*(1-night*.87)
+ sky.intensity=1.48-night*.99;sky.color.set(0xdae8ff).lerp(tint.set(0x81b7fa),night)
+ light.color.set(0xffdc9f).lerp(warm.set(0xffb65e),night)
+ rig.warmth.value=(.32+night*.85)*lit*(1-a)*(1-b)
+ lamps.forEach((l,i)=>{l.intensity=(1.85+night*6)*(1-a)*(1-b)*ease(.72+i*.027,.87+i*.027,t)})
+ glows.forEach((glow,i)=>{
+  const delay=.748+.008*(glow.position.x+5)+.01*glow.position.y
+  glow.material.opacity=(i<2?.7:.21)*(.67+night*.9)*ease(delay,delay+.112,t)*(1-a)*(1-b)
+  glow.visible=glow.material.opacity>.001
+ })
+ lineMat.opacity=(.084+.038*a+.07*intro)*(lightMode?2.3:1)
+ camera.position.set(dist*Math.cos(pitch)*Math.sin(yaw),target+dist*Math.sin(pitch),dist*Math.cos(pitch)*Math.cos(yaw))
+ camera.lookAt(0,target,0)
+ dust.rotation.y=clock*.012;dust.material.opacity=.5*(1-ease(.2,.9,t)*.4)
+ renderer.render(scene,camera)
+ return !tintClay.equals(shade)
+}
+}
+
+// Classic worker entry. The parent sends at most one draw at a time. Wait for
+// a GPU fence instead of building up a queue of obsolete frames during input.
+if(typeof document==='undefined'){
+ let render,gl
+ self.onmessage=({data})=>{
+  if(data.canvas){
+   importScripts('../vendor/three.min.js')
+   render=createBrixineScene(data.canvas,data.phone)
+   gl=data.canvas.getContext('webgl2')
+   self.postMessage('ready')
+   return
+  }
+  const changing=render(data)
+  const fence=gl?.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+  if(!fence){self.postMessage(changing);return}
+  gl.flush()
+  function poll(){
+   if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED){
+    setTimeout(poll,4)
+    return
+   }
+   gl.deleteSync(fence)
+   self.postMessage(changing)
+  }
+  poll()
+ }
+}

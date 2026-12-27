@@ -4,22 +4,12 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hasGsap = !!(window.gsap && window.ScrollTrigger);
 
-  // Keep first paint and navigation independent of WebGL startup. The classic
-  // scripts share declarations, so fetch in parallel but run in document order.
-  const scene = $('#scene');
-  const context = { alpha: true, antialias: true, powerPreference: 'high-performance' };
-  const graphics = scene.getContext('webgl2', context) || scene.getContext('webgl', context);
-  if (graphics) {
-    for (const src of ['vendor/three.min.js', 'js/model.js', 'js/hero.js']) {
-      const script = document.createElement('script');
-      script.async = false;
-      script.src = src;
-      document.head.append(script);
-    }
-  } else {
-    $('#stage').inert = true;
-    for (const el of $$('#stage > *')) el.hidden = true;
-    for (const section of $$('#exhibit section')) section.style.opacity = 1;
+  // The controller transfers the canvas before any WebGL context is created.
+  for (const src of ['js/model.js', 'js/hero.js']) {
+    const script = document.createElement('script');
+    script.async = false;
+    script.src = src;
+    document.head.append(script);
   }
 
   /* ---------- Smooth scroll ---------- */
@@ -134,7 +124,9 @@
   let scanProgress = reduced ? .42 : 0;
   const scan = $('.scan');
   const loadScan = async () => {
-    if (!graphics) return;
+    if ($('#stage').inert) return;
+    // Only the secondary scene and the fallback require Three on this thread.
+    await import('../vendor/three.min.js');
     await import('./planscan.js');
     window.PlanScan?.set(scanProgress);
   };
