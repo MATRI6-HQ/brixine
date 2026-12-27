@@ -7,7 +7,7 @@
   const EXT = { dwg: 'application/acad', dxf: 'application/dxf', pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
   // Stages 2-3 need the plan server (server/app.py). Until it answers, the Lab shows them as in progress.
   let planApi = false;
-  const STAGES = [['Upload', 'live', 'Live now'], ['AI reads your plan', 'next', 'Building now'], ['Confirm the plan', 'next', 'Building now'], ['3D model'], ['Survey'], ['Inspiration'], ['Your rooms'], ['Edit by typing'], ['Walkthrough'], ['Share and sell']];
+  const STAGES = $$('#stages li').map(li => li.querySelector('div').firstChild.textContent);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const extOf = n => (n.split('.').pop() || '').toLowerCase();
   const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
@@ -149,9 +149,10 @@
   /* =================== UI: header, rail, board =================== */
   let projects = [];
 
-  function renderStages(el, current = 1) {
-    el.innerHTML = STAGES.map(([name, cls = '', note = 'Coming soon'], i) =>
-      `<li class="${cls}"><b>${String(i + 1).padStart(2, '0')}</b><div>${esc(name)}<small>${esc(note)}</small></div></li>`).join('');
+  function setStage(index, cls, note) {
+    const row = $('#stages').children[index];
+    row.className = cls;
+    row.querySelector('small').textContent = note;
   }
 
   function setMode() {
@@ -403,7 +404,7 @@
   /* =================== Drawer =================== */
   const drawer = $('#drawer'), scrim = $('#scrim'); let openP = null, armDelete = 0;
   function updateDrawerSteps() {
-    $('#dSteps').innerHTML = STAGES.slice(0, 5).map(([n], i) => `<li class="${stepLabel(openP, i) === 'Done' ? 'ok' : ''}"><span>${String(i + 1).padStart(2, '0')} · ${esc(n)}</span><em>${stepLabel(openP, i)}</em></li>`).join('');
+    $('#dSteps').innerHTML = STAGES.slice(0, 5).map((n, i) => `<li class="${stepLabel(openP, i) === 'Done' ? 'ok' : ''}"><span>${String(i + 1).padStart(2, '0')} · ${esc(n)}</span><em>${stepLabel(openP, i)}</em></li>`).join('');
     $('#openPlan').href = planUrl(openP); $('#openPlan').hidden = !planApi;
   }
   function openDrawer(id) {
@@ -542,12 +543,14 @@
   })();
 
   /* =================== Boot =================== */
-  renderStages($('#stages'));
   const ready = Store.init();
   // A cold start may finish while the project drawer or wizard is open.
   // Opening the Lab wakes the plan server (the free plan sleeps when idle) and keeps
   // trying, showing "Getting ready" instead of looking broken while it starts.
-  const setReader = (cls, note) => { STAGES[1] = ['AI reads your plan', cls, note]; STAGES[2] = ['Confirm the plan', cls, note]; renderStages($('#stages')); };
+  const setReader = (cls, note) => {
+    setStage(1, cls, note);
+    setStage(2, cls, note);
+  };
   async function checkReader() {
     try {
       const health = await B.wakeApi(() => { if (!planApi) setReader('next wait', 'Getting ready…'); });
@@ -555,9 +558,7 @@
       if (!health.ok || (health.store === 'supabase' && Store.mode !== 'live')) { setReader('next', 'Building now'); return; }
     } catch { setReader('next', 'Building now'); return; }
     planApi = true;
-    STAGES[1] = ['AI reads your plan', 'live', 'Live now']; STAGES[2] = ['Confirm the plan', 'live', 'Live now'];
-    STAGES[3] = ['3D model', 'live', 'Live now']; STAGES[4] = ['Survey', 'live', 'Live now']; STAGES[5] = ['Inspiration', 'live', 'Live now'];
-    renderStages($('#stages'));
+    for (let i = 1; i <= 5; i++) setStage(i, 'live', 'Live now');
     const name = $('#doneName').textContent;
     $('#doneText').innerHTML = $('#doneText').dataset.live;
     $('#doneName').textContent = name;
@@ -569,7 +570,6 @@
   }
   checkReader();
   window.addEventListener('online', () => { if (!planApi) checkReader(); });
-  $('#grid').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
   if (window.gsap && !reduced) gsap.from($$('.board-head > *, #stages li'), { y: 24, opacity: 0, duration: .9, ease: 'expo.out', stagger: .04, clearProps: 'all' });
   ready.then(() => { setMode(); return refresh(); }).then(() => { if (new URLSearchParams(location.search).has('new')) openWizard(); });
 })();

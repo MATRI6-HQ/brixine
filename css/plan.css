@@ -13,7 +13,7 @@ body.plan{--amber:#d08a1a}
 .flow span.soon{opacity:.6}.flow em{font-style:normal;margin-left:auto;padding:2px 7px;border:1px solid var(--rule);border-radius:999px;font-size:9px}
 
 .ws{position:relative;z-index:1;padding:28px clamp(20px,3.4vw,56px) 70px;min-width:0}
-.ws h1{font:500 clamp(34px,3.8vw,60px)/1.05 var(--serif);letter-spacing:-.025em;margin:14px 0 12px}
+.ws .stage-title{font:500 clamp(34px,3.8vw,60px)/1.05 var(--serif);letter-spacing:-.025em;margin:14px 0 12px}
 .lede{color:var(--text-2);line-height:1.6;margin:0 0 24px;max-width:36em}
 .stage{animation:paneIn .6s var(--ease)}
 
@@ -94,7 +94,7 @@ body.plan{--amber:#d08a1a}
 
 /* 02b Nothing to ask */
 .clear{max-width:720px;padding:6vh 0}
-.clear h1{margin-top:26px}
+.clear .stage-title{margin-top:26px}
 
 /* 03 Editor */
 .ed-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
@@ -206,7 +206,7 @@ body.plan{--amber:#d08a1a}
 
 /* Confirmed */
 .done-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);gap:clamp(24px,4vw,64px);align-items:start;padding-top:2vh}
-.done-grid h1{margin-top:26px}
+.done-grid .stage-title{margin-top:26px}
 .spec{border-collapse:collapse;width:100%;font-size:13px;margin:4px 0 26px}
 .spec th{text-align:left;font-weight:400;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--text-3);padding:10px 14px 10px 0;vertical-align:top;width:120px;border-top:1px solid var(--rule)}
 .spec td{padding:10px 0;border-top:1px solid var(--rule);line-height:1.7;color:var(--text)}

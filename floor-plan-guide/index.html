@@ -5,6 +5,8 @@
 <script>try{if(localStorage.getItem("brixine-theme")!=="dark")document.documentElement.dataset.theme="light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2D Floor Plan to 3D Model From DWG, PDF or JPG | Brixine</title>
+<meta name="author" content="Brixine">
+<link rel="author" href="/what-is-brixine/">
 <meta name="description" content="How to convert a 2D floor plan to a 3D model with AI. Which file to use, how to set the scale, what to check, and which 3D format to download.">
 <link rel="canonical" href="https://brixine.matri6.com/floor-plan-guide/">
 <meta name="robots" content="max-image-preview:large">
@@ -20,6 +22,7 @@
 <meta property="og:image:alt" content="Brixine. From floor plan to home.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/guide.css">
 <script type="application/ld+json">
@@ -32,13 +35,20 @@
    "name": "Brixine",
    "alternateName": "Brixine AI",
    "url": "https://brixine.matri6.com/",
-   "logo": "https://brixine.matri6.com/assets/favicon-512.png"
+   "logo": "https://brixine.matri6.com/assets/favicon-512.png",
+   "description": "Brixine is an AI platform that turns 2D floor plans into 3D models, so builders and architects can show buyers a home before it is built.",
+   "subjectOf": {
+    "@id": "https://brixine.matri6.com/what-is-brixine/#page"
+   }
   },
   {
    "@type": "WebSite",
    "@id": "https://brixine.matri6.com/#website",
    "name": "Brixine",
-   "url": "https://brixine.matri6.com/"
+   "url": "https://brixine.matri6.com/",
+   "publisher": {
+    "@id": "https://brixine.matri6.com/#organization"
+   }
   },
   {
    "@type": "Article",
@@ -47,7 +57,7 @@
    "name": "How to turn a 2D floor plan into a 3D model",
    "headline": "How to turn a 2D floor plan into a 3D model",
    "description": "How to convert a 2D floor plan to a 3D model with AI. Which file to use, how to set the scale, what to check, and which 3D format to download.",
-   "image": "https://brixine.matri6.com/fixtures/sample-2bhk-noscale.jpg",
+   "image": "https://brixine.matri6.com/assets/sample-2bhk.webp",
    "inLanguage": "en-IN",
    "dateModified": "2026-12-25",
    "isPartOf": {
@@ -58,10 +68,7 @@
    },
    "datePublished": "2026-12-25",
    "author": {
-    "@type": "Organization",
-    "@id": "https://brixine.matri6.com/#organization",
-    "name": "Brixine",
-    "url": "https://brixine.matri6.com/"
+    "@id": "https://brixine.matri6.com/#organization"
    },
    "mainEntityOfPage": "https://brixine.matri6.com/floor-plan-guide/"
   },
@@ -80,7 +87,8 @@
      "name": "Floor plan to 3D",
      "item": "https://brixine.matri6.com/floor-plan-guide/"
     }
-   ]
+   ],
+   "@id": "https://brixine.matri6.com/floor-plan-guide/#breadcrumbs"
   },
   {
    "@type": "FAQPage",
@@ -134,7 +142,8 @@
       "text": "GLB includes finishes and furniture. Use it for visuals in Blender, SketchUp or Unreal Engine. IFC holds walls, doors, windows, floors and rooms as building elements, without furniture. Use it for Revit, ArchiCAD and other BIM tools."
      }
     }
-   ]
+   ],
+   "url": "https://brixine.matri6.com/floor-plan-guide/"
   }
  ]
 }
@@ -155,7 +164,7 @@
     <p class="date">Updated <time datetime="2026-12-25">25 December 2026</time></p>
    </div>
    <figure>
-    <img src="/fixtures/sample-2bhk-noscale.jpg" width="2000" height="1500" alt="Black and white 2BHK floor plan with two bedrooms, a living and dining room, bath, utility and kitchen">
+    <img fetchpriority="high" src="/assets/sample-2bhk.webp" width="2000" height="1500" alt="Black and white 2BHK floor plan with two bedrooms, a living and dining room, bath, utility and kitchen">
     <figcaption>The sample 2BHK plan in the Lab. The living and dining room is at the top right.</figcaption>
    </figure>
   </div>

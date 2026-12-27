@@ -5,6 +5,8 @@
 <script>try{if(localStorage.getItem("brixine-theme")!=="dark")document.documentElement.dataset.theme="light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Sell Under-Construction Flats With 3D Visuals | Brixine</title>
+<meta name="author" content="Brixine">
+<link rel="author" href="/what-is-brixine/">
 <meta name="description" content="How builders in India can show buyers a flat before it is built. Renders, walkthroughs and virtual sample flats compared, plus the RERA rules to check first.">
 <link rel="canonical" href="https://brixine.matri6.com/real-estate-visualization/">
 <meta name="robots" content="max-image-preview:large">
@@ -20,6 +22,7 @@
 <meta property="og:image:alt" content="Brixine. From floor plan to home.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/guide.css">
 <script type="application/ld+json">
@@ -32,13 +35,20 @@
    "name": "Brixine",
    "alternateName": "Brixine AI",
    "url": "https://brixine.matri6.com/",
-   "logo": "https://brixine.matri6.com/assets/favicon-512.png"
+   "logo": "https://brixine.matri6.com/assets/favicon-512.png",
+   "description": "Brixine is an AI platform that turns 2D floor plans into 3D models, so builders and architects can show buyers a home before it is built.",
+   "subjectOf": {
+    "@id": "https://brixine.matri6.com/what-is-brixine/#page"
+   }
   },
   {
    "@type": "WebSite",
    "@id": "https://brixine.matri6.com/#website",
    "name": "Brixine",
-   "url": "https://brixine.matri6.com/"
+   "url": "https://brixine.matri6.com/",
+   "publisher": {
+    "@id": "https://brixine.matri6.com/#organization"
+   }
   },
   {
    "@type": "Article",
@@ -58,12 +68,12 @@
    },
    "datePublished": "2026-12-25",
    "author": {
-    "@type": "Organization",
-    "@id": "https://brixine.matri6.com/#organization",
-    "name": "Brixine",
-    "url": "https://brixine.matri6.com/"
+    "@id": "https://brixine.matri6.com/#organization"
    },
-   "mainEntityOfPage": "https://brixine.matri6.com/real-estate-visualization/"
+   "mainEntityOfPage": "https://brixine.matri6.com/real-estate-visualization/",
+   "citation": [
+    "https://rera.ap.gov.in/RERA/Views/AdvertisementGuidelines.aspx"
+   ]
   },
   {
    "@type": "BreadcrumbList",
@@ -80,7 +90,8 @@
      "name": "Sell before it is built",
      "item": "https://brixine.matri6.com/real-estate-visualization/"
     }
-   ]
+   ],
+   "@id": "https://brixine.matri6.com/real-estate-visualization/#breadcrumbs"
   },
   {
    "@type": "FAQPage",
@@ -134,7 +145,8 @@
       "text": "Brixine builds a 3D model from the plan you upload, so a changed plan does not mean starting the model from zero. AI room images, walkthrough videos and a buyer link are coming soon. Ask for early access if you have a project launching."
      }
     }
-   ]
+   ],
+   "url": "https://brixine.matri6.com/real-estate-visualization/"
   }
  ]
 }
@@ -155,7 +167,7 @@
     <p class="date">Updated <time datetime="2026-12-25">25 December 2026</time></p>
    </div>
    <figure>
-    <img src="/assets/styles/indian_luxury-living.webp" width="960" height="720" alt="3D view of a living and dining room with a teal sofa, dark red rug and dining table for six">
+    <img fetchpriority="high" src="/assets/styles/indian_luxury-living.webp" width="960" height="720" alt="3D view of a living and dining room with a teal sofa, dark red rug and dining table for six">
     <figcaption>The same 2BHK living room in the Indian luxury style. 3D preview, not a photo.</figcaption>
    </figure>
   </div>
