@@ -20,6 +20,7 @@
 <meta property="og:image:alt" content="Brixine. From floor plan to home.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/guide.css">
 <script type="application/ld+json">
@@ -32,13 +33,20 @@
    "name": "Brixine",
    "alternateName": "Brixine AI",
    "url": "https://brixine.matri6.com/",
-   "logo": "https://brixine.matri6.com/assets/favicon-512.png"
+   "logo": "https://brixine.matri6.com/assets/favicon-512.png",
+   "description": "Brixine is an AI platform that turns 2D floor plans into 3D models, so builders and architects can show buyers a home before it is built.",
+   "subjectOf": {
+    "@id": "https://brixine.matri6.com/what-is-brixine/#page"
+   }
   },
   {
    "@type": "WebSite",
    "@id": "https://brixine.matri6.com/#website",
    "name": "Brixine",
-   "url": "https://brixine.matri6.com/"
+   "url": "https://brixine.matri6.com/",
+   "publisher": {
+    "@id": "https://brixine.matri6.com/#organization"
+   }
   },
   {
    "@type": "AboutPage",
@@ -57,6 +65,9 @@
    },
    "mainEntity": {
     "@id": "https://brixine.matri6.com/#organization"
+   },
+   "breadcrumb": {
+    "@id": "https://brixine.matri6.com/what-is-brixine/#breadcrumbs"
    }
   },
   {
@@ -74,7 +85,8 @@
      "name": "What is Brixine?",
      "item": "https://brixine.matri6.com/what-is-brixine/"
     }
-   ]
+   ],
+   "@id": "https://brixine.matri6.com/what-is-brixine/#breadcrumbs"
   },
   {
    "@type": "FAQPage",
@@ -120,7 +132,8 @@
       "text": "No. Brixine is real estate software, made in India. Brexine is a medicine. Search engines sometimes mix up the two spellings."
      }
     }
-   ]
+   ],
+   "url": "https://brixine.matri6.com/what-is-brixine/"
   }
  ]
 }
@@ -141,7 +154,7 @@
     <p class="date">Updated <time datetime="2026-12-25">25 December 2026</time></p>
    </div>
    <figure>
-    <img src="/assets/styles/warm_contemporary-living.webp" width="960" height="720" alt="3D view of a furnished living and dining room with a sofa, dining table and window">
+    <img fetchpriority="high" src="/assets/styles/warm_contemporary-living.webp" width="960" height="720" alt="3D view of a furnished living and dining room with a sofa, dining table and window">
     <figcaption>A living room from the sample 2BHK plan, in the Warm contemporary style. 3D preview, not a photo.</figcaption>
    </figure>
   </div>
