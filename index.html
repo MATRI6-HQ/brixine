@@ -23,9 +23,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://brixine.matri6.com/assets/social-preview.png">
 <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/exhibit.css">
 <link rel="stylesheet" href="css/home.css">
+<link rel="preload" href="vendor/three.min.js" as="script">
+<link rel="preload" href="js/model.js" as="script">
+<link rel="preload" href="js/hero.js" as="script">
 <link rel="canonical" href="https://brixine.matri6.com/">
 <meta name="robots" content="max-image-preview:large">
 <meta name="google-site-verification" content="8A2aq-_qoLMGmb-fH-jJAPCsdRbT7qtimbMclVb8dDs">
@@ -51,7 +55,10 @@
     "2D floor plan to 3D model conversion",
     "Real estate visualisation",
     "Architectural visualisation"
-   ]
+   ],
+   "subjectOf": {
+    "@id": "https://brixine.matri6.com/what-is-brixine/#page"
+   }
   },
   {
    "@type": "WebSite",
@@ -87,10 +94,35 @@
    "publisher": {
     "@id": "https://brixine.matri6.com/#organization"
    }
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://brixine.matri6.com/#page",
+   "url": "https://brixine.matri6.com/",
+   "name": "Brixine | From floor plan to finished home",
+   "description": "Upload a 2D floor plan. Brixine reads it, builds it in 3D, styles it and turns it into something buyers can walk through.",
+   "isPartOf": {
+    "@id": "https://brixine.matri6.com/#website"
+   },
+   "publisher": {
+    "@id": "https://brixine.matri6.com/#organization"
+   },
+   "inLanguage": "en",
+   "mainEntity": {
+    "@id": "https://brixine.matri6.com/#app"
+   }
   }
  ]
 }
 </script>
+<noscript><style>
+ #loader{display:none}
+ .loading #exhibit main,#exhibit section{opacity:1}
+ #stage>*{display:none}
+ .how{height:auto}
+ .how-pin{position:relative;height:auto;overflow:visible}
+ .how-track{width:100%;flex-wrap:wrap}
+</style></noscript>
 </head>
 <body class="loading">
 
@@ -207,7 +239,68 @@
     <h2 class="big">Ten steps. <em>One upload.</em></h2>
     <div class="how-meter"><i></i></div>
    </div>
-   <div class="how-track"></div>
+   <div class="how-track">
+    <article class="step live">
+      <span class="n mono">01</span>
+      <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M24 32V10m-9 9 9-9 9 9M8 30v10h32V30"/></svg>
+      <h3>Upload</h3><p>DWG, PDF, JPG or PNG. Whatever your architect sent.</p>
+      <a class="chip mono" href="lab.html">Live in the Lab</a>
+    </article>
+    <article class="step live">
+      <span class="n mono">02</span>
+      <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><circle cx="21" cy="21" r="12"/><path d="m30 30 10 10M15 21h12M21 15v12"/></svg>
+      <h3>AI reads your plan</h3><p>Rooms, sizes and openings. It asks only when it isn't sure.</p>
+      <a class="chip mono" href="lab.html">Live in the Lab</a>
+    </article>
+    <article class="step live">
+      <span class="n mono">03</span>
+      <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 8h36v32H6zM6 22h16v18M22 8v8M30 22h12"/><path d="m28 32 4 4 8-8"/></svg>
+      <h3>Confirm the plan</h3><p>An interactive 2D plan. Click to fix anything in seconds.</p>
+      <a class="chip mono" href="lab.html">Live in the Lab</a>
+    </article>
+    <article class="step live">
+      <span class="n mono">04</span>
+      <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M24 4 42 14v20L24 44 6 34V14zM6 14l18 10 18-10M24 24v20"/></svg>
+      <h3>3D model</h3><p>Walls rise from your plan. Walk through it in the browser.</p>
+      <a class="chip mono" href="lab.html">Live in the Lab</a>
+    </article>
+    <article class="step live">
+      <span class="n mono">05</span>
+      <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M10 6h28v36H10zM16 14h16M16 22h16M16 30h10"/></svg>
+      <h3>Short survey</h3><p>Who lives here, where, budget and taste. About two minutes.</p>
+      <a class="chip mono" href="lab.html">Live in the Lab</a>
+    </article>
+    <article class="step live">
+      <span class="n mono">06</span>
+      <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 14h14l4 4h18v22H6z"/><path d="M14 30l6-6 6 6 4-4 6 6"/></svg>
+      <h3>Inspiration</h3><p>Style folders: Indian luxury, modern minimal and more.</p>
+      <a class="chip mono" href="lab.html">Live in the Lab</a>
+    </article>
+    <article class="step">
+      <span class="n mono">07</span>
+      <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 8h36v32H6z"/><circle cx="16" cy="18" r="3"/><circle cx="32" cy="30" r="3"/><circle cx="30" cy="16" r="3"/></svg>
+      <h3>Your rooms</h3><p>Click a dot on the plan to see that room, rendered in your style.</p>
+      <span class="chip mono">In the MVP</span>
+    </article>
+    <article class="step">
+      <span class="n mono">08</span>
+      <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M8 36h12L40 16l-12-8L8 28z"/><path d="M8 42h32"/></svg>
+      <h3>Edit by typing</h3><p>"Warmer lights." "Wooden floor." The walls never move.</p>
+      <span class="chip mono">In the MVP</span>
+    </article>
+    <article class="step">
+      <span class="n mono">09</span>
+      <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><rect x="6" y="10" width="36" height="28" rx="3"/><path d="m21 18 9 6-9 6z"/></svg>
+      <h3>Walkthrough</h3><p>A camera flies through your home, room by room.</p>
+      <span class="chip mono">In the MVP</span>
+    </article>
+    <article class="step">
+      <span class="n mono">10</span>
+      <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M18 30 30 18M14 22l-4 4a8 8 0 0 0 12 12l4-4M34 26l4-4a8 8 0 0 0-12-12l-4 4"/></svg>
+      <h3>Share and sell</h3><p>One link for buyers. You see what they viewed and liked.</p>
+      <span class="chip mono">In the MVP</span>
+    </article>
+   </div>
   </div>
  </section>
 
@@ -284,19 +377,16 @@
   <div class="foot-row">
    <span class="mono">Brick by brick · Made in India</span>
    <nav aria-label="Footer"><a href="#how">How it works</a><a href="#who">Who it's for</a><a href="#vision">Vision</a><a href="lab.html">The Lab</a><a id="mailLink" href="#access">Contact</a><a href="privacy.html">Privacy</a></nav>
-   <span class="mono">© <span id="yr"></span> Brixine</span>
+   <span class="mono">© <span id="yr">2026</span> <a href="/what-is-brixine/">Brixine</a></span>
   </div>
  </footer>
 </div>
 
-<script defer src="vendor/three.min.js"></script>
 <script defer src="vendor/gsap.min.js"></script>
 <script defer src="vendor/ScrollTrigger.min.js"></script>
 <script defer src="vendor/lenis.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/theme.js"></script>
-<script defer src="js/model.js"></script>
-<script defer src="js/hero.js"></script>
 <script defer src="js/home.js"></script>
 </body>
 </html>

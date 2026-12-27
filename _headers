@@ -6,11 +6,11 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-6l4YcPwdl60yftxKB5n1spDfWFxZlTAATlbwEU+1NZ8=' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://upxgheddxpznckyvvjnv.supabase.co; connect-src 'self' blob: https://upxgheddxpznckyvvjnv.supabase.co wss://upxgheddxpznckyvvjnv.supabase.co https://brixine-api.onrender.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
 
-# Search: one address per page, and keep work screens and sample files out of results.
-/lab
-  Link: <https://brixine.matri6.com/lab>; rel="canonical"
-/lab.html
-  Link: <https://brixine.matri6.com/lab>; rel="canonical"
+# Keep work screens, errors and sample files out of results.
+/404.html
+  X-Robots-Tag: noindex
+/404
+  X-Robots-Tag: noindex
 /plan
   X-Robots-Tag: noindex
 /plan.html

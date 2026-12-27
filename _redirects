@@ -1,14 +1,16 @@
 # Netlify: the repo root is published, but these folders are server code, tests and tooling,
 # not part of the website. Answer 404 for them.
-/server/*          /index.html  404!
-/supabase/*        /index.html  404!
-/tests/*           /index.html  404!
-/docs/*            /index.html  404!
-/fixtures/mock/*   /index.html  404!
-/fixtures/make_fixtures.py  /index.html  404!
-/start-site.bat    /index.html  404!
-/README.md         /index.html  404!
-/check.html         /index.html  404!
-/check             /index.html  404!
-/render.yaml       /index.html  404!
-/.dockerignore     /index.html  404!
+/server/*          /404.html  404!
+/supabase/*        /404.html  404!
+/tests/*           /404.html  404!
+/docs/*            /404.html  404!
+/fixtures/mock/*   /404.html  404!
+/fixtures/make_fixtures.py  /404.html  404!
+/start-site.bat    /404.html  404!
+/README.md         /404.html  404!
+/check.html         /404.html  404!
+/check             /404.html  404!
+/render.yaml       /404.html  404!
+/.dockerignore     /404.html  404!
+/tools/*           /404.html  404!
+/.env.example      /404.html  404!

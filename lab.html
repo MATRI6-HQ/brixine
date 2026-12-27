@@ -6,12 +6,127 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brixine Lab | Your projects</title>
+<meta name="description" content="Upload a 2D floor plan as DWG, DXF, PDF, JPG or PNG. Brixine Lab reads it, lets you correct it in 2D and builds a 3D model from the confirmed plan.">
+<link rel="canonical" href="https://brixine.matri6.com/lab">
+<meta name="robots" content="max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Brixine">
+<meta property="og:url" content="https://brixine.matri6.com/lab">
+<meta property="og:title" content="Brixine Lab | Your projects">
+<meta property="og:description" content="Upload a 2D floor plan as DWG, DXF, PDF, JPG or PNG. Brixine Lab reads it, lets you correct it in 2D and builds a 3D model from the confirmed plan.">
+<meta property="og:image" content="https://brixine.matri6.com/assets/social-preview.png">
+<meta property="og:image:alt" content="Brixine. From floor plan to home.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://brixine.matri6.com/#organization",
+   "name": "Brixine",
+   "alternateName": "Brixine AI",
+   "url": "https://brixine.matri6.com/",
+   "description": "Brixine is an AI platform that turns 2D floor plans into 3D models, so builders and architects can show buyers a home before it is built.",
+   "logo": {
+    "@type": "ImageObject",
+    "url": "https://brixine.matri6.com/assets/favicon-512.png",
+    "width": 512,
+    "height": 512
+   },
+   "knowsAbout": [
+    "2D floor plan to 3D model conversion",
+    "Real estate visualisation",
+    "Architectural visualisation"
+   ],
+   "subjectOf": {
+    "@id": "https://brixine.matri6.com/what-is-brixine/#page"
+   }
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://brixine.matri6.com/#website",
+   "name": "Brixine",
+   "alternateName": "Brixine AI",
+   "url": "https://brixine.matri6.com/",
+   "inLanguage": "en",
+   "publisher": {
+    "@id": "https://brixine.matri6.com/#organization"
+   }
+  },
+  {
+   "@type": "WebApplication",
+   "@id": "https://brixine.matri6.com/#app",
+   "name": "Brixine Lab",
+   "url": "https://brixine.matri6.com/lab",
+   "applicationCategory": "DesignApplication",
+   "operatingSystem": "Any",
+   "browserRequirements": "Requires JavaScript",
+   "description": "Upload a 2D floor plan as DWG, DXF, PDF, JPG or PNG. Brixine Lab reads it, lets you correct it in 2D and builds a 3D model from the confirmed plan.",
+   "featureList": [
+    "AI floor plan reading",
+    "Interactive 2D floor plan editor",
+    "3D model from a confirmed floor plan",
+    "GLB and IFC download",
+    "Interior style folders"
+   ],
+   "audience": {
+    "@type": "BusinessAudience",
+    "audienceType": "Builders, real estate developers, architects and interior designers"
+   },
+   "publisher": {
+    "@id": "https://brixine.matri6.com/#organization"
+   }
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://brixine.matri6.com/lab#page",
+   "url": "https://brixine.matri6.com/lab",
+   "name": "Brixine Lab",
+   "description": "Upload a 2D floor plan as DWG, DXF, PDF, JPG or PNG. Brixine Lab reads it, lets you correct it in 2D and builds a 3D model from the confirmed plan.",
+   "isPartOf": {
+    "@id": "https://brixine.matri6.com/#website"
+   },
+   "publisher": {
+    "@id": "https://brixine.matri6.com/#organization"
+   },
+   "inLanguage": "en",
+   "breadcrumb": {
+    "@id": "https://brixine.matri6.com/lab#breadcrumbs"
+   },
+   "mainEntity": {
+    "@id": "https://brixine.matri6.com/#app"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://brixine.matri6.com/lab#breadcrumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Brixine",
+     "item": "https://brixine.matri6.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Brixine Lab",
+     "item": "https://brixine.matri6.com/lab"
+    }
+   ]
+  }
+ ]
+}
+</script>
 <meta name="theme-color" content="#f4f1ea">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-48.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css">
+<link rel="preload" href="assets/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/lab.css">
 </head>
 <body class="lab">
@@ -35,7 +150,18 @@
 <div class="lab-shell">
  <aside class="rail" aria-label="Build stages">
   <div class="rail-head mono">Build stages</div>
-  <ol id="stages"></ol>
+  <ol id="stages">
+   <li class="live"><b>01</b><div>Upload<small>Live now</small></div></li>
+   <li class="next"><b>02</b><div>AI reads your plan<small>Building now</small></div></li>
+   <li class="next"><b>03</b><div>Confirm the plan<small>Building now</small></div></li>
+   <li class=""><b>04</b><div>3D model<small>Coming soon</small></div></li>
+   <li class=""><b>05</b><div>Survey<small>Coming soon</small></div></li>
+   <li class=""><b>06</b><div>Inspiration<small>Coming soon</small></div></li>
+   <li class=""><b>07</b><div>Your rooms<small>Coming soon</small></div></li>
+   <li class=""><b>08</b><div>Edit by typing<small>Coming soon</small></div></li>
+   <li class=""><b>09</b><div>Walkthrough<small>Coming soon</small></div></li>
+   <li class=""><b>10</b><div>Share and sell<small>Coming soon</small></div></li>
+  </ol>
   <div class="rail-foot mono">Stages unlock as we build them. You'll hear from us first.</div>
  </aside>
 
@@ -49,7 +175,7 @@
    <button class="btn btn-clay big-btn" id="newBtn"><svg><path d="M12 5v14M5 12h14"/></svg>New project</button>
   </div>
 
-  <div id="grid" class="grid" aria-live="polite"></div>
+  <div id="grid" class="grid" aria-live="polite"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
 
   <div id="empty" class="empty" hidden>
    <svg class="empty-plan" viewBox="0 0 400 260" aria-hidden="true">

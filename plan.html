@@ -5,11 +5,15 @@
 <script>try{if(localStorage.getItem("brixine-theme")!=="dark")document.documentElement.dataset.theme="light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brixine Lab | Plan</title>
+<meta name="description" content="Upload a floor plan, review rooms and dimensions, and edit your plan in the Brixine Lab.">
+<link rel="canonical" href="https://brixine.matri6.com/plan">
+<meta name="robots" content="noindex, follow">
 <meta name="theme-color" content="#f4f1ea">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-48.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/lab.css">
 <link rel="stylesheet" href="css/plan.css">
@@ -36,6 +40,7 @@
 </nav>
 
 <main class="ws">
+ <h1 class="sr-only">Brixine Lab | Plan</h1>
  <div class="alert" id="alert" role="alert" hidden>
   <svg viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3zm0 7v5m0 3v.5"/></svg>
   <div><b id="alertTitle">Something went wrong</b><span id="alertText"></span></div>
@@ -47,7 +52,7 @@
   <div class="up-grid">
    <div class="up-left">
     <div class="eyebrow">Step 01 · Upload</div>
-    <h1>Drop in the <em>floor plan.</em></h1>
+    <h2 class="stage-title">Drop in the <em>floor plan.</em></h2>
     <p class="lede">DWG, DXF, PDF, JPG or PNG, up to <span class="maxMb">25</span> MB. One floor per file works best.</p>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload a floor plan file">
      <i class="tick tl"></i><i class="tick tr"></i><i class="tick bl"></i><i class="tick br"></i>
@@ -108,7 +113,7 @@
  <!-- 02b Nothing to ask -->
  <section class="stage clear" id="sClear" hidden>
   <div class="stamp mono">No questions</div>
-  <h1>The plan was <em>clear.</em></h1>
+  <h2 class="stage-title">The plan was <em>clear.</em></h2>
   <p class="lede" id="clearText">Brixine read every wall, room, door and window with confidence, so there's nothing to ask.</p>
   <button class="btn btn-clay" id="clearBtn" type="button">Review the plan <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
  </section>
@@ -118,7 +123,7 @@
   <div class="ed-head">
    <div>
     <div class="eyebrow">Step 03 · Confirm the plan</div>
-    <h1>Check it, fix it, <em>lock it.</em></h1>
+    <h2 class="stage-title">Check it, fix it, <em>lock it.</em></h2>
     <p class="lede" id="edSummary"></p>
     <div class="ed-checks" id="edChecks" hidden></div>
    </div>
@@ -196,7 +201,7 @@
   <div class="done-grid">
    <div>
     <div class="stamp mono" id="doneStamp">Plan confirmed</div>
-    <h1>Plan <em>locked.</em></h1>
+    <h2 class="stage-title">Plan <em>locked.</em></h2>
     <p class="lede" id="doneText"></p>
     <table class="spec mono" id="doneSpec"></table>
     <div class="versions" id="versionsBox" hidden><div class="d-sec mono">All versions <span class="muted">· kept until you delete the project</span></div><ol class="mono" id="versionList"></ol></div>
@@ -221,7 +226,7 @@
   <div class="st-head">
    <div>
     <div class="eyebrow">Step 04 · 3D model</div>
-    <h1>Your plan, <em>in 3D.</em></h1>
+    <h2 class="stage-title">Your plan, <em>in 3D.</em></h2>
     <p class="lede" id="mLede">Built in code from your confirmed plan: walls, door and window openings, floors and room names.</p>
    </div>
    <div class="st-cta">
@@ -289,7 +294,7 @@
   <div class="st-head">
    <div>
     <div class="eyebrow">Step 05 · Short survey</div>
-    <h1>Who is this home <em>for?</em></h1>
+    <h2 class="stage-title">Who is this home <em>for?</em></h2>
     <p class="lede">Eight quick taps, about two minutes. The answers rank the style folders and steer the AI images. Skip anything.</p>
    </div>
    <div class="st-cta">
@@ -315,7 +320,7 @@
   <div class="st-head">
    <div>
     <div class="eyebrow">Step 06 · Inspiration</div>
-    <h1>Pick a <em>style.</em></h1>
+    <h2 class="stage-title">Pick a <em>style.</em></h2>
     <p class="lede">Six style folders, each with its palette, materials and lighting. <span id="syNote"></span></p>
    </div>
    <div class="st-cta">
@@ -338,7 +343,7 @@
   <div class="st-head">
    <div>
     <div class="eyebrow">Step 07 · Your rooms</div>
-    <h1>Each room, <em>styled.</em></h1>
+    <h2 class="stage-title">Each room, <em>styled.</em></h2>
     <p class="lede">Tap a room on the plan. Its 3D view opens with an automatic camera: adjust it if you like, then make an AI image in your style. Every image is checked against the plan.</p>
    </div>
    <div class="st-cta">
@@ -388,7 +393,7 @@
   <div class="st-head">
    <div>
     <div class="eyebrow">Step 08 · Edit by typing</div>
-    <h1>Change it <em>in words.</em></h1>
+    <h2 class="stage-title">Change it <em>in words.</em></h2>
     <p class="lede">Type a change, like “Warmer lights” or “Wooden floor”. Only the parts it names can change: the rest of the image is kept exactly as it was. Every change is a new version you can compare, undo or go back from.</p>
    </div>
    <div class="st-cta">
@@ -440,7 +445,7 @@
   <div class="rd-art"><img id="rdImg" alt=""><div class="tb-scan"></div></div>
   <div>
    <div class="eyebrow">Step 02 · Reading</div>
-   <h1 id="rdTitle">Reading your <em>plan…</em></h1>
+   <h2 class="stage-title" id="rdTitle">Reading your <em>plan…</em></h2>
    <p class="lede" id="rdText">Finding walls, rooms, doors, windows and the scale. This usually takes under a minute.</p>
    <p class="mono rd-time" id="rdTime"></p>
   </div>
@@ -458,13 +463,10 @@
 <script src="js/plan-editor/history.js"></script>
 <script src="js/plan-editor/checks.js"></script>
 <script src="js/plan-editor/editor.js"></script>
-<script src="vendor/three.min.js"></script>
-<script src="vendor/three-addons.min.js"></script>
 <script src="js/model3d/assets.js"></script>
 <script src="js/model3d/build.js"></script>
 <script src="js/model3d/furniture.js"></script>
 <script src="js/model3d/camera.js"></script>
-<script src="js/model3d/viewer.js"></script>
 <script src="js/model3d/ifc.js"></script>
 <script src="js/steps/steps.js"></script>
 <script src="js/steps/model-step.js"></script>
