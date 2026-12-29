@@ -67,6 +67,9 @@ footer.post-bar{border-top:1px solid var(--rule);border-bottom:0}
 .post-content blockquote{border-left:2px solid var(--cyan);padding-left:1em}
 .post-content table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;margin:0 0 26px;text-align:left;font-size:clamp(14px,1.5vw,17px)}
 .post-content :is(td,th){padding:12px 4px;border-bottom:1px solid var(--rule);font-weight:400}
+.post-content table a{color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
+.post-content th small{display:block;color:var(--text-2)}
+.post-content section p:first-of-type{font-size:clamp(17px,1.5vw,19px);line-height:1.65;color:var(--text-2)}
 .post-content thead th,.post-content tr:last-child td{font-weight:600}
 .post-content p a,.post-body>p a{color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
 .post-content .btn{margin-top:20px}

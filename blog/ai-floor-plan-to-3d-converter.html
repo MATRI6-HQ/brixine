@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <script>try{if(localStorage.getItem("brixine-theme")!=="dark")document.documentElement.dataset.theme="light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How to test an AI floor plan to 3D converter | Brixine</title>
-<meta name="description" content="Test an AI floor plan to 3D converter with a real drawing. Check scale, doorways and room boundaries before you approve the model.">
+<title>How to check AI floor plan accuracy before building in 3D | Brixine</title>
+<meta name="description" content="Check AI floor plan accuracy with two measurements and a doorway test. Find missing openings and scale errors before confirming the 3D model.">
 <meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=2">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter">
-<meta property="og:title" content="How to test an AI floor plan to 3D converter">
-<meta property="og:description" content="Test an AI floor plan to 3D converter with a real drawing. Check scale, doorways and room boundaries before you approve the model.">
+<meta property="og:title" content="How to check AI floor plan accuracy before building in 3D">
+<meta property="og:description" content="Check AI floor plan accuracy with two measurements and a doorway test. Find missing openings and scale errors before confirming the 3D model.">
 <meta property="og:image" content="https://brixine.matri6.com/blog/drawing.webp">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="800">
@@ -34,9 +34,9 @@
   {
    "@type": "WebPage",
    "@id": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter#page",
-   "name": "How to test an AI floor plan to 3D converter",
+   "name": "How to check AI floor plan accuracy before building in 3D",
    "url": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter",
-   "description": "Test an AI floor plan to 3D converter with a real drawing. Check scale, doorways and room boundaries before you approve the model.",
+   "description": "Check AI floor plan accuracy with two measurements and a doorway test. Find missing openings and scale errors before confirming the 3D model.",
    "inLanguage": "en",
    "breadcrumb": {
     "@id": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter#breadcrumbs"
@@ -58,7 +58,7 @@
     {
      "@type": "ListItem",
      "position": 2,
-     "name": "How to test an AI floor plan to 3D converter",
+     "name": "How to check AI floor plan accuracy before building in 3D",
      "item": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter"
     }
    ]
@@ -67,10 +67,10 @@
    "@type": "BlogPosting",
    "@id": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter#article",
    "url": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter",
-   "headline": "How to test an AI floor plan to 3D converter",
-   "description": "Test an AI floor plan to 3D converter with a real drawing. Check scale, doorways and room boundaries before you approve the model.",
+   "headline": "How to check AI floor plan accuracy before building in 3D",
+   "description": "Check AI floor plan accuracy with two measurements and a doorway test. Find missing openings and scale errors before confirming the 3D model.",
    "datePublished": "2026-12-29T05:30:00+05:30",
-   "dateModified": "2026-12-29T05:30:00+05:30",
+   "dateModified": "2026-12-29",
    "image": "https://brixine.matri6.com/blog/drawing.webp",
    "inLanguage": "en",
    "mainEntityOfPage": {
@@ -92,7 +92,7 @@
 <main>
 <article class="post-content">
 <div class="post-tag mono">Plan reading &nbsp;/&nbsp; <time datetime="2026-12-29">29 Dec 2026</time></div>
-<h1 class="post-title">How to test an AI floor plan to 3D converter</h1>
+<h1 class="post-title">How to check AI floor plan accuracy before building in 3D</h1>
 <figure>
 <img src="/blog/drawing.webp" width="1200" height="800" alt="Pencil drawing of a living room with dimension lines and a small plan inset" fetchpriority="high">
 <figcaption>A perspective sketch conveys the design. Use the dimensioned floor plan as the input for conversion.</figcaption>
@@ -104,6 +104,8 @@
 <h2>Use a second measurement as a check</h2>
 <p>Suppose the plan labels a room 4,200 mm by 3,300 mm. Set the scale using the 4,200 mm side, then check the other side independently. If the model reads 3,600 mm, you have a 300 mm discrepancy. That is half the depth of a 600 mm wardrobe.</p>
 <p>Before you rescale, check where the dimension arrows end. One measurement might run between the wall faces while the other runs to the centres of the walls. If one direction matches and the other is still off, look for a distorted photograph or a misplaced wall.</p>
+<h2>Compare the scan with the original PDF</h2>
+<p>Run both files through the same converter. Write down the measured room width, door count and window count for each. If a balcony door disappears only in the scan, inspect the scan at that spot before editing the wall. If both versions miss it, check the symbol against the architect’s legend.</p>
 <h2>Check the route before you confirm</h2>
 <p>In <a href="/lab">Brixine Lab</a>, review the 2D result while you still have the original beside you. Trace a path from the bedroom into the bathroom and out to the balcony. A label in the correct place can hide a missing door. An uninterrupted wall across the balcony entrance will become obvious as soon as you try to trace the route.</p>
 <p>Record each correction. If you are comparing two converters, run the same file through both and time the edits until the plan is usable. That gives you a much better estimate of the work ahead than the time to the first preview.</p>
