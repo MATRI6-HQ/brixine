@@ -6,8 +6,8 @@
 html:not([data-theme=light]) .journal-head em{color:#ee9368}
 .post-controls{gap:9px}
 .post-controls span{color:var(--text-2);font-size:13px;margin-right:10px}
-.post-controls button,.close-post{width:46px;height:46px;flex:none;border-radius:50%;border:1px solid var(--line-strong)}
-.post-controls button:hover,.close-post:hover{color:var(--navy);background:var(--text)}
+.post-controls button{width:46px;height:46px;flex:none;border-radius:50%;border:1px solid var(--line-strong)}
+.post-controls button:hover{color:var(--navy);background:var(--text)}
 .post-list:not(.owl-carousel){display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 56px)/3);gap:28px;overflow-x:auto;scroll-snap-type:x mandatory}
 .post-card{display:flex;flex-direction:column;height:100%;scroll-snap-align:start;position:relative;border-top:1px solid var(--line-strong);padding-top:14px}
 .post-card:focus-visible{outline-offset:-2px}
@@ -42,26 +42,19 @@ html:not([data-theme=light]) .journal-head em{color:#ee9368}
  .post-tag{margin-top:18px}
 }
 
-/* The same article markup serves the reader and its canonical URL. */
+/* Standalone article pages. */
 .post-page{width:min(90%,960px);margin:auto}
 .post-bar{justify-content:space-between;gap:16px;padding:20px 0;border-bottom:1px solid var(--rule)}
 footer.post-bar{border-top:1px solid var(--rule);border-bottom:0}
-.post-bar a:not(.brand),.copy-post{display:inline-flex;align-items:center;color:var(--cyan);min-height:44px;text-decoration:underline;text-underline-offset:4px}
-.post-reader{width:min(92vw,870px);max-width:none;max-height:89vh;max-height:89dvh;color:var(--text);background:var(--navy);border:1px solid var(--line-strong);padding:0;overscroll-behavior:contain;scrollbar-width:thin}
-.post-reader::backdrop{background:#070e1ac4}
-.post-reader .post-bar{position:sticky;top:0;z-index:1;padding:12px clamp(16px,4vw,48px);background:var(--navy)}
-.post-reader .full-post{margin-right:auto;font-size:15px}
-.copy-post{font-size:15px}
-.post-content,.post-body{width:min(100%,720px);margin:auto}
-.post-body{width:min(88%,720px)}
+.post-bar a:not(.brand){display:inline-flex;align-items:center;color:var(--cyan);min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.post-content{width:min(100%,720px);margin:auto}
 .post-content{padding:clamp(32px,5vw,70px) 0}
 .post-content .post-tag{margin:0}
 .post-title{font:500 clamp(32px,4.2vw,56px)/1.05 var(--serif);letter-spacing:-.035em;margin:16px 0 28px;text-wrap:balance}
 .post-content figure{margin:0 0 30px}
 .post-content img{width:100%;height:auto}
 .post-content figcaption,.post-content caption{font-size:15px;color:var(--text-2);text-align:left;padding:10px 0}
-.post-content p,.post-content blockquote,.post-body>p{font-size:clamp(17px,1.5vw,19px);line-height:1.65;color:var(--text-2);margin:0 0 1em}
-.post-body>p{margin:48px 0}
+.post-content p,.post-content blockquote{font-size:clamp(17px,1.5vw,19px);line-height:1.65;color:var(--text-2);margin:0 0 1em}
 .post-content p:first-of-type{font-size:clamp(19px,1.8vw,23px);line-height:1.5;color:var(--text)}
 .post-content :is(h2,h3):not(.post-title){font:500 clamp(24px,2.4vw,32px)/1.17 var(--serif);letter-spacing:-.022em;margin:1.6em 0 .6em}
 .post-content blockquote{border-left:2px solid var(--cyan);padding-left:1em}
@@ -71,14 +64,8 @@ footer.post-bar{border-top:1px solid var(--rule);border-bottom:0}
 .post-content th small{display:block;color:var(--text-2)}
 .post-content section p:first-of-type{font-size:clamp(17px,1.5vw,19px);line-height:1.65;color:var(--text-2)}
 .post-content thead th,.post-content tr:last-child td{font-weight:600}
-.post-content p a,.post-body>p a{color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
+.post-content p a{color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
 .post-content .btn{margin-top:20px}
-html:has(.post-reader[open]){overflow:hidden}
-@media(max-width:520px){
- .post-reader{width:96vw;max-height:94dvh}
- .post-reader .post-bar{gap:10px}
- .close-post{width:44px;height:44px}
-}
 
 .journal-guides{display:flex;align-items:center;flex-wrap:wrap;gap:2px 28px;margin-top:26px}
 .journal-guides a{display:inline-flex;align-items:center;min-height:44px;font-size:15px;color:var(--cyan);text-decoration:underline;text-underline-offset:4px}
@@ -88,4 +75,3 @@ html:has(.post-reader[open]){overflow:hidden}
 .post-content .date{font-size:15px}
 .post-content .btn{white-space:normal}
 .post-content .summary{margin-bottom:1.35em}
-@media(max-width:400px){.post-reader .post-bar{padding-inline:12px;gap:8px}}
