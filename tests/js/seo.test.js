@@ -126,11 +126,15 @@ test('the blog precedes the early-access form and footer', () => {
   assert.ok(offsets.every((offset, i) => offset >= 0 && (!i || offset > offsets[i - 1])));
 });
 
-test('the nine reader links lead to self-contained, attributed HTML with visible answers', () => {
+test('all nine homepage articles use ordinary same-tab links to complete pages', () => {
   const home = read('index.html');
-  const readerLinks = [...home.matchAll(/<a [^>]*href="([^"]+)"[^>]*aria-haspopup="dialog"/g)].map(m => m[1]);
+  const blog = home.match(/<section id="blog"[^>]*>([\s\S]*?)<\/section>/)[1];
+  const links = [...blog.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/g)];
   const articles = files.slice(2);
-  assert.deepEqual(readerLinks.sort(), articles.map(route).sort());
+  assert.deepEqual(links.map(m => m[1]).sort(), articles.map(route).sort());
+  for (const [tag] of links) assert.doesNotMatch(tag, /aria-haspopup|target=|onclick=/i);
+  assert.doesNotMatch(home, /post-reader/);
+  assert.doesNotMatch(read('blog/journal.js'), /showModal|openArticle/);
   const plain = text => text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,])/g, '$1').trim();
   for (const file of articles) {
     const html = read(file);
