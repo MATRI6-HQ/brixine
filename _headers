@@ -21,3 +21,7 @@
   X-Robots-Tag: noindex
 /fixtures/*
   X-Robots-Tag: noindex
+
+/floor-plan-guide/brixine-2bhk.ifc
+  Content-Disposition: attachment; filename="brixine-2bhk.ifc"
+  X-Robots-Tag: noindex

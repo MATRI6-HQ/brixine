@@ -72,7 +72,7 @@
    "datePublished": "2026-12-29T05:30:00+05:30",
    "dateModified": "2026-12-29",
    "image": "https://brixine.matri6.com/blog/house.webp",
-   "inLanguage": "en",
+   "inLanguage": "en-IN",
    "mainEntityOfPage": {
     "@id": "https://brixine.matri6.com/blog/2d-floor-plan-to-3d-house-model#page"
    },
@@ -91,8 +91,9 @@
 <header class="post-bar"><a class="brand" href="/">Brixine</a><a href="/#blog">All articles</a></header>
 <main>
 <article class="post-content">
-<div class="post-tag mono">3D modelling &nbsp;/&nbsp; <time datetime="2026-12-29">29 Dec 2026</time></div>
+<div class="post-tag mono">3D modelling &nbsp;/&nbsp; By Brixine · <time datetime="2026-12-29">29 Dec 2026</time></div>
 <h1 class="post-title">How to align two floor plans and check the stair opening</h1>
+<p class="summary">To align two storeys, match their scale and orientation, then align two fixed points shared by both floors. Check a third point away from that line before inspecting the stair opening in section.</p>
 <figure>
 <img src="/blog/house.webp" width="1200" height="700" alt="Two-storey brick house in the Brixine 3D viewer with an upper terrace, front steps and pool" fetchpriority="high">
 <figcaption>The Brixine homepage model shows how the upper floor, terrace and ground floor relate to one another.</figcaption>
@@ -108,8 +109,21 @@
 <h2>Keep a record of the heights you assumed</h2>
 <p>A 2D floor plan tells you where the window runs along a wall. You may still need an elevation to find the sill height and a section to find the distance between finished floors. Keep a short list of missing values alongside the model. Label provisional heights clearly in any views sent for review.</p>
 <p>You can <a href="/floor-plan-guide/">convert and review an individual plan in Brixine</a>. Ask for a section through the stairs when the drawings disagree.</p>
+<section id="overlay">
+   <h2>How can two matching points still leave a floor reversed?</h2>
+   <p>Imagine a column at A and a second column at B, six metres due east. The upper plan fits both points perfectly. On the lower plan the stair core lies north of the line between the columns. On the upper plan it lies south. Reflecting a drawing about that line keeps both columns in place.</p><p>Find a third shared reference away from A and B, such as a lift shaft corner. Use a grid intersection or a structural reference that continues through the building. A balcony edge or a cupboard may change between floors. If the third point falls on the wrong side, check the unit orientation and drawing revision with the designer.</p>
+  </section>
+<section id="diagnosis">
+   <h2>What does a gap in the overlay tell you?</h2>
+   <p>If the first column matches but B lands 60 mm short over a 6,000 mm span, the discrepancy is 1%. Test another known length before stretching either drawing. The two sheets may have been exported at different scales.</p><p>If the columns and shaft agree but the landing does not, leave the overall alignment alone. Highlight just the landing on both drawings. Compare the slab edge, last tread and direction arrow with a section through that flight. Ask the designer which drawing controls the opening.</p>
+  </section>
 <h2>Take three views to the review</h2>
 <p>Bring an overhead view of each floor at the same scale and a cutaway through the stairs. Someone should be able to point to the front door in the first view and trace an uninterrupted route to the upstairs bedroom in the other two. That small exercise catches errors a polished exterior can hide.</p>
+
+<section id="review-note">
+   <h2>How should you document an unresolved opening?</h2>
+   <p>Send the two plan references, the section reference if available and the exact point in question. A useful note might read “Upper plan U04 shows a continuous slab over the last three treads on G04. Please confirm the opening edge at grid B2 and issue a section through the landing.”</p><p>Until the project team resolves it, label the stair connection provisional. A clear path in a model alone cannot establish headroom or code compliance. For a distorted source sheet, use the <a href="/blog/ai-floor-plan-to-3d-converter">independent dimension check</a> first.</p>
+  </section>
 <a class="btn btn-clay" href="/lab?new">Try your plan in Brixine Lab</a>
 </article>
 </main>

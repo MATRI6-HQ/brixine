@@ -72,7 +72,7 @@
    "datePublished": "2026-12-29T05:30:00+05:30",
    "dateModified": "2026-12-29",
    "image": "https://brixine.matri6.com/blog/drawing.webp",
-   "inLanguage": "en",
+   "inLanguage": "en-IN",
    "mainEntityOfPage": {
     "@id": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter#page"
    },
@@ -91,8 +91,9 @@
 <header class="post-bar"><a class="brand" href="/">Brixine</a><a href="/#blog">All articles</a></header>
 <main>
 <article class="post-content">
-<div class="post-tag mono">Plan reading &nbsp;/&nbsp; <time datetime="2026-12-29">29 Dec 2026</time></div>
+<div class="post-tag mono">Plan reading &nbsp;/&nbsp; By Brixine · <time datetime="2026-12-29">29 Dec 2026</time></div>
 <h1 class="post-title">How to check AI floor plan accuracy before building in 3D</h1>
+<p class="summary">To check an AI floor plan, set the scale from one known length and test a second dimension in the other direction. Then trace every doorway. A model can have the correct overall width and still block the only route into a room.</p>
 <figure>
 <img src="/blog/drawing.webp" width="1200" height="800" alt="Pencil drawing of a living room with dimension lines and a small plan inset" fetchpriority="high">
 <figcaption>A perspective sketch conveys the design. Use the dimensioned floor plan as the input for conversion.</figcaption>
@@ -106,10 +107,23 @@
 <p>Before you rescale, check where the dimension arrows end. One measurement might run between the wall faces while the other runs to the centres of the walls. If one direction matches and the other is still off, look for a distorted photograph or a misplaced wall.</p>
 <h2>Compare the scan with the original PDF</h2>
 <p>Run both files through the same converter. Write down the measured room width, door count and window count for each. If a balcony door disappears only in the scan, inspect the scan at that spot before editing the wall. If both versions miss it, check the symbol against the architect’s legend.</p>
+<section id="error-rate">
+   <h2>How large is a 300 mm error in a bedroom?</h2>
+   <p>The intended width in this example is 3,300 mm. The difference between 3,600 and 3,300 mm is 300 mm. Divide 300 by 3,300 and multiply by 100. The model overstates the width by about 9.1%. With the other wall fixed at 4.2 metres, it adds 1.26 square metres to the apparent floor area.</p><p>That number describes one room. Averaging it with several correct rooms can hide the problem. A bed and two side tables might fit in the model only because the wall moved. Mark the affected wall on a copy of the original before changing anything.</p>
+  </section>
+<section id="isolate-error">
+   <h2>How do you tell a scale problem from a missing wall?</h2>
+   <p>If every measured span is too long by roughly the same proportion, check the units and the line you used for calibration. If the entire outside width matches but two neighbouring rooms are wrong in opposite directions, inspect their shared partition.</p><p>Try this on the <a href="/floor-plan-guide/">2BHK sample drawing and IFC model</a>. The horizontal span is 12,000 mm, and the living and dining room accounts for 7,000 mm of it. A 200 mm shift of the bedroom partition changes both rooms while leaving the outside edges exactly where they were.</p>
+  </section>
 <h2>Check the route before you confirm</h2>
 <p>In <a href="/lab">Brixine Lab</a>, review the 2D result while you still have the original beside you. Trace a path from the bedroom into the bathroom and out to the balcony. A label in the correct place can hide a missing door. An uninterrupted wall across the balcony entrance will become obvious as soon as you try to trace the route.</p>
 <p>Record each correction. If you are comparing two converters, run the same file through both and time the edits until the plan is usable. That gives you a much better estimate of the work ahead than the time to the first preview.</p>
 <p>Once the room passes, follow the <a href="/floor-plan-guide/">full floor plan conversion guide</a> for file options, confirmation and export.</p>
+
+<section id="record">
+   <h2>What should you put in a correction log?</h2>
+   <p>Write one entry for each discrepancy. Include enough information for somebody else to repeat your check. This example separates a measurement problem from a missed opening.</p><blockquote>Bedroom 2, drawing B03. The plan shows 3,300 mm between finished faces. The first model shows 3,600 mm. Check the partition against the bathroom wall. The balcony door is missing on the scan and visible on the PDF. Recheck the route after restoring it.</blockquote><p>After editing, open the exported file and repeat the two checks. Keep the unresolved items with the model so the next person knows which measurements still need confirmation.</p>
+  </section>
 <a class="btn btn-clay" href="/lab?new">Try your plan in Brixine Lab</a>
 </article>
 </main>

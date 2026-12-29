@@ -3,7 +3,8 @@
   const controls = document.querySelector('.post-controls');
   const reader = document.querySelector('.post-reader');
   const cards = [...list.querySelectorAll('.post-card')];
-  const urls = new Set(cards.map(card => card.href));
+  const guides = document.querySelector('.journal-guides');
+  const urls = new Set([...cards, ...guides.querySelectorAll('a')].map(link => link.href));
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -26,10 +27,16 @@
     const $ = window.jQuery.noConflict();
     const rail = $(list);
     const [prev, next] = controls.querySelectorAll('button');
-    function sync() {
+    function sync(event) {
+      // Fractional slide widths can make Owl mark an offscreen fourth card active.
+      // Use the actual item index and breakpoint count for the label and keyboard focus.
+      const owl = event?.relatedTarget || rail.data('owl.carousel');
+      if (owl?.current() == null) return;
+      const start = owl.current();
       const visible = [];
       list.querySelectorAll('.owl-item').forEach((slide, i) => {
-        slide.inert = !slide.classList.contains('active');
+        slide.inert = i < start || i >= start + owl.settings.items;
+        slide.classList.toggle('active', !slide.inert);
         if (!slide.inert) visible.push(i + 1);
       });
       if (!visible.length) return;
@@ -77,6 +84,7 @@
   if (!reader.showModal) return;
   const body = reader.querySelector('.post-body');
   const close = reader.querySelector('.close-post');
+  const full = reader.querySelector('.full-post');
   const copy = reader.querySelector('.copy-post');
   let request, currentUrl, resume, opener;
 
@@ -86,6 +94,8 @@
     const controller = new AbortController();
     request = controller;
     currentUrl = link.href;
+    full.href = currentUrl;
+    full.hidden = false;
     copy.hidden = true;
     copy.textContent = 'Copy link';
     body.innerHTML = '<p role="status">Loading article…</p>';
@@ -133,12 +143,13 @@
 
   function follow(e) {
     const link = e.target.closest('a');
-    if (e.defaultPrevented || !link || !urls.has(link.href) || e.button !== 0 ||
+    if (e.defaultPrevented || !link || link.hasAttribute('download') || !urls.has(link.href) || e.button !== 0 ||
         e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     openArticle(link);
   }
   list.addEventListener('click', follow);
+  guides.addEventListener('click', follow);
   body.addEventListener('click', e => {
     if (e.target.closest('article')) follow(e);
   });

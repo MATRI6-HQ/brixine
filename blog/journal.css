@@ -50,7 +50,7 @@ footer.post-bar{border-top:1px solid var(--rule);border-bottom:0}
 .post-reader{width:min(92vw,870px);max-width:none;max-height:89vh;max-height:89dvh;color:var(--text);background:var(--navy);border:1px solid var(--line-strong);padding:0;overscroll-behavior:contain;scrollbar-width:thin}
 .post-reader::backdrop{background:#070e1ac4}
 .post-reader .post-bar{position:sticky;top:0;z-index:1;padding:12px clamp(16px,4vw,48px);background:var(--navy)}
-.post-reader .eyebrow{margin-right:auto}
+.post-reader .full-post{margin-right:auto;font-size:15px}
 .copy-post{font-size:15px}
 .post-content,.post-body{width:min(100%,720px);margin:auto}
 .post-body{width:min(88%,720px)}
@@ -77,7 +77,15 @@ html:has(.post-reader[open]){overflow:hidden}
 @media(max-width:520px){
  .post-reader{width:96vw;max-height:94dvh}
  .post-reader .post-bar{gap:10px}
- .post-reader .eyebrow{font-size:11px;letter-spacing:.08em}
- .post-reader .eyebrow:before{display:none}
  .close-post{width:44px;height:44px}
 }
+
+.journal-guides{display:flex;align-items:center;flex-wrap:wrap;gap:2px 28px;margin-top:26px}
+.journal-guides a{display:inline-flex;align-items:center;min-height:44px;font-size:15px;color:var(--cyan);text-decoration:underline;text-underline-offset:4px}
+.post-content section,.post-content table{overflow-wrap:anywhere}
+.post-content ol{padding-left:1.5em;line-height:1.65;color:var(--text-2)}
+.post-content ol a{color:var(--cyan);text-decoration:underline}
+.post-content .date{font-size:15px}
+.post-content .btn{white-space:normal}
+.post-content .summary{margin-bottom:1.35em}
+@media(max-width:400px){.post-reader .post-bar{padding-inline:12px;gap:8px}}
