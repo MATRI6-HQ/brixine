@@ -6,8 +6,13 @@ const { resolve } = require('node:path');
 const root = resolve(__dirname, '../..');
 const read = file => readFileSync(resolve(root, file), 'utf8');
 const origin = 'https://brixine.matri6.com';
+const posts = [
+  'ai-floor-plan-to-3d-converter', '2d-floor-plan-to-3d-house-model',
+  'ai-architectural-visualization', 'real-estate-visualization-software',
+  '3d-house-rendering-cost-india', 'ai-tools-for-architects-and-interior-designers'
+].map(slug => 'blog/' + slug + '.html');
 const files = ['index.html', 'lab.html', 'what-is-brixine/index.html', 'floor-plan-guide/index.html',
-  'real-estate-visualization/index.html', '3d-rendering-cost-india/index.html'];
+  'real-estate-visualization/index.html', '3d-rendering-cost-india/index.html', ...posts];
 const route = file => '/' + file.replace(/index\.html$|\.html$/, '');
 const urls = files.map(file => origin + route(file));
 
@@ -58,7 +63,7 @@ test('public pages have distinct metadata, one heading, and valid JSON-LD refere
       const crumbs = graph.find(node => node['@type'] === 'BreadcrumbList');
       assert.equal(crumbs.itemListElement.at(-1).item, url);
     }
-    if (file.includes('/')) {
+    if (file.endsWith('/index.html')) {
       const faq = graph.find(node => node['@type'] === 'FAQPage');
       const body = html.split('<body>')[1];
       for (const question of faq.mainEntity) assert.ok(body.includes(question.name), question.name);
@@ -70,6 +75,28 @@ test('public pages have distinct metadata, one heading, and valid JSON-LD refere
       assert.ok(existsSync(resolve(root, src.slice(1))), src);
       assert.match(src, /\.webp$/);
       assert.match(tag, /width="\d+" height="\d+"/);
+    }
+  }
+});
+
+test('blog cards, list schema and directly readable articles agree', () => {
+  const home = read('index.html');
+  const listed = JSON.parse(home.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1])
+    ['@graph'].find(item => item['@type'] === 'ItemList').itemListElement;
+  assert.deepEqual(listed.map(item => item.url), posts.map(file => origin + route(file)));
+  const cards = [...home.matchAll(/<a class="post-card" href="([^"]+)"[^>]*>([\s\S]+?)<\/a>/g)];
+  assert.deepEqual(cards.map(card => card[1]), posts.map(route));
+  for (const [i, file] of posts.entries()) {
+    const html = read(file);
+    const node = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1])
+      ['@graph'].find(item => item['@type'] === 'BlogPosting');
+    assert.equal(node.url, origin + route(file));
+    assert.match(html, /<article class="post-content">/);
+    assert.ok(html.includes('>' + node.headline + '</h1>'));
+    const src = 'src="' + new URL(node.image).pathname + '"';
+    assert.ok(cards[i][2].includes(src) && html.includes(src));
+    for (const [, link] of html.matchAll(/href="(\/blog\/[^"]+)"/g)) {
+      assert.ok(existsSync(resolve(root, link.slice(1))) || posts.map(route).includes(link), link);
     }
   }
 });
