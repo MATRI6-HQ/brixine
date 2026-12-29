@@ -7,13 +7,21 @@ Brixine is made in India for builders, real estate developers, architects and in
 - Works today in Brixine Lab: upload a plan (DWG, DXF, PDF, JPG or PNG, up to 25 MB), AI plan reading, 2D plan editor, 3D model built from the confirmed plan, GLB and IFC download, short buyer survey, six interior style folders.
 - Coming soon: AI room images, editing by typing, walkthrough videos and a buyer link.
 
+## Working with a model
+
+Use one floor per upload. Verify scale with a second dimension, check all openings and confirm heights against sections or elevations. A browser walkthrough and an exported walkthrough video are different features. The video is planned. The IFC export represents a single storey.
+
+- [Measured 2BHK example](https://brixine.matri6.com/floor-plan-guide/#sample-2bhk) compares a source PDF and a prepared IFC4 model. Its measurements apply to this example only.
+- [Virtual sample flat demo](https://brixine.matri6.com/real-estate-visualization/#buyer-demo) explains a buyer presentation and an illustrative studio brief.
+- [Walkthrough billing](https://brixine.matri6.com/3d-rendering-cost-india/#per-minute) distinguishes hypothetical examples from published studio rates. These are not Brixine prices.
+
 ## Pages
 
 - [Home](https://brixine.matri6.com/): what Brixine does and the early-access form
 - [Brixine Lab](https://brixine.matri6.com/lab): start a project
-- [What is Brixine?](https://brixine.matri6.com/what-is-brixine/): Brixine turns 2D floor plans into 3D models for builders and architects. See what works today, what is coming soon, and which files you can upload.
-- [How to turn a 2D floor plan into a 3D model](https://brixine.matri6.com/floor-plan-guide/): How to convert a 2D floor plan to a 3D model with AI. Which file to use, how to set the scale, what to check, and which 3D format to download.
-- [How to sell flats before they are built](https://brixine.matri6.com/real-estate-visualization/): How builders in India can show buyers a flat before it is built. Renders, walkthroughs and virtual sample flats compared, plus the RERA rules to check first.
+- [What is Brixine?](https://brixine.matri6.com/what-is-brixine/): See how Brixine converts a 2D plan to a 3D model, which files it accepts, what you can export today and which features are still in development.
+- [How to turn a 2D floor plan into a 3D model](https://brixine.matri6.com/floor-plan-guide/): Convert a 2D floor plan to a 3D model from DWG, PDF or JPG. Download a 2BHK plan and IFC example, compare dimensions and check doors before export.
+- [How to sell flats before they are built](https://brixine.matri6.com/real-estate-visualization/): Show buyers an under-construction flat with 3D visuals. Follow a 2BHK virtual sample flat demo, a 45-second walkthrough brief and a handover checklist.
 - [3D rendering cost in India, 2026](https://brixine.matri6.com/3d-rendering-cost-india/): Compare 3D rendering costs in India for interiors, exteriors and walkthroughs. See how revisions affect a four-view house budget and copy a sample brief.
 
 ## Blog
