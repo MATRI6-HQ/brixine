@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <script>try{if(localStorage.getItem("brixine-theme")!=="dark")document.documentElement.dataset.theme="light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>From a 2D floor plan to a 3D house model across two floors | Brixine</title>
-<meta name="description" content="Learn how to line up two house plans, check the stair opening and record missing heights before reviewing a two-storey 3D model.">
+<title>How to align two floor plans and check the stair opening | Brixine</title>
+<meta name="description" content="Align ground and upper floor plans using two fixed points. Check stair openings, landings and missing heights before reviewing a two-storey house in 3D.">
 <meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="https://brixine.matri6.com/blog/2d-floor-plan-to-3d-house-model">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=2">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://brixine.matri6.com/blog/2d-floor-plan-to-3d-house-model">
-<meta property="og:title" content="From a 2D floor plan to a 3D house model across two floors">
-<meta property="og:description" content="Learn how to line up two house plans, check the stair opening and record missing heights before reviewing a two-storey 3D model.">
+<meta property="og:title" content="How to align two floor plans and check the stair opening">
+<meta property="og:description" content="Align ground and upper floor plans using two fixed points. Check stair openings, landings and missing heights before reviewing a two-storey house in 3D.">
 <meta property="og:image" content="https://brixine.matri6.com/blog/house.webp">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="700">
@@ -34,9 +34,9 @@
   {
    "@type": "WebPage",
    "@id": "https://brixine.matri6.com/blog/2d-floor-plan-to-3d-house-model#page",
-   "name": "From a 2D floor plan to a 3D house model across two floors",
+   "name": "How to align two floor plans and check the stair opening",
    "url": "https://brixine.matri6.com/blog/2d-floor-plan-to-3d-house-model",
-   "description": "Learn how to line up two house plans, check the stair opening and record missing heights before reviewing a two-storey 3D model.",
+   "description": "Align ground and upper floor plans using two fixed points. Check stair openings, landings and missing heights before reviewing a two-storey house in 3D.",
    "inLanguage": "en",
    "breadcrumb": {
     "@id": "https://brixine.matri6.com/blog/2d-floor-plan-to-3d-house-model#breadcrumbs"
@@ -58,7 +58,7 @@
     {
      "@type": "ListItem",
      "position": 2,
-     "name": "From a 2D floor plan to a 3D house model across two floors",
+     "name": "How to align two floor plans and check the stair opening",
      "item": "https://brixine.matri6.com/blog/2d-floor-plan-to-3d-house-model"
     }
    ]
@@ -67,10 +67,10 @@
    "@type": "BlogPosting",
    "@id": "https://brixine.matri6.com/blog/2d-floor-plan-to-3d-house-model#article",
    "url": "https://brixine.matri6.com/blog/2d-floor-plan-to-3d-house-model",
-   "headline": "From a 2D floor plan to a 3D house model across two floors",
-   "description": "Learn how to line up two house plans, check the stair opening and record missing heights before reviewing a two-storey 3D model.",
+   "headline": "How to align two floor plans and check the stair opening",
+   "description": "Align ground and upper floor plans using two fixed points. Check stair openings, landings and missing heights before reviewing a two-storey house in 3D.",
    "datePublished": "2026-12-29T05:30:00+05:30",
-   "dateModified": "2026-12-29T05:30:00+05:30",
+   "dateModified": "2026-12-29",
    "image": "https://brixine.matri6.com/blog/house.webp",
    "inLanguage": "en",
    "mainEntityOfPage": {
@@ -92,13 +92,14 @@
 <main>
 <article class="post-content">
 <div class="post-tag mono">3D modelling &nbsp;/&nbsp; <time datetime="2026-12-29">29 Dec 2026</time></div>
-<h1 class="post-title">From a 2D floor plan to a 3D house model across two floors</h1>
+<h1 class="post-title">How to align two floor plans and check the stair opening</h1>
 <figure>
 <img src="/blog/house.webp" width="1200" height="700" alt="Two-storey brick house in the Brixine 3D viewer with an upper terrace, front steps and pool" fetchpriority="high">
 <figcaption>The Brixine homepage model shows how the upper floor, terrace and ground floor relate to one another.</figcaption>
 </figure>
 <p>Two floor plans can look correct side by side and still produce a house where the stairs end at a ceiling. The missing detail is often on the floor above. The stair run is drawn downstairs, but the upper slab also needs an opening.</p>
-<h2>Align the floors on something that stays put</h2>
+<p>Brixine Lab processes one floor per file. Its IFC export represents a single storey. Use the following checks when you bring the separate levels together in your modelling software.</p>
+<h2>Align the floors on two fixed points</h2>
 <p>Imagine a two-storey home with a ground-floor porch and a balcony above. The balcony projects farther than the porch. If you line up the outer edges of the two sheets, the bedrooms may slide sideways over the living room.</p>
 <p>Choose two points you can identify on both drawings, such as the corners of a stair enclosure and a column. Check the north arrow, units and scale on each sheet. Align the first point, then see where the second lands. If it misses, check for a rotated or mirrored plan before moving individual walls.</p>
 <h2>Read the staircase in both directions</h2>
@@ -106,7 +107,7 @@
 <p>Now look back down from the landing in the 3D house model. If the stair is visible from below but the floor above looks continuous, check how the opening was drawn. A railing line, a dashed stair and the edge of a slab can sit very close together on a printed plan.</p>
 <h2>Keep a record of the heights you assumed</h2>
 <p>A 2D floor plan tells you where the window runs along a wall. You may still need an elevation to find the sill height and a section to find the distance between finished floors. Keep a short list of missing values alongside the model. Label provisional heights clearly in any views sent for review.</p>
-<p>You can <a href="/floor-plan-guide/">convert and review an individual plan in Brixine</a>. For a multi-storey handoff, keep the level drawings separate and check their alignment in your modelling software. Ask for a section through the stairs when the drawings disagree.</p>
+<p>You can <a href="/floor-plan-guide/">convert and review an individual plan in Brixine</a>. Ask for a section through the stairs when the drawings disagree.</p>
 <h2>Take three views to the review</h2>
 <p>Bring an overhead view of each floor at the same scale and a cutaway through the stairs. Someone should be able to point to the front door in the first view and trace an uninterrupted route to the upstairs bedroom in the other two. That small exercise catches errors a polished exterior can hide.</p>
 <a class="btn btn-clay" href="/lab?new">Try your plan in Brixine Lab</a>

@@ -105,6 +105,10 @@
       const article = doc.querySelector('article.post-content');
       if (!article?.querySelector('h1')) throw new Error('Article unavailable');
       if (controller.signal.aborted) return;
+      // Standalone section anchors can share IDs with homepage controls.
+      for (const section of article.querySelectorAll('section[id]')) {
+        section.id = 'reader-' + section.id;
+      }
       for (const heading of article.querySelectorAll('h1,h2')) {
         const replacement = document.createElement(heading.tagName === 'H1' ? 'h2' : 'h3');
         if (heading.tagName === 'H1') {
