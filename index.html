@@ -5,8 +5,8 @@
 <script>try{if(localStorage.getItem("brixine-theme")!=="dark")document.documentElement.dataset.theme="light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brixine | From floor plan to finished home</title>
-<meta name="description" content="Upload a 2D floor plan. Brixine reads it, builds it in 3D, styles it and turns it into something buyers can walk through.">
+<title>Brixine | AI Floor Plan to 3D House Model Converter</title>
+<meta name="description" content="Turn a 2D floor plan into a 3D house model with Brixine. Review AI-detected rooms, edit walls and openings, then export your plan as GLB or IFC.">
 <meta name="theme-color" content="#f4f1ea">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="assets/favicon.svg?v=2">
@@ -14,8 +14,8 @@
 <link rel="manifest" href="site.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://brixine.matri6.com/">
-<meta property="og:title" content="Brixine | From floor plan to finished home">
-<meta property="og:description" content="Upload a floor plan, review the rooms and dimensions, and edit your plan in the Brixine Lab.">
+<meta property="og:title" content="Brixine | AI Floor Plan to 3D House Model Converter">
+<meta property="og:description" content="Turn a 2D floor plan into a 3D house model with Brixine. Review AI-detected rooms, edit walls and openings, then export your plan as GLB or IFC.">
 <meta property="og:image" content="https://brixine.matri6.com/assets/social-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/exhibit.css">
 <link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="/blog/journal.css">
 <link rel="preload" href="vendor/three.min.js" as="script">
 <link rel="preload" href="js/model.js" as="script">
 <link rel="preload" href="js/hero.js" as="script">
@@ -99,8 +100,8 @@
    "@type": "WebPage",
    "@id": "https://brixine.matri6.com/#page",
    "url": "https://brixine.matri6.com/",
-   "name": "Brixine | From floor plan to finished home",
-   "description": "Upload a 2D floor plan. Brixine reads it, builds it in 3D, styles it and turns it into something buyers can walk through.",
+   "name": "Brixine | AI Floor Plan to 3D House Model Converter",
+   "description": "Turn a 2D floor plan into a 3D house model with Brixine. Review AI-detected rooms, edit walls and openings, then export your plan as GLB or IFC.",
    "isPartOf": {
     "@id": "https://brixine.matri6.com/#website"
    },
@@ -110,7 +111,53 @@
    "inLanguage": "en",
    "mainEntity": {
     "@id": "https://brixine.matri6.com/#app"
+   },
+   "mentions": {
+    "@id": "https://brixine.matri6.com/#blog"
    }
+  },
+  {
+   "@type": "ItemList",
+   "@id": "https://brixine.matri6.com/#blog",
+   "name": "Brixine blog",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "url": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter",
+     "name": "Can AI read your floor plan?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "url": "https://brixine.matri6.com/blog/2d-floor-plan-to-3d-house-model",
+     "name": "A 2D plan, a 3D house and a missing staircase"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "url": "https://brixine.matri6.com/blog/ai-architectural-visualization",
+     "name": "Did the AI move the window?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 4,
+     "url": "https://brixine.matri6.com/blog/real-estate-visualization-software",
+     "name": "What should a buyer be able to see?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 5,
+     "url": "https://brixine.matri6.com/blog/3d-house-rendering-cost-india",
+     "name": "What will four house renders cost?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 6,
+     "url": "https://brixine.matri6.com/blog/ai-tools-for-architects-and-interior-designers",
+     "name": "Which AI tool belongs at each design stage?"
+    }
+   ]
   }
  ]
 }
@@ -169,7 +216,7 @@
   <section id="top">
    <div class="eyebrow">AI design studio for real estate</div>
    <h1 class="hero-title"><span class="w">From</span> <span class="w">floor</span> <span class="w">plan</span><br><em><span class="w">to</span> <span class="w">home.</span></em></h1>
-   <p>Upload a 2D plan. Brixine reads it, builds it in 3D, styles it and turns it into something your buyers can walk through.</p>
+   <p>Upload a 2D floor plan. Brixine reads it with AI and builds a 3D house model your buyers can walk through.</p>
    <div class="hero-cta">
     <a class="btn btn-clay" href="lab.html?new">Start a project <svg class="arrow"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
    </div>
@@ -243,7 +290,7 @@
     <article class="step live">
       <span class="n mono">01</span>
       <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M24 32V10m-9 9 9-9 9 9M8 30v10h32V30"/></svg>
-      <h3>Upload</h3><p>DWG, PDF, JPG or PNG. Whatever your architect sent.</p>
+      <h3>Upload</h3><p>Upload your floor plan as DWG, DXF, PDF, JPG or PNG.</p>
       <a class="chip mono" href="lab.html">Live in the Lab</a>
     </article>
     <article class="step live">
@@ -255,13 +302,13 @@
     <article class="step live">
       <span class="n mono">03</span>
       <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 8h36v32H6zM6 22h16v18M22 8v8M30 22h12"/><path d="m28 32 4 4 8-8"/></svg>
-      <h3>Confirm the plan</h3><p>An interactive 2D plan. Click to fix anything in seconds.</p>
+      <h3>Confirm the plan</h3><p>Check walls and doors in the 2D floor plan editor.</p>
       <a class="chip mono" href="lab.html">Live in the Lab</a>
     </article>
     <article class="step live">
       <span class="n mono">04</span>
       <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M24 4 42 14v20L24 44 6 34V14zM6 14l18 10 18-10M24 24v20"/></svg>
-      <h3>3D model</h3><p>Walls rise from your plan. Walk through it in the browser.</p>
+      <h3>3D model</h3><p>Walk through your 3D model or export it as GLB or IFC.</p>
       <a class="chip mono" href="lab.html">Live in the Lab</a>
     </article>
     <article class="step live">
@@ -312,7 +359,7 @@
   </div>
   <div class="who-grid">
    <article><span class="mono">A</span><h3>Builders &amp; developers</h3><p>Show every unit type as a lit, furnished home on launch day, straight from the plans.</p></article>
-   <article><span class="mono">B</span><h3>Architects &amp; designers</h3><p>Turn drawings into client-ready visuals without a separate rendering round for every change.</p></article>
+   <article><span class="mono">B</span><h3>Architects &amp; designers</h3><p>Use AI architectural visualization to show clients how a floor plan works in 3D.</p></article>
    <article><span class="mono">C</span><h3>Sales teams &amp; brokers</h3><p>Send one link instead of a PDF. Know which buyer looked at which room, and for how long.</p></article>
   </div>
  </section>
@@ -322,7 +369,7 @@
   <div class="vision-head">
    <div class="eyebrow">The vision</div>
    <h2 class="big">One platform, from <em>plan</em> to <em>possession.</em></h2>
-   <p>Today, design, visuals and sales live in different tools and different offices. Brixine connects them, starting with the step every project shares: the floor plan.</p>
+   <p>Today, design, real estate visualization and sales happen in different tools. Brixine connects them, starting with the step every project shares: the floor plan.</p>
   </div>
   <ol class="road">
    <li><span class="when mono">Now</span><div><h3>Plan to presentation</h3><p>Upload, AI plan reading, 3D model, styled renders, prompt edits and a buyer link.</p></div><span class="state mono">Building</span></li>
@@ -372,11 +419,69 @@
   </div>
  </section>
 
+ <!-- Blog cards are ordinary links, enhanced with a carousel and a reader. -->
+ <section id="blog" class="journal" aria-labelledby="blog-title" aria-roledescription="carousel">
+  <div class="journal-head">
+   <div><div class="eyebrow">Brixine blog</div><h2 class="big" id="blog-title">Design <em>notes.</em></h2></div>
+   <div class="post-controls" hidden>
+    <span class="mono" aria-live="polite" aria-atomic="true"></span>
+    <button type="button" aria-label="Previous articles" aria-controls="blog-posts"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+    <button type="button" aria-label="Next articles" aria-controls="blog-posts"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+   </div>
+  </div>
+  <div class="post-list" id="blog-posts" data-lenis-prevent-touch>
+   <a class="post-card" href="/blog/ai-floor-plan-to-3d-converter" aria-haspopup="dialog">
+    <div class="post-cover"><img src="/blog/drawing.webp" width="1200" height="800" alt="Pencil drawing of a living room with dimension lines and a small plan inset" loading="lazy" decoding="async" fetchpriority="low"></div>
+    <span class="post-tag mono">01 &nbsp;/&nbsp; Plan reading</span>
+    <h3>Can AI read your floor plan?</h3>
+    <span class="read-post">Read article <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
+   </a>
+   <a class="post-card" href="/blog/2d-floor-plan-to-3d-house-model" aria-haspopup="dialog">
+    <div class="post-cover"><img src="/blog/house.webp" width="1200" height="700" alt="Two-storey brick house in the Brixine 3D viewer with an upper terrace, front steps and pool" loading="lazy" decoding="async" fetchpriority="low"></div>
+    <span class="post-tag mono">02 &nbsp;/&nbsp; 3D modelling</span>
+    <h3>A 2D plan, a 3D house and a missing staircase</h3>
+    <span class="read-post">Read article <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
+   </a>
+   <a class="post-card" href="/blog/ai-architectural-visualization" aria-haspopup="dialog">
+    <div class="post-cover"><img src="/blog/living-room.webp" width="1200" height="674" alt="Living room with a patterned feature wall, hanging brass light and dark sofa" loading="lazy" decoding="async" fetchpriority="low"></div>
+    <span class="post-tag mono">03 &nbsp;/&nbsp; Rendering</span>
+    <h3>Did the AI move the window?</h3>
+    <span class="read-post">Read article <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
+   </a>
+   <a class="post-card" href="/blog/real-estate-visualization-software" aria-haspopup="dialog">
+    <div class="post-cover"><img src="/blog/arrival.webp" width="1200" height="543" alt="Architectural rendering of a car approaching a residential entrance beside flowering trees" loading="lazy" decoding="async" fetchpriority="low"></div>
+    <span class="post-tag mono">04 &nbsp;/&nbsp; Real estate</span>
+    <h3>What should a buyer be able to see?</h3>
+    <span class="read-post">Read article <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
+   </a>
+   <a class="post-card" href="/blog/3d-house-rendering-cost-india" aria-haspopup="dialog">
+    <div class="post-cover"><img src="/blog/dining.webp" width="1200" height="675" alt="Interior render looking across a dining table towards illuminated display shelves" loading="lazy" decoding="async" fetchpriority="low"></div>
+    <span class="post-tag mono">05 &nbsp;/&nbsp; Project costs</span>
+    <h3>What will four house renders cost?</h3>
+    <span class="read-post">Read article <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
+   </a>
+   <a class="post-card" href="/blog/ai-tools-for-architects-and-interior-designers" aria-haspopup="dialog">
+    <div class="post-cover"><img src="/blog/materials.webp" width="1200" height="674" alt="Sunlit lounge chair, brass lamp and full-height curtains beside a window" loading="lazy" decoding="async" fetchpriority="low"></div>
+    <span class="post-tag mono">06 &nbsp;/&nbsp; Design tools</span>
+    <h3>Which AI tool belongs at each design stage?</h3>
+    <span class="read-post">Read article <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
+   </a>
+  </div>
+ </section>
+ <dialog class="post-reader" aria-label="Blog article" data-lenis-prevent>
+  <div class="post-bar">
+   <span class="eyebrow">Brixine blog</span>
+   <button type="button" class="copy-post" hidden>Copy link</button>
+   <button type="button" class="close-post" aria-label="Close article" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+  </div>
+  <div class="post-body"></div>
+ </dialog>
+
  <footer class="foot">
   <a class="foot-big" href="#top" aria-label="Brixine, back to top"><span class="foot-word" aria-hidden="true"><span><svg viewBox="0 0 621 984" width="62" height="98"><use href="#brixine-mark"/></svg></span><span>r</span><span>i</span><span>x</span><span>i</span><span>n</span><span>e</span></span></a>
   <div class="foot-row">
    <span class="mono">Brick by brick · Made in India</span>
-   <nav aria-label="Footer"><a href="#how">How it works</a><a href="#who">Who it's for</a><a href="#vision">Vision</a><a href="lab.html">The Lab</a><a id="mailLink" href="#access">Contact</a><a href="privacy.html">Privacy</a></nav>
+   <nav aria-label="Footer"><a href="#how">How it works</a><a href="#who">Who it's for</a><a href="#vision">Vision</a><a href="lab.html">The Lab</a><a href="#blog">Blog</a><a id="mailLink" href="#access">Contact</a><a href="privacy.html">Privacy</a></nav>
    <span class="mono">© <span id="yr">2026</span> <a href="/what-is-brixine/">Brixine</a></span>
   </div>
  </footer>
@@ -388,5 +493,6 @@
 <script defer src="js/config.js"></script>
 <script defer src="js/theme.js"></script>
 <script defer src="js/home.js"></script>
+<script defer src="/blog/journal.js"></script>
 </body>
 </html>
