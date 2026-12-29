@@ -125,3 +125,49 @@ test('the blog precedes the early-access form and footer', () => {
   const offsets = ['id="blog"', 'id="access"', 'id="leadForm"', '<footer'].map(token => home.indexOf(token));
   assert.ok(offsets.every((offset, i) => offset >= 0 && (!i || offset > offsets[i - 1])));
 });
+
+test('the nine reader links lead to self-contained, attributed HTML with visible answers', () => {
+  const home = read('index.html');
+  const readerLinks = [...home.matchAll(/<a [^>]*href="([^"]+)"[^>]*aria-haspopup="dialog"/g)].map(m => m[1]);
+  const articles = files.slice(2);
+  assert.deepEqual(readerLinks.sort(), articles.map(route).sort());
+  const plain = text => text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,])/g, '$1').trim();
+  for (const file of articles) {
+    const html = read(file);
+    const article = html.match(/<article class="post-content">([\s\S]*?)<\/article>/)?.[1];
+    assert.ok(article?.includes('By Brixine'), file);
+    const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1])['@graph'];
+    const item = graph.find(n => ['Article', 'BlogPosting', 'AboutPage'].includes(n['@type']));
+    assert.equal(item.author['@id'], origin + '/#organization');
+    assert.ok(article.includes('datetime="' + item.dateModified.slice(0, 10) + '"'));
+    assert.ok(!/nosnippet|noindex/i.test(html));
+    const ids = [...article.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+    assert.equal(ids.length, new Set(ids).size);
+    for (const source of item.citation || []) assert.ok(article.includes('href="' + source + '"'), source);
+    for (const [, link] of article.matchAll(/href="(\/[^"]*)"/g)) {
+      const path = new URL(link, origin).pathname;
+      assert.ok(urls.includes(origin + path) || existsSync(resolve(root, path.slice(1))), link);
+    }
+    for (const q of graph.find(n => n['@type'] === 'FAQPage')?.mainEntity || []) {
+      assert.ok(plain(article).includes(q.name + ' ' + q.acceptedAnswer.text), q.name);
+    }
+  }
+});
+
+test('downloadable 2BHK example matches model geometry, openings and room counts', () => {
+  const model = require('../../js/model3d/build.js').build(require('./fixtures/plan-2bhk.json'));
+  const ifc = read('floor-plan-guide/brixine-2bhk.ifc');
+  const page = read('floor-plan-guide/index.html');
+  assert.ok(page.includes('href="/fixtures/sample-2bhk.pdf" download'));
+  assert.ok(page.includes('href="/floor-plan-guide/brixine-2bhk.ifc" download'));
+  assert.ok(ifc.includes("FILE_SCHEMA(('IFC4'))"));
+  for (const [entity, count] of [['WALL', model.walls.length], ['SPACE', model.rooms.length],
+    ['DOOR', model.openings.filter(o => o.kind === 'door').length],
+    ['WINDOW', model.openings.filter(o => o.kind === 'window').length], ['BUILDINGSTOREY', 1]]) {
+    assert.equal(ifc.split('=IFC' + entity + '(').length - 1, count);
+  }
+  for (const id of ['w1', 'w2', 'w7']) {
+    const mm = Math.round(model.walls.find(w => w.id === id).len * 1000);
+    assert.ok(page.includes('<td>' + mm.toLocaleString('en-IN') + '</td>'));
+  }
+});
