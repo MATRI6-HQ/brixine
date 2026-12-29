@@ -1,3 +1,7 @@
+# The four-view quote example is part of the India price guide.
+/blog/3d-house-rendering-cost-india       /3d-rendering-cost-india/  301!
+/blog/3d-house-rendering-cost-india.html  /3d-rendering-cost-india/  301!
+
 # Netlify: the repo root is published, but these folders are server code, tests and tooling,
 # not part of the website. Answer 404 for them.
 /server/*          /404.html  404!
