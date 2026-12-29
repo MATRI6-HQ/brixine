@@ -9,10 +9,12 @@ const origin = 'https://brixine.matri6.com';
 const posts = [
   'ai-floor-plan-to-3d-converter', '2d-floor-plan-to-3d-house-model',
   'ai-architectural-visualization', 'real-estate-visualization-software',
-  '3d-house-rendering-cost-india', 'ai-tools-for-architects-and-interior-designers'
+  'ai-tools-for-architects-and-interior-designers'
 ].map(slug => 'blog/' + slug + '.html');
+const priceGuide = '3d-rendering-cost-india/index.html';
+const cardsInOrder = [...posts.slice(0, 4), priceGuide, posts[4]];
 const files = ['index.html', 'lab.html', 'what-is-brixine/index.html', 'floor-plan-guide/index.html',
-  'real-estate-visualization/index.html', '3d-rendering-cost-india/index.html', ...posts];
+  'real-estate-visualization/index.html', priceGuide, ...posts];
 const route = file => '/' + file.replace(/index\.html$|\.html$/, '');
 const urls = files.map(file => origin + route(file));
 
@@ -83,20 +85,43 @@ test('blog cards, list schema and directly readable articles agree', () => {
   const home = read('index.html');
   const listed = JSON.parse(home.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1])
     ['@graph'].find(item => item['@type'] === 'ItemList').itemListElement;
-  assert.deepEqual(listed.map(item => item.url), posts.map(file => origin + route(file)));
+  assert.deepEqual(listed.map(item => item.url), cardsInOrder.map(file => origin + route(file)));
   const cards = [...home.matchAll(/<a class="post-card" href="([^"]+)"[^>]*>([\s\S]+?)<\/a>/g)];
-  assert.deepEqual(cards.map(card => card[1]), posts.map(route));
-  for (const [i, file] of posts.entries()) {
+  assert.deepEqual(cards.map(card => card[1]), cardsInOrder.map(route));
+  for (const [i, file] of cardsInOrder.entries()) {
     const html = read(file);
     const node = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1])
-      ['@graph'].find(item => item['@type'] === 'BlogPosting');
+      ['@graph'].find(item => item['@type'] === (file === priceGuide ? 'Article' : 'BlogPosting'));
     assert.equal(node.url, origin + route(file));
     assert.match(html, /<article class="post-content">/);
-    assert.ok(html.includes('>' + node.headline + '</h1>'));
-    const src = 'src="' + new URL(node.image).pathname + '"';
+    assert.equal(html.match(/<h1[^>]*>(.+?)<\/h1>/)[1].replace(/<[^>]+>/g, ''), node.headline);
+    assert.ok(cards[i][2].includes('<h3>' + listed[i].name + '</h3>'));
+    const src = 'src="' + new URL([].concat(node.image)[0]).pathname + '"';
     assert.ok(cards[i][2].includes(src) && html.includes(src));
     for (const [, link] of html.matchAll(/href="(\/blog\/[^"]+)"/g)) {
       assert.ok(existsSync(resolve(root, link.slice(1))) || posts.map(route).includes(link), link);
     }
   }
+});
+
+test('one India price guide retains the worked quote and redirects legacy links', () => {
+  const retired = '/blog/3d-house-rendering-cost-india';
+  const destination = route(priceGuide);
+  const guide = read(priceGuide);
+  assert.match(guide, /id="four-view-budget"/);
+  assert.match(guide, /₹32,500/);
+  assert.match(guide, /<blockquote>Please quote two daylight exterior views/);
+  const redirects = read('_redirects').split('\n').map(line => line.trim().split(/\s+/));
+  for (const path of [retired, retired + '.html']) {
+    assert.deepEqual(redirects.find(rule => rule[0] === path), [path, destination, '301!']);
+  }
+  for (const file of [...files, 'llms.txt', 'sitemap.xml']) {
+    assert.ok(!read(file).includes(retired), file);
+  }
+});
+
+test('the blog precedes the early-access form and footer', () => {
+  const home = read('index.html');
+  const offsets = ['id="blog"', 'id="access"', 'id="leadForm"', '<footer'].map(token => home.indexOf(token));
+  assert.ok(offsets.every((offset, i) => offset >= 0 && (!i || offset > offsets[i - 1])));
 });
