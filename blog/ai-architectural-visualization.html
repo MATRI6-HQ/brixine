@@ -72,7 +72,7 @@
    "datePublished": "2026-12-29T05:30:00+05:30",
    "dateModified": "2026-12-29",
    "image": "https://brixine.matri6.com/blog/living-room.webp",
-   "inLanguage": "en",
+   "inLanguage": "en-IN",
    "mainEntityOfPage": {
     "@id": "https://brixine.matri6.com/blog/ai-architectural-visualization#page"
    },
@@ -91,8 +91,9 @@
 <header class="post-bar"><a class="brand" href="/">Brixine</a><a href="/#blog">All articles</a></header>
 <main>
 <article class="post-content">
-<div class="post-tag mono">Rendering &nbsp;/&nbsp; <time datetime="2026-12-29">29 Dec 2026</time></div>
+<div class="post-tag mono">Rendering &nbsp;/&nbsp; By Brixine · <time datetime="2026-12-29">29 Dec 2026</time></div>
 <h1 class="post-title">How to check an AI architectural render against the plan</h1>
+<p class="summary">Check an AI architectural render by overlaying it on a camera-matched view of the approved model. Verify door and window edges first. Use the dimensioned drawing for sizes and the image for the design decision.</p>
 <figure>
 <img src="/blog/living-room.webp" width="1200" height="674" alt="Living room with a patterned feature wall, hanging brass light and dark sofa" fetchpriority="high">
 <figcaption>The corners of the feature wall and the position of the hanging light give you reference points between versions.</figcaption>
@@ -109,9 +110,22 @@
 <h2>Look at what the furniture hides</h2>
 <p>Zoom in where the sofa meets the wall, where the curtain crosses the window and where cabinets meet the ceiling. Count the panels and look at the floor line. A deeper sofa can disguise a shorter wall, while a curtain can conceal an extra strip of glass.</p>
 <p>Next, compare a reverse view. If a bookcase appears where the door should be, return to the model and decide what belongs in that spot. Carry the correction into both views.</p>
+<section id="overlay-test">
+   <h2>How can you tell a camera change from a geometry error?</h2>
+   <p>On a copy of the image, mark the left door jamb, the top corner of a window and a ceiling junction. Toggle the reference layer. A new crop can shift all three marks. A change in perspective can make the near jamb move farther than the distant wall. Reset the view before drawing conclusions about the building.</p><p>Suppose the jamb and ceiling line still match but the right edge of the window moves outwards. Inspect that opening on the elevation. If the drawing shows 1,500 mm and the new image looks wider, keep 1,500 mm as the design information. Perspective makes it unreliable to convert that apparent increase in pixels into a construction dimension.</p>
+  </section>
+<section id="lighting">
+   <h2>How do you judge finishes when the lighting changes?</h2>
+   <p>Keep a neutral object in both views. A white door or a grey floor tile works well. If the door takes on a yellow cast along with the timber, you may be comparing different light rather than different materials.</p><p>Ask for the same camera, sun position and exposure in a fresh pair. If the image tool cannot hold them steady, use a material sample under the intended light for the final decision. Record which visual the client liked and which real finish they approved.</p>
+  </section>
 <h2>Give the client a clear choice</h2>
 <p>Show the reference beside the two finish options. Label each change and mark any lighting or furniture that is illustrative. Ask which finish they prefer, then record the selection in the material schedule. Keep the model and drawings as the record of dimensions.</p>
 <p>For a practical way to divide the work between your plan reader, model and image editor, see <a href="/blog/ai-tools-for-architects-and-interior-designers">AI tools for architects and interior designers</a>.</p>
+
+<section id="review-note">
+   <h2>What should a correction request include?</h2>
+   <p>Give the artist one reference and one decision per comment. Use a view number and the relevant drawing revision so that the next render can be checked against the same source.</p><blockquote>Living room, view 02, elevation E04. Keep the oak colour from option B. Restore the right-hand window jamb to the position in the reference. Leave the cabinet and curtain rail visible. Return the revised image alongside the original view.</blockquote><p>Before approving the replacement, overlay it once more. For a paid commission, agree whether restoring an opening counts towards the <a href="/3d-rendering-cost-india/">revision allowance in the studio quote</a>.</p>
+  </section>
 <a class="btn btn-clay" href="/lab?new">Try your plan in Brixine Lab</a>
 </article>
 </main>
