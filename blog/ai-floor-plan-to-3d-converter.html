@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem("brixine-theme")!=="dark")document.documentElement.dataset.theme="light"}catch(e){document.documentElement.dataset.theme="light"}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to test an AI floor plan to 3D converter | Brixine</title>
+<meta name="description" content="Test an AI floor plan to 3D converter with a real drawing. Check scale, doorways and room boundaries before you approve the model.">
+<meta name="robots" content="max-image-preview:large">
+<link rel="canonical" href="https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter">
+<meta property="og:title" content="How to test an AI floor plan to 3D converter">
+<meta property="og:description" content="Test an AI floor plan to 3D converter with a real drawing. Check scale, doorways and room boundaries before you approve the model.">
+<meta property="og:image" content="https://brixine.matri6.com/blog/drawing.webp">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="Pencil drawing of a living room with dimension lines and a small plan inset">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/blog/journal.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://brixine.matri6.com/#organization",
+   "name": "Brixine",
+   "url": "https://brixine.matri6.com/"
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter#page",
+   "name": "How to test an AI floor plan to 3D converter",
+   "url": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter",
+   "description": "Test an AI floor plan to 3D converter with a real drawing. Check scale, doorways and room boundaries before you approve the model.",
+   "inLanguage": "en",
+   "breadcrumb": {
+    "@id": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter#breadcrumbs"
+   },
+   "mainEntity": {
+    "@id": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter#article"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter#breadcrumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Brixine",
+     "item": "https://brixine.matri6.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "How to test an AI floor plan to 3D converter",
+     "item": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter"
+    }
+   ]
+  },
+  {
+   "@type": "BlogPosting",
+   "@id": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter#article",
+   "url": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter",
+   "headline": "How to test an AI floor plan to 3D converter",
+   "description": "Test an AI floor plan to 3D converter with a real drawing. Check scale, doorways and room boundaries before you approve the model.",
+   "datePublished": "2026-12-29T05:30:00+05:30",
+   "dateModified": "2026-12-29T05:30:00+05:30",
+   "image": "https://brixine.matri6.com/blog/drawing.webp",
+   "inLanguage": "en",
+   "mainEntityOfPage": {
+    "@id": "https://brixine.matri6.com/blog/ai-floor-plan-to-3d-converter#page"
+   },
+   "author": {
+    "@id": "https://brixine.matri6.com/#organization"
+   },
+   "publisher": {
+    "@id": "https://brixine.matri6.com/#organization"
+   }
+  }
+ ]
+}
+</script>
+</head>
+<body class="post-page">
+<header class="post-bar"><a class="brand" href="/">Brixine</a><a href="/#blog">All articles</a></header>
+<main>
+<article class="post-content">
+<div class="post-tag mono">Plan reading &nbsp;/&nbsp; <time datetime="2026-12-29">29 Dec 2026</time></div>
+<h1 class="post-title">How to test an AI floor plan to 3D converter</h1>
+<figure>
+<img src="/blog/drawing.webp" width="1200" height="800" alt="Pencil drawing of a living room with dimension lines and a small plan inset" fetchpriority="high">
+<figcaption>A perspective sketch conveys the design. Use the dimensioned floor plan as the input for conversion.</figcaption>
+</figure>
+<p>A client sends a drawing over WhatsApp. You can read “Bedroom 2” clearly, but the thin line between the bedroom and balcony disappears when you zoom in. Will an AI floor plan to 3D converter spot the opening? You can find out before you spend an afternoon furnishing the wrong room.</p>
+<h2>Give the converter one difficult room</h2>
+<p>Pick a room with a door, a window and a connection to another space. A bedroom with an attached bathroom and balcony makes a good test. Make a quick list of what you expect to see. Count the entrances, note which wall faces outside and mark the place where the door opens onto the balcony.</p>
+<p>If you have both a screenshot and the original PDF, start with the PDF. Keep the dimension lines in the frame. For a photographed drawing, lay the sheet flat and take the photo from directly above. A tilted page can make the far side of the room look narrower than the near side.</p>
+<h2>Use a second measurement as a check</h2>
+<p>Suppose the plan labels a room 4,200 mm by 3,300 mm. Set the scale using the 4,200 mm side, then check the other side independently. If the model reads 3,600 mm, you have a 300 mm discrepancy. That is half the depth of a 600 mm wardrobe.</p>
+<p>Before you rescale, check where the dimension arrows end. One measurement might run between the wall faces while the other runs to the centres of the walls. If one direction matches and the other is still off, look for a distorted photograph or a misplaced wall.</p>
+<h2>Check the route before you confirm</h2>
+<p>In <a href="/lab">Brixine Lab</a>, review the 2D result while you still have the original beside you. Trace a path from the bedroom into the bathroom and out to the balcony. A label in the correct place can hide a missing door. An uninterrupted wall across the balcony entrance will become obvious as soon as you try to trace the route.</p>
+<p>Record each correction. If you are comparing two converters, run the same file through both and time the edits until the plan is usable. That gives you a much better estimate of the work ahead than the time to the first preview.</p>
+<p>Once the room passes, follow the <a href="/floor-plan-guide/">full floor plan conversion guide</a> for file options, confirmation and export.</p>
+<a class="btn btn-clay" href="/lab?new">Try your plan in Brixine Lab</a>
+</article>
+</main>
+<footer class="post-bar"><a href="/#blog">More from the Brixine blog</a><a href="/">Home</a></footer>
+</body>
+</html>
